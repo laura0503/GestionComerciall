@@ -103,6 +103,17 @@ Con la aplicación arrancada, la documentación de todos los endpoints está en:
 - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
 - **Especificación OpenAPI (JSON):** `http://localhost:8080/v3/api-docs`
 
+### Estado de la aplicación (Actuator)
+
+`GET http://localhost:8080/actuator/health` devuelve `{"status":"UP"}` si la aplicación y la base de datos funcionan. Es público y no muestra detalles internos; lo usan herramientas como Docker o Kubernetes para saber si un servicio está vivo.
+
+### Perfiles
+
+| Perfil | Cuándo | Diferencia |
+| --- | --- | --- |
+| `dev` | Por defecto al arrancar en local | Muestra en el log el SQL que lanza Hibernate |
+| `prod` | En el contenedor Docker (`SPRING_PROFILES_ACTIVE=prod`) | Sin SQL en el log |
+
 Desde Swagger UI se pueden probar las peticiones directamente desde el navegador. Como la API está protegida, primero hay que obtener un token (ver [Seguridad](#seguridad)) y pegarlo en el botón **Authorize**.
 
 ### Base de datos
@@ -157,6 +168,8 @@ El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_E
 
 - **Contraseñas cifradas con BCrypt.** Nunca se guardan ni se devuelven en texto plano.
 - **Tokens JWT firmados con HS256** usando `JWT_SECRETO`. Contienen el email (`sub`), el rol (`rol`) y la fecha de caducidad (60 minutos). El servidor no guarda sesiones (*stateless*): cada petición se valida por su firma.
+- **Errores de seguridad con el formato común.** Los 401 y 403 que genera Spring Security antes de llegar a los controladores se devuelven con el mismo JSON que el resto de errores (`RespuestaErrorSeguridad`).
+- **Clave y algoritmo en un solo sitio** (`config/JwtConfig`): el mismo `SecretKey` se usa para firmar y para validar los tokens.
 - **Mismo mensaje para email inexistente y contraseña incorrecta** (`401 Email o contraseña incorrectos`), para no revelar qué emails están registrados.
 - **Encaje en la arquitectura hexagonal:** el módulo `usuario` define los puertos `CifradorPasswordPort` y `GeneradorTokenPort`, implementados en infraestructura por `BCryptCifradorAdapter` y `JwtGeneradorTokenAdapter`. Las reglas de acceso viven en `config/SecurityConfig`, de modo que los controladores de negocio no cambian.
 
@@ -537,13 +550,13 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **69 tests automatizados**:
+El proyecto cuenta con **70 tests automatizados**:
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
 | **Unitarios** (JUnit 5 + Mockito) | `EmpresaServiceTest`, `ContactoServiceTest`, `OportunidadServiceTest`, `ActividadServiceTest`, `UsuarioServiceTest` | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
 | **Integración** (MockMvc) | `EmpresaControllerIntegrationTest`, `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `ActividadControllerIntegrationTest`, `AuthControllerIntegrationTest` | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos |
-| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí |
+| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
