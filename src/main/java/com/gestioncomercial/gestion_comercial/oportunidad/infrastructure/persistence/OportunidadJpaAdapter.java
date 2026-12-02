@@ -7,8 +7,6 @@ import org.springframework.stereotype.Component;
 
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
-import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaEntity;
-import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaJpaRepository;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.out.OportunidadRepositoryPort;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.model.Fase;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.model.Oportunidad;
@@ -18,24 +16,22 @@ import com.gestioncomercial.gestion_comercial.oportunidad.domain.model.Oportunid
 public class OportunidadJpaAdapter implements OportunidadRepositoryPort {
 
     private final OportunidadJpaRepository jpaRepository;
-    private final EmpresaJpaRepository empresaJpaRepository;
     private final ContactoJpaRepository contactoJpaRepository;
 
-    public OportunidadJpaAdapter(OportunidadJpaRepository jpaRepository, EmpresaJpaRepository empresaJpaRepository,
+    public OportunidadJpaAdapter(OportunidadJpaRepository jpaRepository,
             ContactoJpaRepository contactoJpaRepository) {
         this.jpaRepository = jpaRepository;
-        this.empresaJpaRepository = empresaJpaRepository;
         this.contactoJpaRepository = contactoJpaRepository;
     }
 
     @Override
     public Oportunidad guardar(Oportunidad oportunidad) {
-        // referencias (sin SELECT) para rellenar las claves foráneas
-        EmpresaEntity empresa = empresaJpaRepository.getReferenceById(oportunidad.getEmpresaId());
+        // referencia (sin SELECT) para rellenar la clave foránea del contacto.
+        // La empresa ya no la necesita: se guarda solo su id
         ContactoEntity contacto = oportunidad.getContactoId() != null
                 ? contactoJpaRepository.getReferenceById(oportunidad.getContactoId())
                 : null;
-        OportunidadEntity guardada = jpaRepository.save(OportunidadMapper.aEntity(oportunidad, empresa, contacto));
+        OportunidadEntity guardada = jpaRepository.save(OportunidadMapper.aEntity(oportunidad, contacto));
         return OportunidadMapper.aDominio(guardada);
     }
 

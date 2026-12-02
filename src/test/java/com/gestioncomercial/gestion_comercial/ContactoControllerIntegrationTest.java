@@ -45,7 +45,7 @@ class ContactoControllerIntegrationTest {
         private EmpresaDeContactoPort empresas;
 
         private EmpresaEntity guardarEmpresa(String nombre) {
-                // la tabla sigue haciendo falta por la clave foránea de ContactoEntity (se quita en el paso 3)
+                // se guarda en la tabla solo para tener un id de empresa (ya no hay clave foránea)
                 EmpresaEntity empresa = empresaRepository
                                 .save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
                 // "si te preguntan por esta empresa, responde con su nombre" (como haría el 8081)

@@ -94,7 +94,7 @@ class EmpresaControllerIntegrationTest {
         @DisplayName("DELETE de una empresa con contactos responde 409")
         void borrarConContactos() throws Exception {
                 EmpresaEntity acme = guardarEmpresa("Acme", "Madrid");
-                contactoRepository.save(new ContactoEntity(null, "Ana", null, null, null, null, acme));
+                contactoRepository.save(new ContactoEntity(null, "Ana", null, null, null, null, acme.getId()));
 
                 mockMvc.perform(delete("/api/empresas/" + acme.getId()))
                                 .andExpect(status().isConflict())

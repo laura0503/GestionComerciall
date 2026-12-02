@@ -50,7 +50,7 @@ class OportunidadControllerIntegrationTest {
         private EmpresaDeOportunidadPort empresas;
 
         private EmpresaEntity guardarEmpresa(String nombre) {
-                // la tabla sigue haciendo falta por la clave foránea de OportunidadEntity (se quita en el paso 3)
+                // se guarda en la tabla solo para tener un id de empresa (ya no hay clave foránea)
                 EmpresaEntity empresa = empresaRepository
                                 .save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
                 // "si te preguntan por esta empresa, responde con su nombre" (como haría el 8081)
@@ -59,7 +59,7 @@ class OportunidadControllerIntegrationTest {
         }
 
         private ContactoEntity guardarContacto(String nombre, EmpresaEntity empresa) {
-                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, empresa));
+                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, empresa.getId()));
         }
 
         // crea una oportunidad por la API y devuelve su id

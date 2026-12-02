@@ -21,6 +21,6 @@ public class ContactoDeOportunidadAdapter implements ContactoDeOportunidadPort {
     @Override
     public Optional<ContactoResumen> buscar(Long contactoId) {
         return contactoJpaRepository.findById(contactoId)
-                .map(c -> new ContactoResumen(c.getId(), c.getNombre(), c.getEmpresa().getId()));
+                .map(c -> new ContactoResumen(c.getId(), c.getNombre(), c.getEmpresaId()));
     }
 }
