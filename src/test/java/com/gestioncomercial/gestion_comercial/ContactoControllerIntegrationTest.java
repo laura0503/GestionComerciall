@@ -1,12 +1,15 @@
 package com.gestioncomercial.gestion_comercial;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,9 +18,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
 import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaEntity;
 import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaJpaRepository;
 
@@ -35,8 +40,17 @@ class ContactoControllerIntegrationTest {
         @Autowired
         private EmpresaJpaRepository empresaRepository;
 
+        // sustituye al adaptador HTTP: los tests no llaman a empresa-service (8081) de verdad
+        @MockitoBean
+        private EmpresaDeContactoPort empresas;
+
         private EmpresaEntity guardarEmpresa(String nombre) {
-                return empresaRepository.save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
+                // la tabla sigue haciendo falta por la clave foránea de ContactoEntity (se quita en el paso 3)
+                EmpresaEntity empresa = empresaRepository
+                                .save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
+                // "si te preguntan por esta empresa, responde con su nombre" (como haría el 8081)
+                when(empresas.buscarNombre(empresa.getId())).thenReturn(Optional.of(nombre));
+                return empresa;
         }
 
         // crea un contacto por la API y devuelve el JSON de la respuesta
