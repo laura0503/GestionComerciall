@@ -14,7 +14,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.gestioncomercial.gestion_comercial.actividad.domain.exception.ActividadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.actividad.domain.exception.ActividadYaCompletadaException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 

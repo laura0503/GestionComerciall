@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
-import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaEntity;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.model.Fase;
 
 import jakarta.persistence.Column;
@@ -18,7 +17,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// la TABLA de oportunidades. Los @ManyToOne se quedan aquí (claves foráneas en la BD)
+// la TABLA de oportunidades.
+// - empresa: SOLO el id, sin clave foránea (las empresas viven en empresa-service, otra BD)
+// - contacto: sigue con @ManyToOne, porque contactos y oportunidades siguen en la misma BD
 @Entity
 @Table(name = "oportunidad") // el nombre de siempre, para no perder datos
 public class OportunidadEntity {
@@ -35,22 +36,23 @@ public class OportunidadEntity {
 
     private LocalDate fechaCierrePrevista;
 
-    @ManyToOne
-    @JoinColumn(name = "empresa_id", nullable = false) // clave foránea obligatoria
-    private EmpresaEntity empresa;
+    // la MISMA columna de siempre (empresa_id), así no se pierden datos.
+    // Que la empresa exista lo comprueba OportunidadService preguntando a empresa-service
+    @Column(name = "empresa_id", nullable = false)
+    private Long empresaId;
 
     @ManyToOne
     @JoinColumn(name = "contacto_id") // opcional: puede ser null
     private ContactoEntity contacto;
 
     public OportunidadEntity(Long id, String titulo, BigDecimal importe, Fase fase, LocalDate fechaCierrePrevista,
-            EmpresaEntity empresa, ContactoEntity contacto) {
+            Long empresaId, ContactoEntity contacto) {
         this.id = id;
         this.titulo = titulo;
         this.importe = importe;
         this.fase = fase;
         this.fechaCierrePrevista = fechaCierrePrevista;
-        this.empresa = empresa;
+        this.empresaId = empresaId;
         this.contacto = contacto;
     }
 
@@ -78,8 +80,8 @@ public class OportunidadEntity {
         return fechaCierrePrevista;
     }
 
-    public EmpresaEntity getEmpresa() {
-        return empresa;
+    public Long getEmpresaId() {
+        return empresaId;
     }
 
     public ContactoEntity getContacto() {

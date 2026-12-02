@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.empresa.domain.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.ActualizarOportunidadUseCase;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.BorrarOportunidadUseCase;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.CambiarFaseUseCase;

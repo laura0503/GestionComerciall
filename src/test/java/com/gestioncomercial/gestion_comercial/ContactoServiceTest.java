@@ -23,7 +23,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Empr
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.OportunidadesDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.service.ContactoService;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.empresa.domain.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
 
 // tests unitarios de ContactoService: los PUERTOS son falsos (mocks)

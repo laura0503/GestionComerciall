@@ -15,7 +15,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Empr
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.OportunidadesDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.empresa.domain.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
 
 // implementa los 4 casos de uso. SIN @Service: el núcleo no conoce Spring
