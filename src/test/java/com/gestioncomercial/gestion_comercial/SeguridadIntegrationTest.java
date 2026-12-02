@@ -3,6 +3,7 @@ package com.gestioncomercial.gestion_comercial;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +49,10 @@ class SeguridadIntegrationTest {
     @DisplayName("Sin token, la API responde 401")
     void sinToken() throws Exception {
         mockMvc.perform(get("/api/empresas"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                // el portero responde con nuestro formato de error, no con el body vacío
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.mensaje").value("Falta el token o no es válido"));
     }
 
     @Test
@@ -75,12 +79,22 @@ class SeguridadIntegrationTest {
     }
 
     @Test
+    @DisplayName("El estado de la app (/actuator/health) está abierto sin token")
+    void healthAbierto() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     @DisplayName("Un COMERCIAL no puede borrar: 403")
     void comercialNoPuedeBorrar() throws Exception {
         String token = obtenerToken(Rol.COMERCIAL);
 
         mockMvc.perform(delete("/api/empresas/999").header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.mensaje").value("No tienes permiso para realizar esta operación"));
     }
 
     @Test

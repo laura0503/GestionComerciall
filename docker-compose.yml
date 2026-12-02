@@ -25,6 +25,7 @@ services:
     environment:
       # dentro de Docker, la app llega a la BD por el NOMBRE del servicio y su puerto interno
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/gestiondb
+      SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO}
