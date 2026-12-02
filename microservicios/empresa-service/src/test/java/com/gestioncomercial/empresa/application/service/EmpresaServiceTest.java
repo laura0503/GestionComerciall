@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial;
+package com.gestioncomercial.empresa.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -18,13 +18,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gestioncomercial.gestion_comercial.empresa.application.port.in.DatosEmpresa;
-import com.gestioncomercial.gestion_comercial.empresa.application.port.out.DatosRelacionadosPort;
-import com.gestioncomercial.gestion_comercial.empresa.application.port.out.EmpresaRepositoryPort;
-import com.gestioncomercial.gestion_comercial.empresa.application.service.EmpresaService;
-import com.gestioncomercial.gestion_comercial.empresa.domain.exception.EmpresaNoEncontradaException;
-import com.gestioncomercial.gestion_comercial.empresa.domain.model.Empresa;
-import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.empresa.application.port.in.DatosEmpresa;
+import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
+import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
+import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.empresa.domain.model.Empresa;
+import com.gestioncomercial.empresa.infrastructure.exception.ConflictoException;
 
 // los mismos 7 casos de antes, pero ahora se mockean los PUERTOS (interfaces), no los repositorios JPA
 @ExtendWith(MockitoExtension.class)

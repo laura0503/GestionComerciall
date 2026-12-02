@@ -24,8 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
-import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaEntity;
-import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaJpaRepository;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.out.EmpresaDeOportunidadPort;
 import com.jayway.jsonpath.JsonPath;
 
@@ -40,26 +38,25 @@ class OportunidadControllerIntegrationTest {
         private MockMvc mockMvc;
 
         @Autowired
-        private EmpresaJpaRepository empresaRepository;
-
-        @Autowired
         private ContactoJpaRepository contactoRepository;
 
         // sustituye al adaptador HTTP: los tests no llaman a empresa-service (8081) de verdad
         @MockitoBean
         private EmpresaDeOportunidadPort empresas;
 
-        private EmpresaEntity guardarEmpresa(String nombre) {
-                // se guarda en la tabla solo para tener un id de empresa (ya no hay clave foránea)
-                EmpresaEntity empresa = empresaRepository
-                                .save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
+        // ids inventados: las empresas viven en empresa-service, aquí no hay tabla donde guardarlas
+        private long siguienteEmpresaId = 1000;
+
+        // "da de alta" una empresa en el 8081 simulado y devuelve su id
+        private Long guardarEmpresa(String nombre) {
+                Long empresaId = siguienteEmpresaId++;
                 // "si te preguntan por esta empresa, responde con su nombre" (como haría el 8081)
-                when(empresas.buscarNombre(empresa.getId())).thenReturn(Optional.of(nombre));
-                return empresa;
+                when(empresas.buscarNombre(empresaId)).thenReturn(Optional.of(nombre));
+                return empresaId;
         }
 
-        private ContactoEntity guardarContacto(String nombre, EmpresaEntity empresa) {
-                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, empresa.getId()));
+        private ContactoEntity guardarContacto(String nombre, Long empresaId) {
+                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, empresaId));
         }
 
         // crea una oportunidad por la API y devuelve su id
@@ -77,11 +74,11 @@ class OportunidadControllerIntegrationTest {
         @Test
         @DisplayName("POST crea la oportunidad en PROSPECCION con los nombres de empresa y contacto")
         void crearOportunidad() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
+                Long acme = guardarEmpresa("Acme");
                 ContactoEntity ana = guardarContacto("Ana", acme);
                 String json = """
                                 { "titulo": "50 licencias", "importe": 12000.50, "empresaId": %d, "contactoId": %d }
-                                """.formatted(acme.getId(), ana.getId());
+                                """.formatted(acme, ana.getId());
 
                 mockMvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isCreated())
@@ -94,26 +91,26 @@ class OportunidadControllerIntegrationTest {
         @Test
         @DisplayName("POST con un contacto de otra empresa responde 400")
         void crearConContactoDeOtraEmpresa() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
-                EmpresaEntity pepe = guardarEmpresa("Bar Pepe");
+                Long acme = guardarEmpresa("Acme");
+                Long pepe = guardarEmpresa("Bar Pepe");
                 ContactoEntity luis = guardarContacto("Luis", pepe);
                 String json = """
                                 { "titulo": "50 licencias", "importe": 100, "empresaId": %d, "contactoId": %d }
-                                """.formatted(acme.getId(), luis.getId());
+                                """.formatted(acme, luis.getId());
 
                 mockMvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isBadRequest())
                                 .andExpect(jsonPath("$.mensaje")
                                                 .value("El contacto " + luis.getId() + " no pertenece a la empresa "
-                                                                + acme.getId()));
+                                                                + acme));
         }
 
         @Test
         @DisplayName("PATCH /fase mueve la oportunidad y GET ?fase= la encuentra")
         void cambiarFaseYFiltrar() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
-                Integer id = crearOportunidad("50 licencias", acme.getId(), null);
-                crearOportunidad("Otra", acme.getId(), null); // se queda en PROSPECCION
+                Long acme = guardarEmpresa("Acme");
+                Integer id = crearOportunidad("50 licencias", acme, null);
+                crearOportunidad("Otra", acme, null); // se queda en PROSPECCION
 
                 mockMvc.perform(patch("/api/oportunidades/" + id + "/fase")
                                 .contentType(MediaType.APPLICATION_JSON).content("""
@@ -132,9 +129,9 @@ class OportunidadControllerIntegrationTest {
         @Test
         @DisplayName("DELETE de un contacto que está en una oportunidad responde 409")
         void borrarContactoConOportunidad() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
+                Long acme = guardarEmpresa("Acme");
                 ContactoEntity ana = guardarContacto("Ana", acme);
-                crearOportunidad("50 licencias", acme.getId(), ana.getId());
+                crearOportunidad("50 licencias", acme, ana.getId());
 
                 mockMvc.perform(delete("/api/contactos/" + ana.getId()))
                                 .andExpect(status().isConflict())
@@ -146,10 +143,10 @@ class OportunidadControllerIntegrationTest {
         @Test
         @DisplayName("POST con una fase que no existe responde 400 con nuestro formato de error")
         void crearConFaseInexistente() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
+                Long acme = guardarEmpresa("Acme");
                 String json = """
                                 { "titulo": "50 licencias", "importe": 100, "fase": "INVENTADA", "empresaId": %d }
-                                """.formatted(acme.getId());
+                                """.formatted(acme);
 
                 mockMvc.perform(post("/api/oportunidades").contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isBadRequest())
@@ -170,8 +167,8 @@ class OportunidadControllerIntegrationTest {
         @Test
         @DisplayName("DELETE borra la oportunidad y después responde 404")
         void borrarOportunidad() throws Exception {
-                EmpresaEntity acme = guardarEmpresa("Acme");
-                Integer id = crearOportunidad("50 licencias", acme.getId(), null);
+                Long acme = guardarEmpresa("Acme");
+                Integer id = crearOportunidad("50 licencias", acme, null);
 
                 mockMvc.perform(delete("/api/oportunidades/" + id))
                                 .andExpect(status().isNoContent());

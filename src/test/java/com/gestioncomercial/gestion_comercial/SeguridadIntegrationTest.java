@@ -48,7 +48,7 @@ class SeguridadIntegrationTest {
     @Test
     @DisplayName("Sin token, la API responde 401")
     void sinToken() throws Exception {
-        mockMvc.perform(get("/api/empresas"))
+        mockMvc.perform(get("/api/contactos"))
                 .andExpect(status().isUnauthorized())
                 // el portero responde con nuestro formato de error, no con el body vacío
                 .andExpect(jsonPath("$.status").value(401))
@@ -58,7 +58,7 @@ class SeguridadIntegrationTest {
     @Test
     @DisplayName("Con un token inventado, la API responde 401")
     void tokenFalso() throws Exception {
-        mockMvc.perform(get("/api/empresas").header("Authorization", "Bearer esto.no.esunjwt"))
+        mockMvc.perform(get("/api/contactos").header("Authorization", "Bearer esto.no.esunjwt"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -67,7 +67,7 @@ class SeguridadIntegrationTest {
     void tokenValido() throws Exception {
         String token = obtenerToken(Rol.COMERCIAL);
 
-        mockMvc.perform(get("/api/empresas").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/contactos").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
@@ -91,18 +91,18 @@ class SeguridadIntegrationTest {
     void comercialNoPuedeBorrar() throws Exception {
         String token = obtenerToken(Rol.COMERCIAL);
 
-        mockMvc.perform(delete("/api/empresas/999").header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/contactos/999").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.mensaje").value("No tienes permiso para realizar esta operación"));
     }
 
     @Test
-    @DisplayName("Un ADMIN sí puede borrar: pasa el portero (404 porque la empresa 999 no existe)")
+    @DisplayName("Un ADMIN sí puede borrar: pasa el portero (404 porque el contacto 999 no existe)")
     void adminPuedeBorrar() throws Exception {
         String token = obtenerToken(Rol.ADMIN);
 
-        mockMvc.perform(delete("/api/empresas/999").header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/contactos/999").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
 
