@@ -1,6 +1,7 @@
 package com.gestioncomercial.gestion_comercial;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -15,9 +16,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gestioncomercial.gestion_comercial.actividad.application.port.out.EmpresaConsultaPort;
 import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaEntity;
 import com.gestioncomercial.gestion_comercial.empresa.infrastructure.persistence.EmpresaJpaRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -35,8 +38,17 @@ class ActividadControllerIntegrationTest {
         @Autowired
         private EmpresaJpaRepository empresaRepository;
 
+        // sustituye al adaptador HTTP: los tests no llaman a empresa-service (8081) de verdad.
+        // Si no se le dice nada, un mock devuelve false → "no existe" (lo usa el test de la 999999)
+        @MockitoBean
+        private EmpresaConsultaPort empresaConsulta;
+
         private EmpresaEntity guardarEmpresa(String nombre) {
-                return empresaRepository.save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
+                EmpresaEntity empresa = empresaRepository
+                                .save(new EmpresaEntity(null, nombre, "Tecnología", "Madrid", "Cliente"));
+                // "si te preguntan si existe esta empresa, di que sí" (como haría el 8081)
+                when(empresaConsulta.existeEmpresa(empresa.getId())).thenReturn(true);
+                return empresa;
         }
 
         // registra una actividad por la API con la fecha indicada y devuelve su id
