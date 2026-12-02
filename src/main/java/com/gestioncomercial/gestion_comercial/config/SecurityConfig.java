@@ -34,6 +34,10 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // estado de la app: abierto (lo consultan Docker y Kubernetes)
                         .requestMatchers("/actuator/health").permitAll()
+                        // endpoints internos para otros servicios (empresa-service): abiertos y SOLO GET.
+                        // Solo responden true/false. En producción se protegerían de otra forma
+                        // (red privada entre servicios o un token propio de servicio)
+                        .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()
                         // BORRAR cualquier cosa: solo ADMIN
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         // todo lo demás: cualquier usuario con token válido (siempre la ÚLTIMA)
