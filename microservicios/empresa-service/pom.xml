@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- misma versión de Spring Boot que el monolito -->
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.1.2</version>
+		<relativePath/> <!-- lo descarga de Maven, no busca un pom padre en carpetas superiores -->
+	</parent>
+
+	<!-- identidad PROPIA: es otra aplicación, no el monolito -->
+	<groupId>com.gestioncomercial</groupId>
+	<artifactId>empresa-service</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>empresa-service</name>
+	<description>Microservicio de empresas</description>
+
+	<properties>
+		<java.version>25</java.version>
+	</properties>
+
+	<!-- solo lo que necesita empresa (sin seguridad de momento) -->
+	<dependencies>
+		<!-- API REST: @RestController, @GetMapping... -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<!-- JPA: @Entity, JpaRepository, Specifications -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<!-- driver para conectarse a PostgreSQL (base de datos empresadb) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- /actuator/health: ¿el microservicio está vivo? -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<!-- permite arrancarlo con spring-boot:run y empaquetarlo en un .jar ejecutable -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+</project>
