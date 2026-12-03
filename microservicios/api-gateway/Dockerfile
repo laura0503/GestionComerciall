@@ -1,0 +1,23 @@
+# igual que el Dockerfile del monolito, pero para api-gateway.
+# Se construye desde ESTA carpeta (docker-compose.yml: build: ./microservicios/api-gateway)
+
+# ---------- Etapa 1: COMPILAR (imagen grande, con Maven y el JDK) ----------
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /app
+
+# primero solo el pom.xml: así Docker guarda en caché las dependencias
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+
+# después el código, y genera el .jar
+COPY src ./src
+RUN mvn package -DskipTests -q
+
+# ---------- Etapa 2: EJECUTAR (imagen pequeña, solo con Java) ----------
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
+EXPOSE 8000
+ENTRYPOINT ["java", "-jar", "app.jar"]

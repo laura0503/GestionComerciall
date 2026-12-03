@@ -86,5 +86,26 @@ services:
       empresa-service:
         condition: service_started
 
+  # la PUERTA DE ENTRADA: el cliente solo necesita el puerto 8000.
+  # Reenvía cada petición al servicio que toca (rutas en su application.yml)
+  api-gateway:
+    build: ./microservicios/api-gateway
+    container_name: gestionComercial-api-gateway
+    profiles: ["app"]
+    environment:
+      # las direcciones de su application.yml, pero con los NOMBRES de los servicios de Docker
+      GESTIONCOMERCIAL_URL: http://app:8080
+      EMPRESASERVICE_URL: http://empresa-service:8081
+      ACTIVIDADSERVICE_URL: http://actividad-service:8082
+    ports:
+      - "8000:8000"
+    depends_on:
+      app:
+        condition: service_started
+      empresa-service:
+        condition: service_started
+      actividad-service:
+        condition: service_started
+
 volumes:
   pgdata:
