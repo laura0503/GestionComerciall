@@ -45,7 +45,12 @@ class RelacionesEmpresaControllerIntegrationTest {
                                 .andExpect(content().string("false"));
                 mockMvc.perform(get("/internal/empresas/999999/tiene-oportunidades"))
                                 .andExpect(content().string("false"));
+        }
+
+        @Test
+        @DisplayName("GET /internal/.../tiene-actividades ya no existe en el monolito (está en actividad-service)")
+        void actividadesYaNoEstanAqui() throws Exception {
                 mockMvc.perform(get("/internal/empresas/999999/tiene-actividades"))
-                                .andExpect(content().string("false"));
+                                .andExpect(status().is4xxClientError());
         }
 }

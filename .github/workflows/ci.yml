@@ -29,3 +29,7 @@ jobs:
       # 4. lanza los tests de empresa-service (es otro proyecto: tiene su propio pom.xml)
       - name: Tests de empresa-service
         run: ./mvnw -B -f microservicios/empresa-service/pom.xml test
+
+      # 5. lanza los tests de actividad-service (otro proyecto, con su propio pom.xml)
+      - name: Tests de actividad-service
+        run: ./mvnw -B -f microservicios/actividad-service/pom.xml test

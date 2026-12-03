@@ -9,7 +9,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.client.RestClient;
 
 // crea el cliente HTTP para hablar con el microservicio de empresas.
-// Está en config/ (y no en contacto/) porque lo usan contacto, oportunidad y actividad
+// Está en config/ (y no en contacto/) porque lo usan contacto y oportunidad
 @Configuration
 public class EmpresaServiceClientConfig {
 

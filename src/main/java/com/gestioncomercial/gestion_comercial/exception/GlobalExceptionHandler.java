@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // cada módulo tiene sus excepciones en su domain/exception
-import com.gestioncomercial.gestion_comercial.actividad.domain.exception.ActividadNoEncontradaException;
-import com.gestioncomercial.gestion_comercial.actividad.domain.exception.ActividadYaCompletadaException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
@@ -75,17 +73,7 @@ public class GlobalExceptionHandler {
      * Pone el JSON
      */
 
-    // actividad no existe → 404
-    @ExceptionHandler(ActividadNoEncontradaException.class)
-    public ResponseEntity<ErrorResponse> actividadNoEncontrada(ActividadNoEncontradaException e) {
-        return construir(HttpStatus.NOT_FOUND, e.getMessage());
-    }
-
-    // completar una actividad ya completada → 409
-    @ExceptionHandler(ActividadYaCompletadaException.class)
-    public ResponseEntity<ErrorResponse> actividadYaCompletada(ActividadYaCompletadaException e) {
-        return construir(HttpStatus.CONFLICT, e.getMessage());
-    }
+    // (los errores de actividades ya los gestiona actividad-service)
 
     // login incorrecto → 401
     @ExceptionHandler(CredencialesInvalidasException.class)
