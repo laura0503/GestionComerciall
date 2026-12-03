@@ -12,6 +12,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       # crea empresadb (la BD de empresa-service) la PRIMERA vez que arranca PostgreSQL
       - ./docker/init-empresadb.sql:/docker-entrypoint-initdb.d/init-empresadb.sql:ro
+      # crea actividaddb (la BD de actividad-service), también solo la primera vez
+      - ./docker/init-actividaddb.sql:/docker-entrypoint-initdb.d/init-actividaddb.sql:ro
     # Docker pregunta cada 5 s "¿PostgreSQL ya acepta conexiones?"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d gestiondb"]
@@ -56,11 +58,33 @@ services:
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
       # gestion-comercial.url como variable de entorno: el monolito, por su nombre de servicio
       GESTIONCOMERCIAL_URL: http://app:8080
+      # actividad-service.url: antes de borrar una empresa le pregunta si tiene actividades
+      ACTIVIDADSERVICE_URL: http://actividad-service:8082
     ports:
       - "8081:8081"
     depends_on:
       postgres:
         condition: service_healthy
+
+  # el microservicio de actividades. También arranca con el perfil "app"
+  actividad-service:
+    build: ./microservicios/actividad-service
+    container_name: gestionComercial-actividad-service
+    profiles: ["app"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/actividaddb
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
+      # empresa-service.url: antes de registrar una actividad pregunta si la empresa existe
+      EMPRESASERVICE_URL: http://empresa-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      empresa-service:
+        condition: service_started
 
 volumes:
   pgdata:
