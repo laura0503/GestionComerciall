@@ -10,6 +10,8 @@ services:
       - "5433:5432" # 5433 en Windows, porque el 5432 lo usa el PostgreSQL instalado en Windows
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # crea empresadb (la BD de empresa-service) la PRIMERA vez que arranca PostgreSQL
+      - ./docker/init-empresadb.sql:/docker-entrypoint-initdb.d/init-empresadb.sql:ro
     # Docker pregunta cada 5 s "¿PostgreSQL ya acepta conexiones?"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d gestiondb"]
@@ -17,7 +19,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # tu API en un contenedor. Solo arranca con: docker compose --profile app up -d --build
+  # el monolito en un contenedor. Solo arranca con: docker compose --profile app up -d --build
   app:
     build: .
     container_name: gestionComercial-app
@@ -31,11 +33,34 @@ services:
       JWT_SECRETO: ${JWT_SECRETO}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # empresa-service.url, pero como variable de entorno (Spring quita el "-" y cambia "." por "_").
+      # Dentro de Docker, "localhost" sería el propio contenedor: se usa el NOMBRE del servicio
+      EMPRESASERVICE_URL: http://empresa-service:8081
     ports:
       - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy # espera a que PostgreSQL esté listo de verdad
+      empresa-service:
+        condition: service_started
+
+  # el microservicio de empresas. Arranca con el mismo comando que el monolito (perfil "app")
+  empresa-service:
+    build: ./microservicios/empresa-service
+    container_name: gestionComercial-empresa-service
+    profiles: ["app"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/empresadb
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
+      # gestion-comercial.url como variable de entorno: el monolito, por su nombre de servicio
+      GESTIONCOMERCIAL_URL: http://app:8080
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:
