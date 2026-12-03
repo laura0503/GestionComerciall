@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- misma versión de Spring Boot que el monolito -->
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.1.2</version>
+		<relativePath/> <!-- lo descarga de Maven, no busca un pom padre en carpetas superiores -->
+	</parent>
+
+	<!-- identidad PROPIA: es otra aplicación, no el monolito -->
+	<groupId>com.gestioncomercial</groupId>
+	<artifactId>actividad-service</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>actividad-service</name>
+	<description>Microservicio de actividades</description>
+
+	<properties>
+		<java.version>25</java.version>
+	</properties>
+
+	<!-- solo lo que necesitan las actividades -->
+	<dependencies>
+		<!-- API REST: @RestController, @GetMapping... -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<!-- JPA: @Entity, JpaRepository, Specifications -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<!-- driver para conectarse a PostgreSQL (base de datos actividaddb) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- /actuator/health: ¿el microservicio está vivo? -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
+		     (el mismo starter que usa el monolito) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+		<!-- tests: JUnit 5 + Mockito (ActividadServiceTest, que vino del monolito) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- tests de integración: MockMvc (@AutoConfigureMockMvc), igual que en el monolito -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- tests de integración: usuario simulado (@WithMockUser / @WithAnonymousUser) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- tests de integración: BD en memoria, así no hace falta PostgreSQL para los tests -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<!-- permite arrancarlo con spring-boot:run y empaquetarlo en un .jar ejecutable -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- igual que en el monolito: carga Mockito como agente de Java al lanzar los tests
+			     (si no, avisa de que en futuras versiones de Java dejará de funcionar) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

@@ -6,7 +6,7 @@ Backend de un **CRM (Customer Relationship Management)** desarrollado con **Spri
 
 La versión actual implementa cuatro módulos de negocio relacionados entre sí (**Empresas**, **Contactos**, **Oportunidades de venta** y **Actividades**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
 
-El proyecto está en plena **migración a microservicios**: el módulo de **Empresas** ya es un servicio independiente (`empresa-service`, puerto 8081, con su propia base de datos), y el resto sigue en el monolito (puerto 8080). Ver [Microservicio de empresas](#microservicio-de-empresas).
+El proyecto está en plena **migración a microservicios**: **Empresas** (`empresa-service`, puerto 8081) y **Actividades** (`actividad-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y oportunidades siguen en el monolito (puerto 8080). Ver [Microservicios](#microservicios).
 
 > **Estado:** en desarrollo activo. Consulta la [hoja de ruta](#hoja-de-ruta) para ver las funcionalidades previstas.
 
@@ -17,7 +17,7 @@ El proyecto está en plena **migración a microservicios**: el módulo de **Empr
 - [Stack tecnológico](#stack-tecnológico)
 - [Puesta en marcha](#puesta-en-marcha)
 - [Seguridad](#seguridad)
-- [Microservicio de empresas](#microservicio-de-empresas)
+- [Microservicios](#microservicios)
 - [Arquitectura hexagonal](#arquitectura-hexagonal)
 - [Modelo de datos](#modelo-de-datos)
 - [API REST](#api-rest)
@@ -36,7 +36,7 @@ El proyecto está en plena **migración a microservicios**: el módulo de **Empr
 | Spring Boot | 4.1.2 | Framework principal (solo en la capa de infraestructura) |
 | Spring Web MVC | — | Exposición de la API REST |
 | Spring Data JPA | — | Persistencia y consultas (adaptadores de salida) |
-| RestClient (Spring) | — | Comunicación HTTP entre el monolito y `empresa-service` |
+| RestClient (Spring) | — | Comunicación HTTP entre el monolito y los microservicios |
 | PostgreSQL | 17 | Base de datos de la aplicación |
 | Docker Compose | — | Arranque de PostgreSQL en un contenedor |
 | H2 Database | — | Base de datos en memoria para los tests |
@@ -78,40 +78,44 @@ cp .env.example .env
 docker compose up -d
 ```
 
-PostgreSQL crea las dos bases de datos solo, la primera vez que arranca: `gestiondb` (por `POSTGRES_DB`) y `empresadb` (con el script `docker/init-empresadb.sql`).
+PostgreSQL crea las tres bases de datos solo, la primera vez que arranca: `gestiondb` (por `POSTGRES_DB`), `empresadb` y `actividaddb` (con los scripts `docker/init-empresadb.sql` y `docker/init-actividaddb.sql`).
 
-> **Si tu volumen `pgdata` es anterior al microservicio**, el script no se ejecuta (PostgreSQL solo lo lanza con el volumen vacío). En ese caso, crea `empresadb` a mano una vez:
+> **Si tu volumen `pgdata` es anterior a los microservicios**, los scripts no se ejecutan (PostgreSQL solo los lanza con el volumen vacío). En ese caso, crea a mano una vez la base de datos que falte:
 >
 > ```bash
 > docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE empresadb;"'
+> docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE actividaddb;"'
 > ```
 
-**3. Arrancar los dos servicios**, cada uno en su terminal y en este orden (el monolito pregunta a `empresa-service` por las empresas):
+**3. Arrancar los tres servicios**, cada uno en su terminal (primero `empresa-service`, porque los otros dos le preguntan por las empresas):
 
 ```bash
 # Linux / macOS
-./mvnw -f microservicios/empresa-service/pom.xml spring-boot:run   # 1º empresa-service (8081)
-./mvnw spring-boot:run                                              # 2º monolito (8080)
+./mvnw -f microservicios/empresa-service/pom.xml spring-boot:run     # empresa-service (8081)
+./mvnw spring-boot:run                                                # monolito (8080)
+./mvnw -f microservicios/actividad-service/pom.xml spring-boot:run   # actividad-service (8082)
 
 # Windows (PowerShell)
 .\mvnw.cmd -f microservicios/empresa-service/pom.xml spring-boot:run
 .\mvnw.cmd spring-boot:run
+.\mvnw.cmd -f microservicios/actividad-service/pom.xml spring-boot:run
 ```
 
 | Servicio | URL | Qué contiene |
 | --- | --- | --- |
-| Monolito | `http://localhost:8080` | Usuarios (login), contactos, oportunidades y actividades |
+| Monolito | `http://localhost:8080` | Usuarios (login), contactos y oportunidades |
 | `empresa-service` | `http://localhost:8081` | Empresas |
+| `actividad-service` | `http://localhost:8082` | Actividades |
 
 ### Ejecución completa con Docker (sin instalar Java)
 
-Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene su `Dockerfile` (el del monolito en la raíz y el de `empresa-service` en su carpeta): compilan el proyecto en una primera etapa (Maven + JDK) y lo ejecutan en una imagen ligera que solo contiene el JRE.
+Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene su `Dockerfile` (el del monolito en la raíz y el de cada microservicio en su carpeta): compilan el proyecto en una primera etapa (Maven + JDK) y lo ejecutan en una imagen ligera que solo contiene el JRE.
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-Este comando arranca **tres contenedores**: PostgreSQL, el monolito y `empresa-service`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+Este comando arranca **cuatro contenedores**: PostgreSQL, el monolito, `empresa-service` y `actividad-service`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
 Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localhost` (dentro de un contenedor, `localhost` es el propio contenedor). Por eso `docker-compose.yml` cambia las direcciones con variables de entorno:
 
@@ -119,10 +123,12 @@ Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localho
 | --- | --- | --- | --- |
 | `app` (monolito) | `EMPRESASERVICE_URL` | `http://empresa-service:8081` | `http://localhost:8081` |
 | `empresa-service` | `GESTIONCOMERCIAL_URL` | `http://app:8080` | `http://localhost:8080` |
+| `empresa-service` | `ACTIVIDADSERVICE_URL` | `http://actividad-service:8082` | `http://localhost:8082` |
+| `actividad-service` | `EMPRESASERVICE_URL` | `http://empresa-service:8081` | `http://localhost:8081` |
 
 Spring convierte cada variable en su propiedad: `EMPRESASERVICE_URL` sustituye a `empresa-service.url`.
 
-Para parar los servicios sin parar PostgreSQL: `docker compose --profile app stop app empresa-service`.
+Para parar los servicios sin parar PostgreSQL: `docker compose --profile app stop app empresa-service actividad-service`.
 
 ### Documentación interactiva (Swagger)
 
@@ -151,10 +157,10 @@ La aplicación usa **PostgreSQL 17** en un contenedor Docker definido en `docker
 | Parámetro | Valor |
 | --- | --- |
 | Host y puerto | `localhost:5433` (se usa el 5433 para no chocar con un PostgreSQL instalado localmente en el 5432) |
-| Bases de datos | `gestiondb` (monolito) y `empresadb` (`empresa-service`), en el mismo PostgreSQL |
+| Bases de datos | `gestiondb` (monolito), `empresadb` (`empresa-service`) y `actividaddb` (`actividad-service`), en el mismo PostgreSQL |
 | Usuario / contraseña | Los definidos en `.env` (`DB_USER`, `DB_PASSWORD`) |
 
-Cada servicio usa **solo su propia base de datos**: el monolito nunca lee `empresadb` y `empresa-service` nunca lee `gestiondb`. Cuando necesitan datos del otro, los piden por HTTP. La tabla `empresas` de `gestiondb` ya no se usa; se conserva como copia de seguridad de la migración.
+Cada servicio usa **solo su propia base de datos**: ninguno lee la base de datos de otro. Cuando necesitan datos de otro servicio, los piden por HTTP. Las tablas `empresas` y `actividades` de `gestiondb` ya no se usan; se conservan como copia de seguridad de la migración.
 
 Los datos se guardan en el volumen de Docker `pgdata`, de modo que **se conservan aunque se borre el contenedor**. El esquema se crea y actualiza automáticamente al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
 
@@ -195,7 +201,7 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 
 El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. A partir de ahí, solo un administrador puede dar de alta usuarios nuevos; si no se indica rol, el usuario se crea como `COMERCIAL`.
 
-Estas reglas son **las mismas en los dos servicios**. El login solo existe en el monolito, pero el token que devuelve sirve también para `empresa-service`.
+Estas reglas son **las mismas en los tres servicios**. El login solo existe en el monolito, pero el token que devuelve sirve también para `empresa-service` y `actividad-service`.
 
 ### Detalles de implementación
 
@@ -215,19 +221,25 @@ Estas reglas son **las mismas en los dos servicios**. El login solo existe en el
 
 ---
 
-## Microservicio de empresas
+## Microservicios
 
-El módulo de empresas se ha separado del monolito y es una **aplicación independiente**, en `microservicios/empresa-service`, con su propio `pom.xml`, su propia clase `main`, su propio puerto y su propia base de datos.
+Los módulos de empresas y de actividades se han separado del monolito y son **aplicaciones independientes**, en `microservicios/empresa-service` y `microservicios/actividad-service`, cada una con su propio `pom.xml`, su propia clase `main`, su propio puerto y su propia base de datos.
+
+Contactos y oportunidades siguen juntos en el monolito a propósito: una oportunidad apunta a un contacto (clave foránea), y separarlos obligaría a comprobar esa relación por HTTP en cada operación. Las actividades, en cambio, solo dependen de la empresa, así que eran las más fáciles de sacar.
 
 ```
-                     token JWT (misma clave)
-Cliente ──login──► Monolito (8080) ─────reenvía el token─────► empresa-service (8081)
-                   ├── usuario (firma tokens)                  └── empresa
-                   ├── contacto    ─┐                                 │
-                   ├── oportunidad  ├─ ◄── GET /internal/... ─────────┘
-                   └── actividad   ─┘      (¿tiene contactos?)
-                         │                                           │
-                     gestiondb                                   empresadb
+Cliente ──login──► Monolito (8080)              empresa-service (8081)     actividad-service (8082)
+                   ├── usuario (firma tokens)   └── empresa                └── actividad
+                   ├── contacto                        │                          │
+                   └── oportunidad                 empresadb                 actividaddb
+                         │
+                     gestiondb
+
+Quién llama           A quién               Para qué
+Monolito          ──► empresa-service       ¿existe la empresa?  (reenvía el token)
+actividad-service ──► empresa-service       ¿existe la empresa?  (reenvía el token)
+empresa-service   ──► Monolito              ¿tiene contactos / oportunidades?  (/internal, sin token)
+empresa-service   ──► actividad-service     ¿tiene actividades?                (/internal, sin token)
 ```
 
 ### Cómo se comunican
@@ -235,17 +247,18 @@ Cliente ──login──► Monolito (8080) ─────reenvía el token─
 | Quién pregunta | Qué necesita | Cómo |
 | --- | --- | --- |
 | Contacto y oportunidad (monolito) | Si la empresa existe y cómo se llama | `GET 8081/api/empresas/{id}`: 404 significa que no existe |
-| Actividad (monolito) | Si la empresa existe | `GET 8081/api/empresas/{id}`, sin leer el cuerpo |
-| `empresa-service` | Antes de borrar: si la empresa tiene contactos, oportunidades o actividades | `GET 8080/internal/empresas/{id}/tiene-contactos`, `tiene-oportunidades` y `tiene-actividades` (responden `true` o `false`) |
+| `actividad-service` | Si la empresa existe | `GET 8081/api/empresas/{id}`, sin leer el cuerpo |
+| `empresa-service` | Antes de borrar: si la empresa tiene contactos u oportunidades | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-oportunidades` (responden `true` o `false`) |
+| `empresa-service` | Antes de borrar: si la empresa tiene actividades | `GET 8082/internal/empresas/{id}/tiene-actividades` |
 
 Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado.
 
 ### Decisiones
 
-- **Una base de datos por servicio.** Entre dos bases de datos no puede haber claves foráneas, así que contactos y oportunidades guardan solo el `empresaId`. La existencia de la empresa la comprueba la aplicación, preguntando a `empresa-service`.
-- **Endpoints internos sin llamada de vuelta.** Los `/internal/**` consultan directamente `existsByEmpresaId`. Si usaran los servicios (por ejemplo, `ContactoService.listarPorEmpresa`), el monolito volvería a preguntar a `empresa-service`, y se formaría un círculo.
-- **Si un servicio está caído, la operación falla (500).** Por ejemplo, si el monolito no responde, `empresa-service` **no borra** la empresa: es más seguro no borrar que dejar contactos apuntando a una empresa que ya no existe.
-- **Tests sin depender del otro servicio.** Los tests del monolito sustituyen los puertos HTTP por mocks (`@MockitoBean`), así que no necesitan `empresa-service` arrancado.
+- **Una base de datos por servicio.** Entre dos bases de datos no puede haber claves foráneas, así que contactos, oportunidades y actividades guardan solo el `empresaId`. La existencia de la empresa la comprueba la aplicación, preguntando a `empresa-service`.
+- **Endpoints internos sin llamada de vuelta.** Los `/internal/**` consultan directamente `existsByEmpresaId`. Si usaran los servicios (por ejemplo, `ContactoService.listarPorEmpresa`), el monolito volvería a preguntar a `empresa-service`, y se formaría un círculo. Lo mismo hace `actividad-service`.
+- **Si un servicio está caído, la operación falla (500).** Por ejemplo, si el monolito o `actividad-service` no responden, `empresa-service` **no borra** la empresa: es más seguro no borrar que dejar contactos apuntando a una empresa que ya no existe.
+- **Tests sin depender del otro servicio.** Los tests sustituyen los puertos HTTP por mocks (`@MockitoBean`), así que no necesitan otros servicios arrancados.
 
 ### Cómo se hizo la migración
 
@@ -258,6 +271,8 @@ Se siguió el **patrón estrangulador** (*strangler fig*): el microservicio fue 
 | 3 | Sustituir `@ManyToOne EmpresaEntity` por `Long empresaId` y borrar las claves foráneas en PostgreSQL |
 | 4 | `empresa-service` pregunta al monolito antes de borrar una empresa |
 | 5 | Proteger `empresa-service` con JWT y borrar el módulo `empresa` del monolito |
+
+Las actividades se migraron igual, ya con todo lo aprendido: `actividad-service` con su base de datos `actividaddb`, la misma seguridad JWT, el endpoint interno `tiene-actividades` trasladado del monolito al microservicio (ahora `empresa-service` pregunta a dos sitios antes de borrar) y, al final, el módulo `actividad` borrado del monolito.
 
 ---
 
@@ -305,7 +320,6 @@ GestionComerciall/
 │   │       ├── http/           Adaptadores que preguntan a empresa-service
 │   │       └── config/         Registro del servicio como bean de Spring
 │   ├── oportunidad/            (misma estructura)
-│   ├── actividad/              (misma estructura)
 │   ├── usuario/                (misma estructura + infrastructure/security: BCrypt y JWT)
 │   ├── interno/                Endpoints /internal para empresa-service
 │   ├── exception/              Gestión común de errores (GlobalExceptionHandler)
@@ -320,8 +334,21 @@ GestionComerciall/
         └── infrastructure/
             ├── web/            EmpresaController + DTOs
             ├── persistence/    Entidad JPA, repositorio, Specifications
-            ├── http/           Adaptador que pregunta al monolito (DatosRelacionadosHttpAdapter)
-            ├── config/         Beans, Spring Security y cliente HTTP
+            ├── http/           Adaptador que pregunta al monolito y a actividad-service (DatosRelacionadosHttpAdapter)
+            ├── config/         Beans, Spring Security y clientes HTTP
+            └── exception/      Gestión de errores
+
+└── microservicios/actividad-service/                         MICROSERVICIO (8082)
+    ├── pom.xml
+    └── src/main/java/com/gestioncomercial/actividad/
+        ├── ActividadServiceApplication.java
+        ├── domain/             Actividad, TipoActividad
+        ├── application/        Casos de uso, puertos y ActividadService
+        └── infrastructure/
+            ├── web/            ActividadController + DTOs y endpoint interno tiene-actividades
+            ├── persistence/    Entidad JPA, repositorio y mapper
+            ├── http/           Adaptador que pregunta a empresa-service (EmpresaConsultaHttpAdapter)
+            ├── config/         Beans, Spring Security y cliente HTTP (con reenvío del token)
             └── exception/      Gestión de errores
 ```
 
@@ -496,7 +523,9 @@ Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que 
 | `PATCH` | `/api/oportunidades/{id}/fase` | Mover la oportunidad a otra fase | `200` |
 | `DELETE` | `/api/oportunidades/{id}` | Eliminar una oportunidad | `204` |
 
-### Actividades
+### Actividades (`actividad-service`, puerto 8082)
+
+Estos endpoints están en `http://localhost:8082`. Necesitan el mismo token que se obtiene al hacer login en el monolito.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -507,15 +536,15 @@ Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que 
 | `PATCH` | `/api/actividades/{id}/completar` | Marcar la actividad como completada | `200` |
 | `DELETE` | `/api/actividades/{id}` | Eliminar una actividad | `204` |
 
-### Internos (monolito, solo para otros servicios)
+### Internos (solo para otros servicios)
 
 Los usa `empresa-service` antes de borrar una empresa. Solo admiten `GET`, no piden token y responden `true` o `false`.
 
-| Método | Endpoint | Respuesta |
-| --- | --- | --- |
-| `GET` | `/internal/empresas/{id}/tiene-contactos` | `200` + `true` / `false` |
-| `GET` | `/internal/empresas/{id}/tiene-oportunidades` | `200` + `true` / `false` |
-| `GET` | `/internal/empresas/{id}/tiene-actividades` | `200` + `true` / `false` |
+| Servicio | Método | Endpoint | Respuesta |
+| --- | --- | --- | --- |
+| Monolito (8080) | `GET` | `/internal/empresas/{id}/tiene-contactos` | `200` + `true` / `false` |
+| Monolito (8080) | `GET` | `/internal/empresas/{id}/tiene-oportunidades` | `200` + `true` / `false` |
+| `actividad-service` (8082) | `GET` | `/internal/empresas/{id}/tiene-actividades` | `200` + `true` / `false` |
 
 ### Ejemplos de uso
 
@@ -565,11 +594,11 @@ curl -X PATCH http://localhost:8080/api/oportunidades/1/fase \
 **Registrar y completar una actividad**
 
 ```bash
-curl -X POST http://localhost:8080/api/actividades \
+curl -X POST http://localhost:8082/api/actividades \
   -H "Content-Type: application/json" \
   -d '{"tipo":"LLAMADA","asunto":"Llamar para cerrar el presupuesto","fecha":"2026-11-20T10:00:00","empresaId":1}'
 
-curl -X PATCH http://localhost:8080/api/actividades/1/completar
+curl -X PATCH http://localhost:8082/api/actividades/1/completar
 ```
 
 **Consultas relacionadas**
@@ -577,16 +606,16 @@ curl -X PATCH http://localhost:8080/api/actividades/1/completar
 ```bash
 curl http://localhost:8080/api/empresas/1/contactos
 curl http://localhost:8080/api/empresas/1/oportunidades
-curl http://localhost:8080/api/empresas/1/actividades
+curl http://localhost:8082/api/empresas/1/actividades
 curl "http://localhost:8080/api/oportunidades?fase=PROPUESTA"
-curl http://localhost:8080/api/actividades/vencidas
+curl http://localhost:8082/api/actividades/vencidas
 ```
 
 ---
 
 ## Reglas de validación y errores
 
-Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicios de aplicación**. Las excepciones se traducen a códigos HTTP en `GlobalExceptionHandler` (`@RestControllerAdvice`). Cada servicio tiene el suyo, y los dos responden con el mismo formato.
+Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicios de aplicación**. Las excepciones se traducen a códigos HTTP en `GlobalExceptionHandler` (`@RestControllerAdvice`). Cada servicio tiene el suyo, y todos responden con el mismo formato.
 
 ### Empresas (`empresa-service`)
 
@@ -610,7 +639,7 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 | Contacto inexistente | `404` | `Contacto no encontrado con id {id}` |
 | Empresa inexistente | `404` | `Empresa no encontrada con id {id}` |
 | Borrar un contacto con oportunidades | `409` | `No se puede borrar el contacto {id} porque tiene oportunidades` |
-| `empresa-service` caído (en contactos, oportunidades y actividades) | `500` | No se puede comprobar la empresa |
+| `empresa-service` caído (en contactos y oportunidades) | `500` | No se puede comprobar la empresa |
 
 ### Oportunidades
 
@@ -624,7 +653,7 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 | `fase` nula en el `PATCH` | `400` | `La fase es obligatoria` |
 | Oportunidad, empresa o contacto inexistentes | `404` | `… no encontrad… con id {id}` |
 
-### Actividades
+### Actividades (`actividad-service`)
 
 | Condición | Código | Mensaje |
 | --- | --- | --- |
@@ -635,6 +664,7 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 | Empresa inexistente | `400` | `La empresa {id} no existe` |
 | Actividad inexistente | `404` | `Actividad no encontrada con id {id}` |
 | Completar una actividad ya completada | `409` | `La actividad {id} ya está completada` |
+| `empresa-service` caído | `500` | No se puede comprobar la empresa |
 
 ### Autenticación
 
@@ -661,27 +691,29 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **66 tests automatizados**: 58 en el monolito y 8 en `empresa-service`.
+El proyecto cuenta con **69 tests automatizados**: 46 en el monolito, 8 en `empresa-service` y 15 en `actividad-service`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
-| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `ActividadServiceTest`, `UsuarioServiceTest` y, en `empresa-service`, `EmpresaServiceTest` | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
-| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `ActividadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest` | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
+| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
+| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest` y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
-Los tests de **los dos proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (dos pasos en `.github/workflows/ci.yml`).
+Los tests de **los tres proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (tres pasos en `.github/workflows/ci.yml`).
 
 ```bash
 # Linux / macOS
 ./mvnw test                                              # monolito
 ./mvnw -f microservicios/empresa-service/pom.xml test    # empresa-service
+./mvnw -f microservicios/actividad-service/pom.xml test  # actividad-service
 
 # Windows (PowerShell)
 .\mvnw.cmd test
 .\mvnw.cmd -f microservicios/empresa-service/pom.xml test
+.\mvnw.cmd -f microservicios/actividad-service/pom.xml test
 ```
 
 Además, los endpoints se han verificado manualmente con **Postman** y **Swagger UI**.
@@ -708,8 +740,8 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 3 | Paginación y ordenación de resultados | Pendiente |
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
-| 4 | **API Gateway**: una sola entrada para los dos servicios | Pendiente |
-| 4 | Separar contactos, oportunidades y actividades en sus propios microservicios | Pendiente |
+| 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
+| 4 | **API Gateway**: una sola entrada para todos los servicios | Pendiente |
 | 5 | Panel de métricas comerciales e informes | Pendiente |
 
 ---
@@ -720,6 +752,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - No hay endpoints para listar, modificar o desactivar usuarios.
 - El esquema lo genera Hibernate (`ddl-auto=update`); no hay migraciones versionadas (Flyway o Liquibase).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito está caído, no se pueden borrar empresas.
+- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Sin API Gateway, el cliente tiene que saber en qué puerto está cada parte (8080, 8081 u 8082).
 - Los endpoints `/internal/**` no piden token. Solo responden `true` o `false`, pero en producción habría que protegerlos (red privada entre servicios o un token propio de servicio).
-- `empresa-service` todavía no tiene Swagger.
+- `empresa-service` y `actividad-service` todavía no tienen Swagger.
