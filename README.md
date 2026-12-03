@@ -78,13 +78,15 @@ cp .env.example .env
 docker compose up -d
 ```
 
-**3. Crear la base de datos de `empresa-service`** (solo la primera vez). Docker crea `gestiondb` automáticamente, pero `empresadb` hay que crearla a mano:
+PostgreSQL crea las dos bases de datos solo, la primera vez que arranca: `gestiondb` (por `POSTGRES_DB`) y `empresadb` (con el script `docker/init-empresadb.sql`).
 
-```bash
-docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE empresadb;"'
-```
+> **Si tu volumen `pgdata` es anterior al microservicio**, el script no se ejecuta (PostgreSQL solo lo lanza con el volumen vacío). En ese caso, crea `empresadb` a mano una vez:
+>
+> ```bash
+> docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE empresadb;"'
+> ```
 
-**4. Arrancar los dos servicios**, cada uno en su terminal y en este orden (el monolito pregunta a `empresa-service` por las empresas):
+**3. Arrancar los dos servicios**, cada uno en su terminal y en este orden (el monolito pregunta a `empresa-service` por las empresas):
 
 ```bash
 # Linux / macOS
@@ -103,15 +105,24 @@ docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CR
 
 ### Ejecución completa con Docker (sin instalar Java)
 
-La aplicación también se puede ejecutar en un contenedor. El `Dockerfile` compila el proyecto en una primera etapa (Maven + JDK) y lo ejecuta en una imagen ligera que solo contiene el JRE.
+Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene su `Dockerfile` (el del monolito en la raíz y el de `empresa-service` en su carpeta): compilan el proyecto en una primera etapa (Maven + JDK) y lo ejecutan en una imagen ligera que solo contiene el JRE.
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-Este comando arranca PostgreSQL y la API, que espera a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando la aplicación desde el IDE.
+Este comando arranca **tres contenedores**: PostgreSQL, el monolito y `empresa-service`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
-> **Pendiente:** `empresa-service` todavía no está en `docker-compose.yml`. Con `--profile app` solo se arranca el monolito, que no podrá consultar las empresas. Por ahora, `empresa-service` se arranca con Maven (paso 4).
+Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localhost` (dentro de un contenedor, `localhost` es el propio contenedor). Por eso `docker-compose.yml` cambia las direcciones con variables de entorno:
+
+| Contenedor | Variable | Valor en Docker | Valor en local (`application.properties`) |
+| --- | --- | --- | --- |
+| `app` (monolito) | `EMPRESASERVICE_URL` | `http://empresa-service:8081` | `http://localhost:8081` |
+| `empresa-service` | `GESTIONCOMERCIAL_URL` | `http://app:8080` | `http://localhost:8080` |
+
+Spring convierte cada variable en su propiedad: `EMPRESASERVICE_URL` sustituye a `empresa-service.url`.
+
+Para parar los servicios sin parar PostgreSQL: `docker compose --profile app stop app empresa-service`.
 
 ### Documentación interactiva (Swagger)
 
@@ -661,7 +672,7 @@ El proyecto cuenta con **66 tests automatizados**: 58 en el monolito y 8 en `emp
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
-Los tests del monolito se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main`. Los de `empresa-service` todavía no están en GitHub Actions y se lanzan a mano.
+Los tests de **los dos proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (dos pasos en `.github/workflows/ci.yml`).
 
 ```bash
 # Linux / macOS
@@ -696,7 +707,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 3 | Integración continua con **GitHub Actions** | Completado |
 | 3 | Paginación y ordenación de resultados | Pendiente |
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
-| 4 | `empresa-service` en Docker Compose y en GitHub Actions | Pendiente |
+| 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
 | 4 | **API Gateway**: una sola entrada para los dos servicios | Pendiente |
 | 4 | Separar contactos, oportunidades y actividades en sus propios microservicios | Pendiente |
 | 5 | Panel de métricas comerciales e informes | Pendiente |
@@ -711,5 +722,4 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito está caído, no se pueden borrar empresas.
 - Los endpoints `/internal/**` no piden token. Solo responden `true` o `false`, pero en producción habría que protegerlos (red privada entre servicios o un token propio de servicio).
-- La base de datos `empresadb` se crea a mano la primera vez (ver [Puesta en marcha](#puesta-en-marcha)).
 - `empresa-service` todavía no tiene Swagger.

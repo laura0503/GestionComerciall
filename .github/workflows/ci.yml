@@ -22,6 +22,10 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # 3. lanza los tests
-      - name: Ejecutar tests
+      # 3. lanza los tests del monolito
+      - name: Tests del monolito
         run: ./mvnw -B test
+
+      # 4. lanza los tests de empresa-service (es otro proyecto: tiene su propio pom.xml)
+      - name: Tests de empresa-service
+        run: ./mvnw -B -f microservicios/empresa-service/pom.xml test
