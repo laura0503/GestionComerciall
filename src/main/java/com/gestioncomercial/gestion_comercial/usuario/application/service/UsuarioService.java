@@ -7,7 +7,6 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.out.Gener
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.UsuarioRepositoryPort;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.model.Rol;
-import com.gestioncomercial.gestion_comercial.usuario.domain.model.Rol;
 import com.gestioncomercial.gestion_comercial.usuario.domain.model.Usuario;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.CifradorPasswordPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.Sesion;
