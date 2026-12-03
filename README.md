@@ -6,7 +6,7 @@ Backend de un **CRM (Customer Relationship Management)** desarrollado con **Spri
 
 La versión actual implementa cuatro módulos de negocio relacionados entre sí (**Empresas**, **Contactos**, **Oportunidades de venta** y **Actividades**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
 
-El proyecto está en plena **migración a microservicios**: **Empresas** (`empresa-service`, puerto 8081) y **Actividades** (`actividad-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y oportunidades siguen en el monolito (puerto 8080). Ver [Microservicios](#microservicios).
+El proyecto está en plena **migración a microservicios**: **Empresas** (`empresa-service`, puerto 8081) y **Actividades** (`actividad-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y oportunidades siguen en el monolito (puerto 8080). Delante de todos hay un **API Gateway** (puerto 8000), la única puerta de entrada para el cliente. Ver [Microservicios](#microservicios).
 
 > **Estado:** en desarrollo activo. Consulta la [hoja de ruta](#hoja-de-ruta) para ver las funcionalidades previstas.
 
@@ -37,6 +37,7 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | Spring Web MVC | — | Exposición de la API REST |
 | Spring Data JPA | — | Persistencia y consultas (adaptadores de salida) |
 | RestClient (Spring) | — | Comunicación HTTP entre el monolito y los microservicios |
+| Spring Cloud Gateway (WebMVC) | 2025.1.5 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
 | Docker Compose | — | Arranque de PostgreSQL en un contenedor |
 | H2 Database | — | Base de datos en memoria para los tests |
@@ -87,25 +88,30 @@ PostgreSQL crea las tres bases de datos solo, la primera vez que arranca: `gesti
 > docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE actividaddb;"'
 > ```
 
-**3. Arrancar los tres servicios**, cada uno en su terminal (primero `empresa-service`, porque los otros dos le preguntan por las empresas):
+**3. Arrancar los servicios**, cada uno en su terminal (primero `empresa-service`, porque los demás le preguntan por las empresas, y el gateway el último):
 
 ```bash
 # Linux / macOS
 ./mvnw -f microservicios/empresa-service/pom.xml spring-boot:run     # empresa-service (8081)
 ./mvnw spring-boot:run                                                # monolito (8080)
 ./mvnw -f microservicios/actividad-service/pom.xml spring-boot:run   # actividad-service (8082)
+./mvnw -f microservicios/api-gateway/pom.xml spring-boot:run         # api-gateway (8000)
 
 # Windows (PowerShell)
 .\mvnw.cmd -f microservicios/empresa-service/pom.xml spring-boot:run
 .\mvnw.cmd spring-boot:run
 .\mvnw.cmd -f microservicios/actividad-service/pom.xml spring-boot:run
+.\mvnw.cmd -f microservicios/api-gateway/pom.xml spring-boot:run
 ```
 
 | Servicio | URL | Qué contiene |
 | --- | --- | --- |
+| **`api-gateway`** | **`http://localhost:8000`** | **La entrada para el cliente**: reenvía cada petición al servicio que toca |
 | Monolito | `http://localhost:8080` | Usuarios (login), contactos y oportunidades |
 | `empresa-service` | `http://localhost:8081` | Empresas |
 | `actividad-service` | `http://localhost:8082` | Actividades |
+
+El cliente solo necesita el **8000**. Los otros puertos siguen abiertos en local para poder probar cada servicio por separado.
 
 ### Ejecución completa con Docker (sin instalar Java)
 
@@ -115,7 +121,7 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 docker compose --profile app up -d --build
 ```
 
-Este comando arranca **cuatro contenedores**: PostgreSQL, el monolito, `empresa-service` y `actividad-service`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
 Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localhost` (dentro de un contenedor, `localhost` es el propio contenedor). Por eso `docker-compose.yml` cambia las direcciones con variables de entorno:
 
@@ -125,17 +131,18 @@ Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localho
 | `empresa-service` | `GESTIONCOMERCIAL_URL` | `http://app:8080` | `http://localhost:8080` |
 | `empresa-service` | `ACTIVIDADSERVICE_URL` | `http://actividad-service:8082` | `http://localhost:8082` |
 | `actividad-service` | `EMPRESASERVICE_URL` | `http://empresa-service:8081` | `http://localhost:8081` |
+| `api-gateway` | `GESTIONCOMERCIAL_URL`, `EMPRESASERVICE_URL`, `ACTIVIDADSERVICE_URL` | `http://app:8080`, `http://empresa-service:8081`, `http://actividad-service:8082` | `http://localhost:8080`, `8081`, `8082` |
 
-Spring convierte cada variable en su propiedad: `EMPRESASERVICE_URL` sustituye a `empresa-service.url`.
+Spring convierte cada variable en su propiedad (quita los guiones, cambia los puntos por `_` y pasa todo a mayúsculas): `EMPRESASERVICE_URL` sustituye a `empresa-service.url`.
 
-Para parar los servicios sin parar PostgreSQL: `docker compose --profile app stop app empresa-service actividad-service`.
+Para parar los servicios sin parar PostgreSQL: `docker compose --profile app stop api-gateway app empresa-service actividad-service`.
 
 ### Documentación interactiva (Swagger)
 
 Con la aplicación arrancada, la documentación de todos los endpoints está en:
 
-- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
-- **Especificación OpenAPI (JSON):** `http://localhost:8080/v3/api-docs`
+- **Swagger UI:** `http://localhost:8000/swagger-ui.html` (a través del gateway; también en `8080`)
+- **Especificación OpenAPI (JSON):** `http://localhost:8000/v3/api-docs`
 
 ### Estado de la aplicación (Actuator)
 
@@ -194,7 +201,7 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 | --- | --- | --- | --- |
 | `POST /api/auth/login` | ✅ | ✅ | ✅ |
 | Swagger UI y `/v3/api-docs` | ✅ | ✅ | ✅ |
-| `GET /internal/**` (solo para otros servicios) | ✅ | ✅ | ✅ |
+| `GET /internal/**` (solo entre servicios; desde el gateway, `404`) | ✅ | ✅ | ✅ |
 | Consultar, crear y modificar datos | 401 | ✅ | ✅ |
 | Borrar cualquier recurso (`DELETE`) | 401 | 403 | ✅ |
 | Crear usuarios (`POST /api/auth/registro`) | 401 | 403 | ✅ |
@@ -228,12 +235,18 @@ Los módulos de empresas y de actividades se han separado del monolito y son **a
 Contactos y oportunidades siguen juntos en el monolito a propósito: una oportunidad apunta a un contacto (clave foránea), y separarlos obligaría a comprobar esa relación por HTTP en cada operación. Las actividades, en cambio, solo dependen de la empresa, así que eran las más fáciles de sacar.
 
 ```
-Cliente ──login──► Monolito (8080)              empresa-service (8081)     actividad-service (8082)
-                   ├── usuario (firma tokens)   └── empresa                └── actividad
-                   ├── contacto                        │                          │
-                   └── oportunidad                 empresadb                 actividaddb
-                         │
-                     gestiondb
+                                 Cliente
+                                    │  (solo conoce el 8000)
+                                    ▼
+                           api-gateway (8000)
+                 ┌──────────────────┼──────────────────────┐
+                 ▼                  ▼                      ▼
+          Monolito (8080)    empresa-service (8081)   actividad-service (8082)
+          ├── usuario        └── empresa              └── actividad
+          ├── contacto              │                        │
+          └── oportunidad       empresadb               actividaddb
+                │
+            gestiondb
 
 Quién llama           A quién               Para qué
 Monolito          ──► empresa-service       ¿existe la empresa?  (reenvía el token)
@@ -241,6 +254,24 @@ actividad-service ──► empresa-service       ¿existe la empresa?  (reenví
 empresa-service   ──► Monolito              ¿tiene contactos / oportunidades?  (/internal, sin token)
 empresa-service   ──► actividad-service     ¿tiene actividades?                (/internal, sin token)
 ```
+
+### API Gateway
+
+`microservicios/api-gateway` es una aplicación Spring Boot con **Spring Cloud Gateway (WebMVC)**. No tiene lógica de negocio ni base de datos: mira la URL de cada petición y la reenvía al servicio que corresponde. Las rutas están en su `application.yml`, sin código Java.
+
+El gateway prueba las rutas **en orden** y usa la primera que encaja, así que las más concretas van primero:
+
+| Orden | URL | Servicio |
+| --- | --- | --- |
+| 1 | `/api/empresas/*/actividades` | `actividad-service` |
+| 2 | `/api/empresas/*/contactos`, `/api/empresas/*/oportunidades` | Monolito |
+| 3 | `/api/empresas`, `/api/empresas/**` | `empresa-service` |
+| 4 | `/api/actividades`, `/api/actividades/**` | `actividad-service` |
+| 5 | `/api/auth/**`, `/api/contactos/**`, `/api/oportunidades/**`, Swagger | Monolito |
+
+- **No toca la seguridad.** Reenvía la cabecera `Authorization` tal cual; cada servicio sigue comprobando el token. El gateway no conoce `JWT_SECRETO`.
+- **Esconde los `/internal/**`.** No tienen ruta, así que desde fuera responden `404`. Solo los usan los servicios entre sí, directamente.
+- **Sin tests propios.** No tiene lógica que probar; en GitHub Actions se comprueba que compila y genera el `.jar`.
 
 ### Cómo se comunican
 
@@ -350,6 +381,12 @@ GestionComerciall/
             ├── http/           Adaptador que pregunta a empresa-service (EmpresaConsultaHttpAdapter)
             ├── config/         Beans, Spring Security y cliente HTTP (con reenvío del token)
             └── exception/      Gestión de errores
+
+└── microservicios/api-gateway/                               API GATEWAY (8000)
+    ├── pom.xml                 Spring Cloud Gateway (WebMVC)
+    └── src/main/
+        ├── java/.../gateway/ApiGatewayApplication.java
+        └── resources/application.yml    Las rutas: qué URL va a qué servicio
 ```
 
 ### Responsabilidades
@@ -484,9 +521,11 @@ Una actividad está **vencida** si no está completada y su fecha ya ha pasado.
 
 La documentación completa e interactiva está disponible en [Swagger UI](#documentación-interactiva-swagger).
 
+Todos los endpoints se usan a través del **API Gateway**: `http://localhost:8000`. Las tablas indican en qué servicio vive cada uno, pero el cliente no necesita saberlo.
+
 ### Empresas (`empresa-service`, puerto 8081)
 
-Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora `empresa-service` no tiene Swagger.
+Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora `empresa-service` no tiene Swagger.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -500,7 +539,7 @@ Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que 
 | `PUT` | `/api/empresas/{id}` | Actualizar una empresa | `200` |
 | `DELETE` | `/api/empresas/{id}` | Eliminar una empresa (sin contactos, oportunidades ni actividades) | `204` |
 
-### Contactos (monolito, puerto 8080, como el resto)
+### Contactos (monolito, puerto 8080)
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -511,7 +550,7 @@ Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que 
 | `PUT` | `/api/contactos/{id}` | Actualizar un contacto (puede cambiar de empresa) | `200` |
 | `DELETE` | `/api/contactos/{id}` | Eliminar un contacto (sin oportunidades) | `204` |
 
-### Oportunidades
+### Oportunidades (monolito, puerto 8080)
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -525,7 +564,7 @@ Estos endpoints están en `http://localhost:8081`. Necesitan el mismo token que 
 
 ### Actividades (`actividad-service`, puerto 8082)
 
-Estos endpoints están en `http://localhost:8082`. Necesitan el mismo token que se obtiene al hacer login en el monolito.
+Necesitan el mismo token que se obtiene al hacer login en el monolito.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -538,7 +577,7 @@ Estos endpoints están en `http://localhost:8082`. Necesitan el mismo token que 
 
 ### Internos (solo para otros servicios)
 
-Los usa `empresa-service` antes de borrar una empresa. Solo admiten `GET`, no piden token y responden `true` o `false`.
+Los usa `empresa-service` antes de borrar una empresa, llamando **directamente** a cada servicio. Solo admiten `GET`, no piden token y responden `true` o `false`. **No pasan por el gateway**: por el 8000 responden `404`.
 
 | Servicio | Método | Endpoint | Respuesta |
 | --- | --- | --- | --- |
@@ -548,12 +587,12 @@ Los usa `empresa-service` antes de borrar una empresa. Solo admiten `GET`, no pi
 
 ### Ejemplos de uso
 
-Los ejemplos omiten la cabecera del token para que se lean mejor. En todos hay que añadir `-H "Authorization: Bearer <token>"`.
+Todos van al gateway (`localhost:8000`). Los ejemplos omiten la cabecera del token para que se lean mejor. En todos hay que añadir `-H "Authorization: Bearer <token>"`.
 
 **Registrar empresas en lote**
 
 ```bash
-curl -X POST http://localhost:8081/api/empresas/lote \
+curl -X POST http://localhost:8000/api/empresas/lote \
   -H "Content-Type: application/json" \
   -d '[
         {"nombre":"Acme S.L.","sector":"Tecnología","provincia":"Madrid","estado":"Cliente"},
@@ -568,13 +607,13 @@ curl -X POST http://localhost:8081/api/empresas/lote \
 Todos los parámetros son opcionales y se combinan entre sí (condición `AND`). El filtro `nombre` busca coincidencias parciales sin distinguir mayúsculas.
 
 ```bash
-curl "http://localhost:8081/api/empresas/buscar?provincia=Madrid&sector=Tecnología"
+curl "http://localhost:8000/api/empresas/buscar?provincia=Madrid&sector=Tecnología"
 ```
 
 **Registrar un contacto**
 
 ```bash
-curl -X POST http://localhost:8080/api/contactos \
+curl -X POST http://localhost:8000/api/contactos \
   -H "Content-Type: application/json" \
   -d '{"nombre":"Ana","apellidos":"López García","cargo":"Directora de compras","email":"ana@acme.com","empresaId":1}'
 ```
@@ -582,11 +621,11 @@ curl -X POST http://localhost:8080/api/contactos \
 **Registrar una oportunidad y avanzarla en el embudo**
 
 ```bash
-curl -X POST http://localhost:8080/api/oportunidades \
+curl -X POST http://localhost:8000/api/oportunidades \
   -H "Content-Type: application/json" \
   -d '{"titulo":"Renovación de 50 licencias","importe":12000.50,"fechaCierrePrevista":"2026-12-15","empresaId":1,"contactoId":1}'
 
-curl -X PATCH http://localhost:8080/api/oportunidades/1/fase \
+curl -X PATCH http://localhost:8000/api/oportunidades/1/fase \
   -H "Content-Type: application/json" \
   -d '{"fase":"NEGOCIACION"}'
 ```
@@ -594,21 +633,21 @@ curl -X PATCH http://localhost:8080/api/oportunidades/1/fase \
 **Registrar y completar una actividad**
 
 ```bash
-curl -X POST http://localhost:8082/api/actividades \
+curl -X POST http://localhost:8000/api/actividades \
   -H "Content-Type: application/json" \
   -d '{"tipo":"LLAMADA","asunto":"Llamar para cerrar el presupuesto","fecha":"2026-11-20T10:00:00","empresaId":1}'
 
-curl -X PATCH http://localhost:8082/api/actividades/1/completar
+curl -X PATCH http://localhost:8000/api/actividades/1/completar
 ```
 
 **Consultas relacionadas**
 
 ```bash
-curl http://localhost:8080/api/empresas/1/contactos
-curl http://localhost:8080/api/empresas/1/oportunidades
-curl http://localhost:8082/api/empresas/1/actividades
-curl "http://localhost:8080/api/oportunidades?fase=PROPUESTA"
-curl http://localhost:8082/api/actividades/vencidas
+curl http://localhost:8000/api/empresas/1/contactos
+curl http://localhost:8000/api/empresas/1/oportunidades
+curl http://localhost:8000/api/empresas/1/actividades
+curl "http://localhost:8000/api/oportunidades?fase=PROPUESTA"
+curl http://localhost:8000/api/actividades/vencidas
 ```
 
 ---
@@ -702,7 +741,7 @@ El proyecto cuenta con **69 tests automatizados**: 46 en el monolito, 8 en `empr
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
-Los tests de **los tres proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (tres pasos en `.github/workflows/ci.yml`).
+Los tests de **los tres proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (`.github/workflows/ci.yml`). Un cuarto paso comprueba que `api-gateway` compila.
 
 ```bash
 # Linux / macOS
@@ -741,7 +780,8 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
 | 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
-| 4 | **API Gateway**: una sola entrada para todos los servicios | Pendiente |
+| 4 | **API Gateway** (Spring Cloud Gateway): una sola entrada para todos los servicios, en Docker Compose y en GitHub Actions | Completado |
+| 4 | Perfiles `dev` / `prod` en los microservicios | Pendiente |
 | 5 | Panel de métricas comerciales e informes | Pendiente |
 
 ---
@@ -753,6 +793,5 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - El esquema lo genera Hibernate (`ddl-auto=update`); no hay migraciones versionadas (Flyway o Liquibase).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
-- Sin API Gateway, el cliente tiene que saber en qué puerto está cada parte (8080, 8081 u 8082).
-- Los endpoints `/internal/**` no piden token. Solo responden `true` o `false`, pero en producción habría que protegerlos (red privada entre servicios o un token propio de servicio).
-- `empresa-service` y `actividad-service` todavía no tienen Swagger.
+- Los endpoints `/internal/**` no piden token. El gateway no los expone, pero los puertos 8080 y 8082 siguen abiertos en local; en producción, solo el gateway debería ser accesible desde fuera (red privada entre servicios).
+- `empresa-service` y `actividad-service` todavía no tienen Swagger: el de `localhost:8000/swagger-ui.html` solo documenta los endpoints del monolito.

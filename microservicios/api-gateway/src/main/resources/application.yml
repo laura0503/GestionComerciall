@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: api-gateway
+
+  # LAS RUTAS: el gateway las prueba EN ORDEN y usa la PRIMERA que encaja.
+  # Por eso las más concretas van arriba y la general de empresas, después
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # 1. actividades de una empresa → actividad-service
+            #    (tiene que ir ANTES que /api/empresas/**)
+            - id: actividades-de-empresa
+              uri: ${actividad-service.url}
+              predicates:
+                - Path=/api/empresas/*/actividades
+
+            # 2. contactos y oportunidades de una empresa → monolito
+            #    (también ANTES que /api/empresas/**)
+            - id: relaciones-de-empresa-en-monolito
+              uri: ${gestion-comercial.url}
+              predicates:
+                - Path=/api/empresas/*/contactos,/api/empresas/*/oportunidades
+
+            # 3. todo lo demás de empresas → empresa-service
+            - id: empresas
+              uri: ${empresa-service.url}
+              predicates:
+                - Path=/api/empresas,/api/empresas/**
+
+            # 4. actividades → actividad-service
+            - id: actividades
+              uri: ${actividad-service.url}
+              predicates:
+                - Path=/api/actividades,/api/actividades/**
+
+            # 5. login, contactos, oportunidades y Swagger → monolito
+            - id: monolito
+              uri: ${gestion-comercial.url}
+              predicates:
+                - Path=/api/auth/**,/api/contactos,/api/contactos/**,/api/oportunidades,/api/oportunidades/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+
+            # /internal/** NO tiene ruta a propósito: solo lo usan los servicios entre sí.
+            # Desde fuera (por el 8000) responde 404
+
+# la puerta de entrada: el cliente SOLO usará este puerto
+server:
+  port: 8000
+
+# Actuator: solo /actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# direcciones de los servicios. En local, localhost.
+# En Docker se cambian con variables de entorno (GESTIONCOMERCIAL_URL, EMPRESASERVICE_URL...),
+# igual que en el resto de servicios
+gestion-comercial:
+  url: http://localhost:8080
+empresa-service:
+  url: http://localhost:8081
+actividad-service:
+  url: http://localhost:8082
