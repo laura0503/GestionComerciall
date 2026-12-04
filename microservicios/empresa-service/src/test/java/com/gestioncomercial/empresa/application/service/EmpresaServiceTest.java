@@ -23,7 +23,7 @@ import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
-import com.gestioncomercial.empresa.infrastructure.exception.ConflictoException;
+import com.gestioncomercial.empresa.domain.exception.ConflictoException;
 
 // los mismos 7 casos de antes, pero ahora se mockean los PUERTOS (interfaces), no los repositorios JPA
 @ExtendWith(MockitoExtension.class)

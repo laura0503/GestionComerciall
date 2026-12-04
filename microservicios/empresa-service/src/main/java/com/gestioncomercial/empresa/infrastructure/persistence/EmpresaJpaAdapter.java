@@ -49,16 +49,6 @@ public class EmpresaJpaAdapter implements EmpresaRepositoryPort {
         return aPagina(resultado);
     }
 
-    @Override
-    public List<Empresa> buscarPorProvincia(String provincia) {
-        return aDominio(jpaRepository.findByProvincia(provincia));
-    }
-
-    @Override
-    public List<Empresa> buscarPorSector(String sector) {
-        return aDominio(jpaRepository.findBySector(sector));
-    }
-
     // traduce el Page de Spring a NUESTRA Pagina (el núcleo no ve nada de Spring)
     private Pagina<Empresa> aPagina(Page<EmpresaEntity> page) {
         return new Pagina<>(

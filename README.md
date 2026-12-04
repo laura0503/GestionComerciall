@@ -571,8 +571,6 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora
 | `GET` | `/api/empresas` | Listar empresas ([paginado](#paginación)) | `200` |
 | `GET` | `/api/empresas/{id}` | Obtener una empresa | `200` |
 | `GET` | `/api/empresas/buscar` | Búsqueda con filtros combinables (`nombre`, `sector`, `provincia`, `estado`), paginada | `200` |
-| `GET` | `/api/empresas/provincia/{provincia}` | Filtrar por provincia | `200` |
-| `GET` | `/api/empresas/sector/{sector}` | Filtrar por sector | `200` |
 | `POST` | `/api/empresas` | Registrar una empresa | `201` |
 | `POST` | `/api/empresas/lote` | Registrar varias empresas en una única operación | `201` |
 | `PUT` | `/api/empresas/{id}` | Actualizar una empresa | `200` |

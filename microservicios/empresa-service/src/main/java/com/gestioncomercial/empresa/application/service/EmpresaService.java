@@ -3,7 +3,6 @@ package com.gestioncomercial.empresa.application.service;
 import java.util.List;
 import java.util.Set;
 
-import com.gestioncomercial.empresa.infrastructure.exception.ConflictoException;
 import com.gestioncomercial.empresa.application.port.in.ActualizarEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.BorrarEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.ConsultarEmpresasUseCase;
@@ -11,6 +10,7 @@ import com.gestioncomercial.empresa.application.port.in.CrearEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.DatosEmpresa;
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
+import com.gestioncomercial.empresa.domain.exception.ConflictoException;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
 import com.gestioncomercial.empresa.domain.model.Pagina;
@@ -71,16 +71,6 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
     @Override
     public Empresa buscarPorId(Long id) {
         return obtener(id);
-    }
-
-    @Override
-    public List<Empresa> buscarPorProvincia(String provincia) {
-        return empresaRepository.buscarPorProvincia(provincia);
-    }
-
-    @Override
-    public List<Empresa> buscarPorSector(String sector) {
-        return empresaRepository.buscarPorSector(sector);
     }
 
 

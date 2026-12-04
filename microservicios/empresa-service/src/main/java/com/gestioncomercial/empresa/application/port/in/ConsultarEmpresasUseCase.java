@@ -1,7 +1,5 @@
 package com.gestioncomercial.empresa.application.port.in;
 
-import java.util.List;
-
 import com.gestioncomercial.empresa.domain.model.Empresa;
 import com.gestioncomercial.empresa.domain.model.Pagina;
 
@@ -12,10 +10,8 @@ public interface ConsultarEmpresasUseCase {
 
     Empresa buscarPorId(Long id);
 
-    List<Empresa> buscarPorProvincia(String provincia);
-
-    List<Empresa> buscarPorSector(String sector);
-
+    // filtros opcionales (provincia, sector...) + paginación. Sustituye a los
+    // antiguos /provincia/{p} y /sector/{s}, que no estaban paginados
     Pagina<Empresa> buscar(String nombre, String sector, String provincia, String estado,
             int pagina, int tamano, String ordenarPor);
 }

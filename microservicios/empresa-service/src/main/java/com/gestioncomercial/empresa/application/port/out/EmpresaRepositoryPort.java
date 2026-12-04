@@ -17,10 +17,7 @@ public interface EmpresaRepositoryPort {
     // una PÁGINA de empresas (no todas): página 0 = la primera
     Pagina<Empresa> buscarTodas(int pagina, int tamano, String ordenarPor);
 
-    List<Empresa> buscarPorProvincia(String provincia);
-
-    List<Empresa> buscarPorSector(String sector);
-
+    // filtros opcionales: si llega null, ese filtro no se aplica
     Pagina<Empresa> buscarConFiltros(String nombre, String sector, String provincia, String estado,
             int pagina, int tamano, String ordenarPor);
 

@@ -56,16 +56,6 @@ public class EmpresaController {
         return consultarUseCase.listar(page, size, sort).map(EmpresaResponse::desde);
     }
 
-    @GetMapping("/provincia/{provincia}")
-    public List<EmpresaResponse> buscarPorProvincia(@PathVariable String provincia) {
-        return aResponse(consultarUseCase.buscarPorProvincia(provincia));
-    }
-
-    @GetMapping("/sector/{sector}")
-    public List<EmpresaResponse> buscarPorSector(@PathVariable String sector) {
-        return aResponse(consultarUseCase.buscarPorSector(sector));
-    }
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EmpresaResponse crearEmpresas(@RequestBody EmpresaRequest empresa) {
