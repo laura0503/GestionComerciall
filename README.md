@@ -46,7 +46,6 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | springdoc-openapi | 3.1.1 | Documentación interactiva de la API (Swagger UI) |
 | JUnit 5 + Mockito | — | Tests unitarios |
 | MockMvc | — | Tests de integración de la API |
-| Lombok | — | Reducción de código repetitivo |
 | Maven | — | Gestión de dependencias y construcción |
 
 ---
@@ -173,7 +172,7 @@ La aplicación usa **PostgreSQL 17** en un contenedor Docker definido en `docker
 | Bases de datos | `gestiondb` (monolito), `empresadb` (`empresa-service`) y `actividaddb` (`actividad-service`), en el mismo PostgreSQL |
 | Usuario / contraseña | Los definidos en `.env` (`DB_USER`, `DB_PASSWORD`) |
 
-Cada servicio usa **solo su propia base de datos**: ninguno lee la base de datos de otro. Cuando necesitan datos de otro servicio, los piden por HTTP. Las tablas `empresas` y `actividades` de `gestiondb` ya no se usan; se conservan como copia de seguridad de la migración.
+Cada servicio usa **solo su propia base de datos**: ninguno lee la base de datos de otro. Cuando necesitan datos de otro servicio, los piden por HTTP. Las tablas `empresas` y `actividades` que quedaron en `gestiondb` tras la migración se eliminaron (antes se guardó una copia con `pg_dump`).
 
 Los datos se guardan en el volumen de Docker `pgdata`, de modo que **se conservan aunque se borre el contenedor**. El esquema se crea y actualiza automáticamente al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
 
