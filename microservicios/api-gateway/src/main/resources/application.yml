@@ -2,6 +2,14 @@ spring:
   application:
     name: api-gateway
 
+  # timeouts al reenviar peticiones a los servicios. El read-timeout es MAYOR que el
+  # de los servicios (3s): si un servicio espera 3 s a otro y responde 503, el gateway
+  # tiene que seguir esperando para poder devolver ese 503 al cliente
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
+
   # LAS RUTAS: el gateway las prueba EN ORDEN y usa la PRIMERA que encaja.
   # Por eso las más concretas van arriba y la general de empresas, después
   cloud:
