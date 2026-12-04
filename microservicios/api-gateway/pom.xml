@@ -20,7 +20,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<!-- versión de Spring Cloud compatible con Spring Boot 4.1.x -->
-		<spring-cloud.version>2025.1.5</spring-cloud.version>
+		<spring-cloud.version>2026.0.0</spring-cloud.version>
 	</properties>
 
 	<dependencies>
