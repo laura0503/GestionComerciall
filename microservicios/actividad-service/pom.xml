@@ -40,6 +40,16 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Flyway: aplica los scripts SQL de db/migration al arrancar, en orden y una sola vez -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<!-- soporte de PostgreSQL para Flyway (desde Flyway 10 va en un módulo aparte) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
 		<!-- /actuator/health: ¿el microservicio está vivo? -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -69,10 +79,10 @@
 			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- tests de integración: BD en memoria, así no hace falta PostgreSQL para los tests -->
+		<!-- Testcontainers: los tests usan un PostgreSQL DE VERDAD en Docker (antes H2 en memoria) -->
 		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
