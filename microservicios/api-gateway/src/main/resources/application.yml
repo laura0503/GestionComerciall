@@ -49,6 +49,23 @@ spring:
               predicates:
                 - Path=/api/auth/**,/api/contactos,/api/contactos/**,/api/oportunidades,/api/oportunidades/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
 
+            # 6. documentación OpenAPI de los microservicios → la lee el Swagger del monolito
+            #    (el desplegable de /swagger-ui.html). SetPath: /docs/empresa-service se
+            #    reenvía como /v3/api-docs, que es donde cada servicio publica su documentación
+            - id: docs-empresa-service
+              uri: ${empresa-service.url}
+              predicates:
+                - Path=/docs/empresa-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: docs-actividad-service
+              uri: ${actividad-service.url}
+              predicates:
+                - Path=/docs/actividad-service
+              filters:
+                - SetPath=/v3/api-docs
+
             # /internal/** NO tiene ruta a propósito: solo lo usan los servicios entre sí.
             # Desde fuera (por el 8000) responde 404
 

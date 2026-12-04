@@ -55,6 +55,13 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- documentación OpenAPI en /v3/api-docs (solo el JSON, sin la página de Swagger:
+		     la página la sirve el monolito y muestra la de todos los servicios) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+			<version>3.1.1</version>
+		</dependency>
 		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
 		     (el mismo starter que usa el monolito) -->
 		<dependency>

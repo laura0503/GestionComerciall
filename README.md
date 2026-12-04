@@ -153,10 +153,25 @@ Para parar los servicios sin parar PostgreSQL: `docker compose --profile app sto
 
 ### Documentación interactiva (Swagger)
 
-Con la aplicación arrancada, la documentación de todos los endpoints está en:
+Con la aplicación arrancada, la documentación de **los tres servicios** está en una sola página:
 
-- **Swagger UI:** `http://localhost:8000/swagger-ui.html` (a través del gateway; también en `8080`)
-- **Especificación OpenAPI (JSON):** `http://localhost:8000/v3/api-docs`
+- **Swagger UI:** `http://localhost:8000/swagger-ui.html`
+
+Arriba a la derecha, el desplegable **Select a definition** cambia de servicio:
+
+| Definición | Especificación OpenAPI (JSON) | La genera |
+| --- | --- | --- |
+| Monolito (login, contactos, oportunidades) | `http://localhost:8000/v3/api-docs` | El monolito |
+| `empresa-service` | `http://localhost:8000/docs/empresa-service` | `empresa-service` (`/v3/api-docs`), a través del gateway |
+| `actividad-service` | `http://localhost:8000/docs/actividad-service` | `actividad-service` (`/v3/api-docs`), a través del gateway |
+
+Cómo está montado:
+
+- Cada microservicio publica **solo el JSON** de su documentación (`springdoc-openapi-starter-webmvc-api`, sin página). La página de Swagger la sirve el monolito y lee los tres JSON (`springdoc.swagger-ui.urls`).
+- El gateway reenvía `/docs/empresa-service` y `/docs/actividad-service` al `/v3/api-docs` de cada servicio (filtro `SetPath`).
+- Las tres documentaciones declaran como servidor `/`, así que **Try it out** envía siempre las peticiones al gateway (8000), también en Docker, donde los puertos 8081 y 8082 están cerrados.
+- Solo se documenta la API pública (`/api/**`): los `/internal/**` no aparecen.
+- El mismo token sirve para los tres: se pega una vez en **Authorize**.
 
 ### Estado de la aplicación (Actuator)
 
@@ -298,6 +313,7 @@ El gateway prueba las rutas **en orden** y usa la primera que encaja, así que l
 | 3 | `/api/empresas`, `/api/empresas/**` | `empresa-service` |
 | 4 | `/api/actividades`, `/api/actividades/**` | `actividad-service` |
 | 5 | `/api/auth/**`, `/api/contactos/**`, `/api/oportunidades/**`, Swagger | Monolito |
+| 6 | `/docs/empresa-service`, `/docs/actividad-service` | El `/v3/api-docs` de cada microservicio |
 
 - **No toca la seguridad.** Reenvía la cabecera `Authorization` tal cual; cada servicio sigue comprobando el token. El gateway no conoce `JWT_SECRETO`.
 - **Esconde los `/internal/**`.** No tienen ruta, así que desde fuera responden `404`. Solo los usan los servicios entre sí, directamente.
@@ -579,7 +595,7 @@ Una página negativa, un tamaño fuera de rango o un campo de orden no permitido
 
 ### Empresas (`empresa-service`, puerto 8081)
 
-Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora `empresa-service` no tiene Swagger.
+Necesitan el mismo token que se obtiene al hacer login en el monolito.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
@@ -782,14 +798,14 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **103 tests automatizados**: 48 en el monolito, 23 en `empresa-service`, 15 en `actividad-service` y 17 en `api-gateway`.
+El proyecto cuenta con **105 tests automatizados**: 48 en el monolito, 23 en `empresa-service`, 15 en `actividad-service` y 19 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
 | **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
-| **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404` y que un servicio que no contesta da `504` |
+| **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).
@@ -845,6 +861,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 2 | Gestión de **oportunidades de venta** y embudo comercial | Completado |
 | 2 | Registro de **actividades** (llamadas, reuniones, correos, tareas) | Completado |
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
+| 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
@@ -869,4 +886,3 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `503` en pocos segundos, gracias a los timeouts). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.
-- `empresa-service` y `actividad-service` todavía no tienen Swagger: el de `localhost:8000/swagger-ui.html` solo documenta los endpoints del monolito.

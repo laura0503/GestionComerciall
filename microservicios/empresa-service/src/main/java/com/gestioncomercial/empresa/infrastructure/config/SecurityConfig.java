@@ -37,6 +37,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // estado del servicio: abierto
                         .requestMatchers("/actuator/health").permitAll()
+                        // documentación OpenAPI (la lee el Swagger del gateway): abierta, como en el
+                        // monolito
+                        .requestMatchers("/v3/api-docs/**").permitAll()
                         // BORRAR empresas: solo ADMIN (igual que en el monolito)
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         // todo lo demás: cualquier usuario con token válido
@@ -52,14 +55,16 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // 2. COMPROBAR tokens: misma clave y mismo algoritmo (HS256) que usa el monolito para firmarlos
+    // 2. COMPROBAR tokens: misma clave y mismo algoritmo (HS256) que usa el
+    // monolito para firmarlos
     @Bean
     public JwtDecoder jwtDecoder(@Value("${jwt.secreto}") String secreto) {
         SecretKey clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         return NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
     }
 
-    // 3. CÓMO SE LEE EL ROL: claim "rol" del token → ROLE_ADMIN / ROLE_COMERCIAL (igual que el monolito)
+    // 3. CÓMO SE LEE EL ROL: claim "rol" del token → ROLE_ADMIN / ROLE_COMERCIAL
+    // (igual que el monolito)
     @Bean
     public JwtAuthenticationConverter conversorRoles() {
         JwtGrantedAuthoritiesConverter permisos = new JwtGrantedAuthoritiesConverter();
