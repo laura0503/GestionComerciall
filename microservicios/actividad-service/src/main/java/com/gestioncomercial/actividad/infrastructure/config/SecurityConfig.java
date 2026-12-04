@@ -40,6 +40,9 @@ public class SecurityConfig {
                         // endpoints internos (solo lectura, true/false): los usa empresa-service,
                         // que no tiene token
                         .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()
+                        // documentación OpenAPI (la lee el Swagger del gateway): abierta, como en el
+                        // monolito
+                        .requestMatchers("/v3/api-docs/**").permitAll()
                         // BORRAR actividades: solo ADMIN (igual que en el monolito)
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         // todo lo demás: cualquier usuario con token válido

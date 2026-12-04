@@ -76,6 +76,21 @@ class GatewayRutasTest {
         assertEquals(servicioEsperado, respuesta.body());
     }
 
+    @ParameterizedTest(name = "{0} → {1} recibe {2}")
+    @DisplayName("La documentación de cada microservicio llega a su /v3/api-docs (filtro SetPath)")
+    @CsvSource({
+            "/docs/empresa-service,   empresa-service,   /v3/api-docs",
+            "/docs/actividad-service, actividad-service, /v3/api-docs"
+    })
+    void documentacionDeLosMicroservicios(String ruta, String servicioEsperado, String rutaRecibida)
+            throws Exception {
+        HttpResponse<String> respuesta = pedir("GET", ruta);
+
+        assertEquals(servicioEsperado, respuesta.body());
+        // el servidor falso devuelve en X-Ruta la ruta que le llegó de verdad
+        assertEquals(rutaRecibida, respuesta.headers().firstValue("X-Ruta").orElse(null));
+    }
+
     @ParameterizedTest(name = "{0} → 404")
     @DisplayName("Los endpoints /internal no son accesibles desde el gateway")
     @CsvSource({
@@ -113,7 +128,8 @@ class GatewayRutasTest {
         return HttpClient.newHttpClient().send(peticion, HttpResponse.BodyHandlers.ofString());
     }
 
-    // servidor que responde 200 y su nombre a CUALQUIER petición, en un puerto libre
+    // servidor que responde 200 y su nombre a CUALQUIER petición, en un puerto libre.
+    // En la cabecera X-Ruta devuelve la ruta que le ha llegado (para comprobar SetPath)
     private static HttpServer servidorFalso(String nombre) {
         try {
             HttpServer servidor = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -122,6 +138,7 @@ class GatewayRutasTest {
                     dormir(8000); // simula un servicio colgado
                 }
                 byte[] cuerpo = nombre.getBytes(StandardCharsets.UTF_8);
+                intercambio.getResponseHeaders().add("X-Ruta", intercambio.getRequestURI().getPath());
                 intercambio.sendResponseHeaders(200, cuerpo.length);
                 intercambio.getResponseBody().write(cuerpo);
                 intercambio.close();
