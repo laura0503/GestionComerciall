@@ -21,7 +21,8 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("GestionComercial-LA")
                         .version("1.0")
-                        .description("API REST de un CRM: empresas, contactos, oportunidades y actividades"))
+                        .description("API REST del monolito del CRM: usuarios (login), contactos y oportunidades. "
+                                + "Empresas y actividades están en sus microservicios"))
 
                 // 1. le dice a Swagger QUÉ tipo de seguridad usa la API: un token JWT en la cabecera
                 .components(new Components()

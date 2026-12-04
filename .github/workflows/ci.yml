@@ -34,7 +34,6 @@ jobs:
       - name: Tests de actividad-service
         run: ./mvnw -B -f microservicios/actividad-service/pom.xml test
       
-      # 6. compila el api-gateway (no tiene tests: solo reenvía peticiones,
-      #    lo importante es que compile y genere el .jar)
-      - name: Compilar api-gateway
-        run: ./mvnw -B -f microservicios/api-gateway/pom.xml package
+      # 6. lanza los tests del api-gateway: a qué servicio va cada URL y el timeout
+      - name: Tests de api-gateway
+        run: ./mvnw -B -f microservicios/api-gateway/pom.xml test
