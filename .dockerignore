@@ -6,3 +6,5 @@ data/
 .idea/
 .env
 *.log
+# los microservicios tienen su propio Dockerfile: la imagen del monolito no los necesita
+microservicios/
