@@ -17,6 +17,10 @@ RUN mvn package -DskipTests -q
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
+# curl: lo usa el healthcheck de docker-compose.yml para preguntar /actuator/health
+# (la imagen de Java no lo trae). Se borra la caché de apt para que la imagen pese menos
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8000

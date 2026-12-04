@@ -38,13 +38,20 @@ services:
       # empresa-service.url, pero como variable de entorno (Spring quita el "-" y cambia "." por "_").
       # Dentro de Docker, "localhost" sería el propio contenedor: se usa el NOMBRE del servicio
       EMPRESASERVICE_URL: http://empresa-service:8081
-    ports:
-      - "8080:8080"
+    # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
+    # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
+    # Docker pregunta cada 10 s "¿estás listo?" a /actuator/health
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s # margen para arrancar antes de contar fallos
     depends_on:
       postgres:
         condition: service_healthy # espera a que PostgreSQL esté listo de verdad
       empresa-service:
-        condition: service_started
+        condition: service_healthy # espera a que empresa-service esté listo de verdad
 
   # el microservicio de empresas. Arranca con el mismo comando que el monolito (perfil "app")
   empresa-service:
@@ -56,12 +63,20 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
+      SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
       # gestion-comercial.url como variable de entorno: el monolito, por su nombre de servicio
       GESTIONCOMERCIAL_URL: http://app:8080
       # actividad-service.url: antes de borrar una empresa le pregunta si tiene actividades
       ACTIVIDADSERVICE_URL: http://actividad-service:8082
-    ports:
-      - "8081:8081"
+    # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
+    # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
+    # Docker pregunta cada 10 s "¿estás listo?" a /actuator/health
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s # margen para arrancar antes de contar fallos
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,15 +91,23 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
+      SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
       # empresa-service.url: antes de registrar una actividad pregunta si la empresa existe
       EMPRESASERVICE_URL: http://empresa-service:8081
-    ports:
-      - "8082:8082"
+    # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
+    # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
+    # Docker pregunta cada 10 s "¿estás listo?" a /actuator/health
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s # margen para arrancar antes de contar fallos
     depends_on:
       postgres:
         condition: service_healthy
       empresa-service:
-        condition: service_started
+        condition: service_healthy
 
   # la PUERTA DE ENTRADA: el cliente solo necesita el puerto 8000.
   # Reenvía cada petición al servicio que toca (rutas en su application.yml)
@@ -98,14 +121,21 @@ services:
       EMPRESASERVICE_URL: http://empresa-service:8081
       ACTIVIDADSERVICE_URL: http://actividad-service:8082
     ports:
-      - "8000:8000"
+      - "8000:8000" # el ÚNICO puerto de las aplicaciones abierto en tu PC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    # arranca cuando los otros tres están LISTOS (no solo "arrancando")
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
       empresa-service:
-        condition: service_started
+        condition: service_healthy
       actividad-service:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   pgdata:

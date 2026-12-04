@@ -111,7 +111,7 @@ PostgreSQL crea las tres bases de datos solo, la primera vez que arranca: `gesti
 | `empresa-service` | `http://localhost:8081` | Empresas |
 | `actividad-service` | `http://localhost:8082` | Actividades |
 
-El cliente solo necesita el **8000**. Los otros puertos siguen abiertos en local para poder probar cada servicio por separado.
+El cliente solo necesita el **8000**. Ejecutando con Maven, los otros puertos están abiertos para poder probar cada servicio por separado; en Docker, en cambio, están cerrados (ver abajo).
 
 ### Ejecución completa con Docker (sin instalar Java)
 
@@ -121,7 +121,11 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 docker compose --profile app up -d --build
 ```
 
-Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Las aplicaciones esperan a que la base de datos esté lista (`healthcheck`). Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+
+**Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`) y el `5433` (PostgreSQL). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
+
+> **En Windows con Docker dentro de WSL:** si no hay ninguna terminal de Ubuntu abierta, Windows puede apagar WSL a los pocos minutos y con él todos los contenedores (salen como `Exited (143)` o `(255)`). Mantén una terminal de Ubuntu abierta mientras uses los contenedores.
 
 Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localhost` (dentro de un contenedor, `localhost` es el propio contenedor). Por eso `docker-compose.yml` cambia las direcciones con variables de entorno:
 
@@ -154,6 +158,8 @@ Con la aplicación arrancada, la documentación de todos los endpoints está en:
 | --- | --- | --- |
 | `dev` | Por defecto al arrancar en local | Muestra en el log el SQL que lanza Hibernate |
 | `prod` | En el contenedor Docker (`SPRING_PROFILES_ACTIVE=prod`) | Sin SQL en el log |
+
+El monolito, `empresa-service` y `actividad-service` funcionan igual: un `application.properties` común y un `application-dev.properties` solo con lo que cambia en desarrollo.
 
 Desde Swagger UI se pueden probar las peticiones directamente desde el navegador. Como la API está protegida, primero hay que obtener un token (ver [Seguridad](#seguridad)) y pegarlo en el botón **Authorize**.
 
@@ -781,7 +787,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
 | 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
 | 4 | **API Gateway** (Spring Cloud Gateway): una sola entrada para todos los servicios, en Docker Compose y en GitHub Actions | Completado |
-| 4 | Perfiles `dev` / `prod` en los microservicios | Pendiente |
+| 4 | Perfiles `dev` / `prod` en los microservicios, healthchecks y solo el gateway expuesto en Docker | Completado |
 | 5 | Panel de métricas comerciales e informes | Pendiente |
 
 ---
@@ -793,5 +799,5 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - El esquema lo genera Hibernate (`ddl-auto=update`); no hay migraciones versionadas (Flyway o Liquibase).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
-- Los endpoints `/internal/**` no piden token. El gateway no los expone, pero los puertos 8080 y 8082 siguen abiertos en local; en producción, solo el gateway debería ser accesible desde fuera (red privada entre servicios).
+- Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.
 - `empresa-service` y `actividad-service` todavía no tienen Swagger: el de `localhost:8000/swagger-ui.html` solo documenta los endpoints del monolito.
