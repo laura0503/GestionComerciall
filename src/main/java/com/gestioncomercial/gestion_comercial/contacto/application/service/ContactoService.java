@@ -3,7 +3,9 @@ package com.gestioncomercial.gestion_comercial.contacto.application.service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ActualizarContactoUseCase;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.BorrarContactoUseCase;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ConsultarContactosUseCase;
@@ -41,9 +43,16 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
         return new ContactoDetalle(contactoRepository.guardar(contacto), empresaNombre);
     }
 
+    // campos por los que se puede ordenar (si no, la BD daría error 500 con un campo inventado)
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "nombre", "apellidos", "cargo", "email",
+            "empresaId");
+
     @Override
-    public List<ContactoDetalle> listar() {
-        return conNombres(contactoRepository.buscarTodos());
+    public Pagina<ContactoDetalle> listar(int pagina, int tamano, String ordenarPor) {
+        Pagina.validar(pagina, tamano, ordenarPor, CAMPOS_ORDENABLES); // 400 si algo no cuadra
+        Pagina<Contacto> contactos = contactoRepository.buscarTodos(pagina, tamano, ordenarPor);
+        // solo se piden a empresa-service los nombres de ESTA página, no de todos
+        return contactos.conContenido(conNombres(contactos.contenido()));
     }
 
     @Override

@@ -3,7 +3,9 @@ package com.gestioncomercial.gestion_comercial.oportunidad.application.service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.ActualizarOportunidadUseCase;
@@ -45,12 +47,18 @@ public class OportunidadService implements CrearOportunidadUseCase, ConsultarOpo
         return new OportunidadDetalle(oportunidadRepository.guardar(oportunidad), empresaNombre, contactoNombre);
     }
 
+    // campos por los que se puede ordenar (si no, la BD daría error 500 con un campo inventado)
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "titulo", "importe", "fase",
+            "fechaCierrePrevista", "empresaId");
+
     @Override
-    public List<OportunidadDetalle> listar(Fase fase) {
-        List<Oportunidad> oportunidades = fase == null
-                ? oportunidadRepository.buscarTodas()
-                : oportunidadRepository.buscarPorFase(fase);
-        return conNombres(oportunidades);
+    public Pagina<OportunidadDetalle> listar(Fase fase, int pagina, int tamano, String ordenarPor) {
+        Pagina.validar(pagina, tamano, ordenarPor, CAMPOS_ORDENABLES); // 400 si algo no cuadra
+        Pagina<Oportunidad> oportunidades = fase == null
+                ? oportunidadRepository.buscarTodas(pagina, tamano, ordenarPor)
+                : oportunidadRepository.buscarPorFase(fase, pagina, tamano, ordenarPor);
+        // solo se piden los nombres (empresa y contacto) de ESTA página, no de todas
+        return oportunidades.conContenido(conNombres(oportunidades.contenido()));
     }
 
     @Override

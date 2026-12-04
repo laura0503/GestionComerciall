@@ -3,8 +3,12 @@ package com.gestioncomercial.gestion_comercial.oportunidad.infrastructure.persis
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.out.OportunidadRepositoryPort;
@@ -41,13 +45,13 @@ public class OportunidadJpaAdapter implements OportunidadRepositoryPort {
     }
 
     @Override
-    public List<Oportunidad> buscarTodas() {
-        return aDominio(jpaRepository.findAll());
+    public Pagina<Oportunidad> buscarTodas(int pagina, int tamano, String ordenarPor) {
+        return aPagina(jpaRepository.findAll(PageRequest.of(pagina, tamano, Sort.by(ordenarPor))));
     }
 
     @Override
-    public List<Oportunidad> buscarPorFase(Fase fase) {
-        return aDominio(jpaRepository.findByFase(fase));
+    public Pagina<Oportunidad> buscarPorFase(Fase fase, int pagina, int tamano, String ordenarPor) {
+        return aPagina(jpaRepository.findByFase(fase, PageRequest.of(pagina, tamano, Sort.by(ordenarPor))));
     }
 
     @Override
@@ -58,6 +62,12 @@ public class OportunidadJpaAdapter implements OportunidadRepositoryPort {
     @Override
     public void borrar(Long id) {
         jpaRepository.deleteById(id);
+    }
+
+    // traduce el Page de Spring a NUESTRA Pagina (el núcleo no ve nada de Spring)
+    private Pagina<Oportunidad> aPagina(Page<OportunidadEntity> page) {
+        return new Pagina<>(aDominio(page.getContent()), page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
     }
 
     private List<Oportunidad> aDominio(List<OportunidadEntity> entities) {

@@ -122,8 +122,9 @@ class OportunidadControllerIntegrationTest {
 
                 mockMvc.perform(get("/api/oportunidades").param("fase", "NEGOCIACION"))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$", hasSize(1)))
-                                .andExpect(jsonPath("$[0].id").value(id));
+                                .andExpect(jsonPath("$.contenido", hasSize(1)))
+                                .andExpect(jsonPath("$.contenido[0].id").value(id))
+                                .andExpect(jsonPath("$.totalElementos").value(1));
         }
 
         @Test

@@ -528,15 +528,39 @@ La documentación completa e interactiva está disponible en [Swagger UI](#docum
 
 Todos los endpoints se usan a través del **API Gateway**: `http://localhost:8000`. Las tablas indican en qué servicio vive cada uno, pero el cliente no necesita saberlo.
 
+### Paginación
+
+Los listados generales (`/api/empresas`, `/api/empresas/buscar`, `/api/contactos` y `/api/oportunidades`) devuelven **una página** de resultados, no todos. Admiten tres parámetros opcionales:
+
+| Parámetro | Por defecto | Significado |
+| --- | --- | --- |
+| `page` | `0` | Número de página (la primera es la 0) |
+| `size` | `20` | Elementos por página (entre 1 y 100) |
+| `sort` | `nombre` (`id` en oportunidades) | Campo por el que se ordena |
+
+```json
+GET /api/contactos?page=1&size=2&sort=apellidos
+
+{
+  "contenido": [ { "id": 4, "nombre": "Elena", ... }, { "id": 2, "nombre": "Marta", ... } ],
+  "pagina": 1,
+  "tamano": 2,
+  "totalElementos": 5,
+  "totalPaginas": 3
+}
+```
+
+Una página negativa, un tamaño fuera de rango o un campo de orden no permitido responden `400`. La respuesta usa un tipo propio, `Pagina<T>`, y no el `Page` de Spring: el núcleo de la arquitectura hexagonal no depende del framework, y el adaptador JPA traduce un tipo al otro. Los listados de una empresa concreta (`/api/empresas/{id}/contactos`...) no se paginan, porque devuelven pocos elementos.
+
 ### Empresas (`empresa-service`, puerto 8081)
 
 Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora `empresa-service` no tiene Swagger.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
-| `GET` | `/api/empresas` | Listar todas las empresas | `200` |
+| `GET` | `/api/empresas` | Listar empresas ([paginado](#paginación)) | `200` |
 | `GET` | `/api/empresas/{id}` | Obtener una empresa | `200` |
-| `GET` | `/api/empresas/buscar` | Búsqueda con filtros combinables (`nombre`, `sector`, `provincia`, `estado`) | `200` |
+| `GET` | `/api/empresas/buscar` | Búsqueda con filtros combinables (`nombre`, `sector`, `provincia`, `estado`), paginada | `200` |
 | `GET` | `/api/empresas/provincia/{provincia}` | Filtrar por provincia | `200` |
 | `GET` | `/api/empresas/sector/{sector}` | Filtrar por sector | `200` |
 | `POST` | `/api/empresas` | Registrar una empresa | `201` |
@@ -548,7 +572,7 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
-| `GET` | `/api/contactos` | Listar todos los contactos | `200` |
+| `GET` | `/api/contactos` | Listar contactos ([paginado](#paginación)) | `200` |
 | `GET` | `/api/contactos/{id}` | Obtener un contacto | `200` |
 | `GET` | `/api/empresas/{empresaId}/contactos` | Contactos de una empresa | `200` |
 | `POST` | `/api/contactos` | Registrar un contacto | `201` |
@@ -559,7 +583,7 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
-| `GET` | `/api/oportunidades` | Listar todas; admite `?fase=PROPUESTA` | `200` |
+| `GET` | `/api/oportunidades` | Listar oportunidades ([paginado](#paginación)); admite `?fase=PROPUESTA` | `200` |
 | `GET` | `/api/oportunidades/{id}` | Obtener una oportunidad | `200` |
 | `GET` | `/api/empresas/{empresaId}/oportunidades` | Oportunidades de una empresa | `200` |
 | `POST` | `/api/oportunidades` | Registrar una oportunidad | `201` |
@@ -735,29 +759,32 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **69 tests automatizados**: 46 en el monolito, 8 en `empresa-service` y 15 en `actividad-service`.
+El proyecto cuenta con **97 tests automatizados**: 48 en el monolito, 17 en `empresa-service`, 15 en `actividad-service` y 17 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
-| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
+| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest` y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
+| **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404` y que un servicio que no contesta da `504` |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
-Los tests de **los tres proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (`.github/workflows/ci.yml`). Un cuarto paso comprueba que `api-gateway` compila.
+Los tests de **los cuatro proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (`.github/workflows/ci.yml`).
 
 ```bash
 # Linux / macOS
 ./mvnw test                                              # monolito
 ./mvnw -f microservicios/empresa-service/pom.xml test    # empresa-service
 ./mvnw -f microservicios/actividad-service/pom.xml test  # actividad-service
+./mvnw -f microservicios/api-gateway/pom.xml test        # api-gateway
 
 # Windows (PowerShell)
 .\mvnw.cmd test
 .\mvnw.cmd -f microservicios/empresa-service/pom.xml test
 .\mvnw.cmd -f microservicios/actividad-service/pom.xml test
+.\mvnw.cmd -f microservicios/api-gateway/pom.xml test
 ```
 
 Además, los endpoints se han verificado manualmente con **Postman** y **Swagger UI**.
@@ -781,7 +808,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
 | 3 | **Usuarios, autenticación y roles** (Spring Security + JWT) | Completado |
 | 3 | Integración continua con **GitHub Actions** | Completado |
-| 3 | Paginación y ordenación de resultados | Pendiente |
+| 3 | Paginación y ordenación de resultados (tipo propio `Pagina<T>`) | Completado |
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
 | 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
@@ -797,6 +824,6 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - No hay endpoints para listar, modificar o desactivar usuarios.
 - El esquema lo genera Hibernate (`ddl-auto=update`); no hay migraciones versionadas (Flyway o Liquibase).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `500`). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `503` en pocos segundos, gracias a los timeouts). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.
 - `empresa-service` y `actividad-service` todavía no tienen Swagger: el de `localhost:8000/swagger-ui.html` solo documenta los endpoints del monolito.

@@ -2,9 +2,12 @@ package com.gestioncomercial.gestion_comercial.contacto.application.port.in;
 
 import java.util.List;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
+
 // caso de uso: leer contactos (no modifica nada)
 public interface ConsultarContactosUseCase {
-    List<ContactoDetalle> listar();
+    // una página de contactos: el controller le pasa lo que llega en la URL
+    Pagina<ContactoDetalle> listar(int pagina, int tamano, String ordenarPor);
 
     ContactoDetalle buscarPorId(Long id);
 
