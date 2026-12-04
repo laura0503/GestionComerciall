@@ -7,33 +7,78 @@ on:
   pull_request:
     branches: [main]
 
+# si subes otro commit al mismo PR, se cancela la ejecución anterior (ya no sirve)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # 1. TESTS: los 4 proyectos A LA VEZ (matrix = una copia del job por cada proyecto)
   tests:
-    runs-on: ubuntu-latest   # un ordenador Linux de GitHub
+    name: tests (${{ matrix.proyecto }})
+    runs-on: ubuntu-latest # un ordenador Linux de GitHub
+
+    strategy:
+      fail-fast: false # si falla uno, los demás siguen: así ves TODOS los que fallan
+      matrix:
+        include:
+          - proyecto: monolito
+            carpeta: .
+          - proyecto: empresa-service
+            carpeta: microservicios/empresa-service
+          - proyecto: actividad-service
+            carpeta: microservicios/actividad-service
+          - proyecto: api-gateway
+            carpeta: microservicios/api-gateway
 
     steps:
-      # 1. descarga tu código
+      # descarga tu código
       - uses: actions/checkout@v5
 
-      # 2. instala Java 25 y guarda en caché las dependencias de Maven
+      # instala Java 25 y guarda en caché las dependencias de Maven
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
 
-      # 3. lanza los tests del monolito
-      - name: Tests del monolito
-        run: ./mvnw -B test
+      # cada proyecto tiene su propio pom.xml; el mvnw de la raíz sirve para todos
+      - name: Tests de ${{ matrix.proyecto }}
+        run: ./mvnw -B -f ${{ matrix.carpeta }}/pom.xml test
 
-      # 4. lanza los tests de empresa-service (es otro proyecto: tiene su propio pom.xml)
-      - name: Tests de empresa-service
-        run: ./mvnw -B -f microservicios/empresa-service/pom.xml test
+  # 2. IMÁGENES DE DOCKER: comprueba que los 4 Dockerfile construyen.
+  #    Solo si los tests han pasado (needs). Todavía NO se publican (eso será con Kubernetes)
+  docker:
+    name: imagen (${{ matrix.proyecto }})
+    needs: tests
+    runs-on: ubuntu-latest
 
-      # 5. lanza los tests de actividad-service (otro proyecto, con su propio pom.xml)
-      - name: Tests de actividad-service
-        run: ./mvnw -B -f microservicios/actividad-service/pom.xml test
-      
-      # 6. lanza los tests del api-gateway: a qué servicio va cada URL y el timeout
-      - name: Tests de api-gateway
-        run: ./mvnw -B -f microservicios/api-gateway/pom.xml test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - proyecto: monolito
+            carpeta: .
+          - proyecto: empresa-service
+            carpeta: microservicios/empresa-service
+          - proyecto: actividad-service
+            carpeta: microservicios/actividad-service
+          - proyecto: api-gateway
+            carpeta: microservicios/api-gateway
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Buildx: el constructor de imágenes moderno de Docker (permite la caché de abajo)
+      - uses: docker/setup-buildx-action@v3
+
+      # construye la imagen igual que docker compose, pero sin subirla a ningún sitio.
+      # La caché (gha) guarda las capas entre ejecuciones: la segunda vez va mucho más rápido
+      - name: Construir imagen de ${{ matrix.proyecto }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.carpeta }}
+          push: false
+          tags: gestioncomercial/${{ matrix.proyecto }}:ci
+          cache-from: type=gha,scope=${{ matrix.proyecto }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.proyecto }}

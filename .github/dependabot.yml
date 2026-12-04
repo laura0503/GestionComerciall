@@ -1,0 +1,51 @@
+# Dependabot: GitHub revisa cada semana si hay versiones nuevas de lo que usamos
+# y, si las hay, abre un PR él solo. El CI pasa los tests en ese PR: si está en verde,
+# se puede mergear con tranquilidad.
+version: 2
+updates:
+  # 1. librerías de Maven (Spring Boot, Spring Cloud, JJWT...) de los 4 proyectos
+  - package-ecosystem: maven
+    directories:
+      - /
+      - /microservicios/empresa-service
+      - /microservicios/actividad-service
+      - /microservicios/api-gateway
+    schedule:
+      interval: weekly
+      day: monday
+    # las versiones pequeñas (arreglos y mejoras compatibles) llegan JUNTAS en un solo PR;
+    # las grandes (major), que pueden romper cosas, cada una en su PR
+    groups:
+      maven-menores:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+
+  # 2. las imágenes base de los Dockerfile (maven, eclipse-temurin)
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /microservicios/empresa-service
+      - /microservicios/actividad-service
+      - /microservicios/api-gateway
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      imagenes-docker:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # 3. las acciones de GitHub que usa el CI (checkout, setup-java, docker...)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      acciones:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"

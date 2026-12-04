@@ -116,15 +116,25 @@ El cliente solo necesita el **8000**. Ejecutando con Maven, los otros puertos es
 
 Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene su `Dockerfile` (el del monolito en la raíz y el de cada microservicio en su carpeta): compilan el proyecto en una primera etapa (Maven + JDK) y lo ejecutan en una imagen ligera que solo contiene el JRE.
 
+**En Windows, lo más cómodo son los scripts de la raíz:**
+
+```powershell
+.\arrancar.ps1           # construye las imágenes, arranca todo y espera a que esté listo
+.\arrancar.ps1 -SoloBD   # solo PostgreSQL (para ejecutar los servicios desde el IDE)
+.\parar.ps1              # para todo (los datos de PostgreSQL se conservan)
+```
+
+`arrancar.ps1` comprueba que existe el `.env`, mantiene WSL despierto (ver el aviso de abajo), lanza Docker Compose y muestra las direcciones. Por debajo ejecuta:
+
 ```bash
-docker compose --profile app up -d --build
+docker compose --profile app up -d --build --wait
 ```
 
 Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
 **Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`) y el `5433` (PostgreSQL). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
 
-> **En Windows con Docker dentro de WSL:** si no hay ninguna terminal de Ubuntu abierta, Windows puede apagar WSL a los pocos minutos y con él todos los contenedores (salen como `Exited (143)` o `(255)`). Mantén una terminal de Ubuntu abierta mientras uses los contenedores.
+> **En Windows con Docker dentro de WSL:** si no hay ninguna terminal de Ubuntu abierta, Windows puede apagar WSL a los pocos minutos y con él todos los contenedores (salen como `Exited (143)` o `(255)`). `arrancar.ps1` lo evita dejando un proceso oculto que mantiene WSL despierto; `parar.ps1` lo cierra. Si arrancas sin el script, mantén una terminal de Ubuntu abierta.
 
 Dentro de Docker, los servicios se encuentran **por su nombre**, no por `localhost` (dentro de un contenedor, `localhost` es el propio contenedor). Por eso `docker-compose.yml` cambia las direcciones con variables de entorno:
 
@@ -276,7 +286,7 @@ El gateway prueba las rutas **en orden** y usa la primera que encaja, así que l
 
 - **No toca la seguridad.** Reenvía la cabecera `Authorization` tal cual; cada servicio sigue comprobando el token. El gateway no conoce `JWT_SECRETO`.
 - **Esconde los `/internal/**`.** No tienen ruta, así que desde fuera responden `404`. Solo los usan los servicios entre sí, directamente.
-- **Sin tests propios.** No tiene lógica que probar; en GitHub Actions se comprueba que compila y genera el `.jar`.
+- **Tests de rutas.** `GatewayRutasTest` comprueba a qué servicio va cada URL, que `/internal` da `404` y que un servicio que no contesta da `504` (ver [Pruebas](#pruebas)).
 
 ### Cómo se comunican
 
@@ -771,7 +781,18 @@ El proyecto cuenta con **97 tests automatizados**: 48 en el monolito, 17 en `emp
 
 Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
-Los tests de **los cuatro proyectos** se ejecutan automáticamente en **GitHub Actions** en cada push y pull request a `main` (`.github/workflows/ci.yml`).
+### Integración continua (GitHub Actions)
+
+En cada push y pull request a `main` se ejecuta `.github/workflows/ci.yml`:
+
+| Etapa | Qué hace |
+| --- | --- |
+| **Tests** | Los tests de los cuatro proyectos, **en paralelo** (una *matrix* con un job por proyecto). Si uno falla, los demás siguen, para ver todos los fallos de una vez |
+| **Imágenes Docker** | Si los tests pasan, construye las cuatro imágenes con su `Dockerfile` (en paralelo y con caché). Así un `Dockerfile` roto se detecta en el PR y no al arrancar. Todavía no se publican |
+
+Si se sube otro commit al mismo PR, la ejecución anterior se cancela. La rama `main` está protegida: solo se puede mergear un PR con el CI en verde.
+
+**Dependabot** (`.github/dependabot.yml`) revisa cada lunes si hay versiones nuevas de las dependencias de Maven, de las imágenes base de Docker y de las acciones del CI, y abre un PR con ellas. Las actualizaciones pequeñas llegan agrupadas, y el CI comprueba que todo sigue funcionando antes de mergear.
 
 ```bash
 # Linux / macOS
@@ -808,6 +829,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
 | 3 | **Usuarios, autenticación y roles** (Spring Security + JWT) | Completado |
 | 3 | Integración continua con **GitHub Actions** | Completado |
+| 4 | CI en paralelo, construcción de imágenes Docker, **Dependabot**, `main` protegida y scripts de arranque | Completado |
 | 3 | Paginación y ordenación de resultados (tipo propio `Pagina<T>`) | Completado |
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
