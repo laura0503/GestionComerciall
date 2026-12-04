@@ -4,7 +4,6 @@
 # Para pararlo todo: .\parar.ps1
 param([switch]$SoloBD)
 
-$ErrorActionPreference = 'Stop'
 $proyecto = $PSScriptRoot
 $ficheroPid = Join-Path $env:TEMP 'gestioncomercial-wsl.pid'
 
