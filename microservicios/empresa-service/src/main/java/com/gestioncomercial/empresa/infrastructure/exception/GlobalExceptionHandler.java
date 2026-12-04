@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // en este microservicio solo existen las excepciones de empresa
@@ -59,6 +60,13 @@ public class GlobalExceptionHandler {
      * .body(error)
      * Pone el JSON
      */
+
+    // otro servicio no contesta a tiempo (timeout) o está apagado → 503
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ErrorResponse> servicioNoDisponible(ResourceAccessException e) {
+        return construir(HttpStatus.SERVICE_UNAVAILABLE,
+                "Un servicio necesario no está disponible. Inténtalo más tarde");
+    }
 
     // el JSON del body no se puede leer: mal escrito, o un valor que no encaja
     // (por ejemplo "fase": "INVENTADA" o "importe": "mucho") → 400
