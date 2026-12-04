@@ -19,6 +19,7 @@ import com.gestioncomercial.empresa.application.port.in.BorrarEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.ConsultarEmpresasUseCase;
 import com.gestioncomercial.empresa.application.port.in.CrearEmpresaUseCase;
 import com.gestioncomercial.empresa.domain.model.Empresa;
+import com.gestioncomercial.empresa.domain.model.Pagina;
 import com.gestioncomercial.empresa.infrastructure.web.dto.EmpresaRequest;
 import com.gestioncomercial.empresa.infrastructure.web.dto.EmpresaResponse;
 
@@ -45,9 +46,14 @@ public class EmpresaController {
         return EmpresaResponse.desde(consultarUseCase.buscarPorId(id));
     }
 
+    // GET /api/empresas?page=0&size=20&sort=nombre (los tres son opcionales)
     @GetMapping
-    public List<EmpresaResponse> listar() {
-        return aResponse(consultarUseCase.listar());
+    public Pagina<EmpresaResponse> listar(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "nombre") String sort) {
+        // map: Empresa → EmpresaResponse, sin perder los datos de la paginación
+        return consultarUseCase.listar(page, size, sort).map(EmpresaResponse::desde);
     }
 
     @GetMapping("/provincia/{provincia}")
@@ -83,17 +89,23 @@ public class EmpresaController {
         borrarUseCase.borrar(id);
     }
 
-    @GetMapping("/buscar")
-    public List<EmpresaResponse> buscar(
-            @RequestParam(required = false) String nombre,
-            @RequestParam(required = false) String sector,
-            @RequestParam(required = false) String provincia,
-            @RequestParam(required = false) String estado) {
-        return aResponse(consultarUseCase.buscar(nombre, sector, provincia, estado));
-    }
 
     // lista de dominio → lista de DTOs
     private List<EmpresaResponse> aResponse(List<Empresa> empresas) {
         return empresas.stream().map(EmpresaResponse::desde).toList();
+    }
+
+    // GET /api/empresas/buscar?provincia=Madrid&page=0&size=20&sort=nombre
+    @GetMapping("/buscar")
+    public Pagina<EmpresaResponse> buscar(
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String sector,
+            @RequestParam(required = false) String provincia,
+            @RequestParam(required = false) String estado,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "nombre") String sort) {
+        return consultarUseCase.buscar(nombre, sector, provincia, estado, page, size, sort)
+                .map(EmpresaResponse::desde);
     }
 }
