@@ -1,5 +1,5 @@
 # ---------- Etapa 1: COMPILAR (imagen grande, con Maven y el JDK) ----------
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /app
 
 # primero solo el pom.xml: así Docker guarda en caché las dependencias
