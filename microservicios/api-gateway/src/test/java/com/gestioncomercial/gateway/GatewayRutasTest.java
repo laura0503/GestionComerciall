@@ -58,7 +58,7 @@ class GatewayRutasTest {
             "GET,    /api/empresas,                   empresa-service",
             "GET,    /api/empresas/7,                 empresa-service",
             "GET,    /api/empresas/buscar,            empresa-service",
-            "GET,    /api/empresas/provincia/Madrid,  empresa-service",
+            "POST,   /api/empresas/lote,              empresa-service",
             "DELETE, /api/empresas/7,                 empresa-service",
             // actividades
             "GET,    /api/actividades/vencidas,       actividad-service",

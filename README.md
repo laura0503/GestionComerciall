@@ -40,7 +40,8 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | Spring Cloud Gateway (WebMVC) | 2025.1.5 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
 | Docker Compose | — | Arranque de PostgreSQL en un contenedor |
-| H2 Database | — | Base de datos en memoria para los tests |
+| Flyway | 12 | Migraciones versionadas del esquema de cada base de datos |
+| Testcontainers | 2 | PostgreSQL real en Docker para los tests de integración |
 | Spring Security + OAuth2 Resource Server | — | Autenticación con tokens JWT y autorización por roles |
 | BCrypt | — | Cifrado de contraseñas |
 | springdoc-openapi | 3.1.1 | Documentación interactiva de la API (Swagger UI) |
@@ -184,7 +185,21 @@ La aplicación usa **PostgreSQL 17** en un contenedor Docker definido en `docker
 
 Cada servicio usa **solo su propia base de datos**: ninguno lee la base de datos de otro. Cuando necesitan datos de otro servicio, los piden por HTTP. Las tablas `empresas` y `actividades` que quedaron en `gestiondb` tras la migración se eliminaron (antes se guardó una copia con `pg_dump`).
 
-Los datos se guardan en el volumen de Docker `pgdata`, de modo que **se conservan aunque se borre el contenedor**. El esquema se crea y actualiza automáticamente al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
+Los datos se guardan en el volumen de Docker `pgdata`, de modo que **se conservan aunque se borre el contenedor**.
+
+#### Migraciones con Flyway
+
+Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versionados en `src/main/resources/db/migration` (`V1__...sql`, `V2__...sql`...). Al arrancar, **Flyway** ejecuta en orden los que todavía no se han aplicado y los apunta en la tabla `flyway_schema_history` de esa base de datos. Hibernate queda en `ddl-auto=validate`: solo comprueba que las tablas coinciden con las entidades y, si no coinciden, la aplicación no arranca.
+
+| Servicio | Base de datos | Migraciones |
+| --- | --- | --- |
+| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) |
+| `empresa-service` | `empresadb` | `V1`: `empresas` |
+| `actividad-service` | `actividaddb` | `V1`: `actividades` |
+
+Cada `V1` reproduce el esquema que había creado Hibernate antes de usar Flyway. Las bases de datos que ya existían se marcaron como versión 1 sin ejecutar nada (`spring.flyway.baseline-on-migrate=true`), así que sus datos no se tocaron. En una base de datos vacía (un volumen nuevo o los tests), la `V1` se ejecuta desde cero.
+
+Para cambiar una tabla se añade una migración nueva con el número siguiente, en el mismo commit que el cambio de la entidad. **Una migración ya aplicada no se modifica nunca**: Flyway guarda su *checksum* y, si cambia, no arranca.
 
 | Comando | Efecto |
 | --- | --- |
@@ -193,7 +208,7 @@ Los datos se guardan en el volumen de Docker `pgdata`, de modo que **se conserva
 | `docker compose down -v` | Elimina también el volumen: **borra todos los datos** |
 | `docker exec -it gestionComercial psql -U <usuario> -d gestiondb` | Abre la consola SQL de PostgreSQL |
 
-Los tests usan una base de datos H2 en memoria independiente, por lo que no necesitan Docker y nunca modifican estos datos.
+Los tests usan su propio PostgreSQL temporal ([Testcontainers](#pruebas)), así que nunca modifican estos datos.
 
 ---
 
@@ -571,8 +586,6 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito. Por ahora
 | `GET` | `/api/empresas` | Listar empresas ([paginado](#paginación)) | `200` |
 | `GET` | `/api/empresas/{id}` | Obtener una empresa | `200` |
 | `GET` | `/api/empresas/buscar` | Búsqueda con filtros combinables (`nombre`, `sector`, `provincia`, `estado`), paginada | `200` |
-| `GET` | `/api/empresas/provincia/{provincia}` | Filtrar por provincia | `200` |
-| `GET` | `/api/empresas/sector/{sector}` | Filtrar por sector | `200` |
 | `POST` | `/api/empresas` | Registrar una empresa | `201` |
 | `POST` | `/api/empresas/lote` | Registrar varias empresas en una única operación | `201` |
 | `PUT` | `/api/empresas/{id}` | Actualizar una empresa | `200` |
@@ -769,17 +782,25 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **97 tests automatizados**: 48 en el monolito, 17 en `empresa-service`, 15 en `actividad-service` y 17 en `api-gateway`.
+El proyecto cuenta con **103 tests automatizados**: 48 en el monolito, 23 en `empresa-service`, 15 en `actividad-service` y 17 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
 | **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
-| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest` y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
+| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404` y que un servicio que no contesta da `504` |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
-Los tests de integración usan una base de datos H2 **en memoria** y deshacen sus cambios al terminar cada test (`@Transactional`). Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
+Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).
+
+| Servicio | Cómo se conecta al contenedor |
+| --- | --- |
+| `empresa-service` | `@Testcontainers` + `@Container @ServiceConnection PostgreSQLContainer` en la clase de test |
+| Monolito y `actividad-service` | URL especial en `src/test/resources/application.properties`: `jdbc:tc:postgresql:17:///...`. Todas las clases de test comparten un mismo contenedor sin tocar su código |
+
+> **Docker es necesario para los tests.** En GitHub Actions ya está disponible. En Windows con Docker dentro de WSL, Testcontainers necesita llegar al Docker de WSL: Docker escucha también en `tcp://127.0.0.1:2375` (configuración de systemd en WSL) y la variable de entorno de Windows `DOCKER_HOST=tcp://localhost:2375` le indica a Testcontainers dónde está.
+ Los tests de negocio simulan un usuario autenticado con `@WithMockUser`; la seguridad se prueba aparte con tokens reales.
 
 ### Integración continua (GitHub Actions)
 
@@ -831,6 +852,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 3 | Integración continua con **GitHub Actions** | Completado |
 | 4 | CI en paralelo, construcción de imágenes Docker, **Dependabot**, `main` protegida y scripts de arranque | Completado |
 | 3 | Paginación y ordenación de resultados (tipo propio `Pagina<T>`) | Completado |
+| 4 | Migraciones con **Flyway** y tests con **Testcontainers** (PostgreSQL real en lugar de H2) | Completado |
 | 4 | **Microservicio de empresas** (`empresa-service`, base de datos propia, comunicación HTTP y JWT compartido) | Completado |
 | 4 | `empresa-service` en Docker Compose y en GitHub Actions | Completado |
 | 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
@@ -844,7 +866,6 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 
 - Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
 - No hay endpoints para listar, modificar o desactivar usuarios.
-- El esquema lo genera Hibernate (`ddl-auto=update`); no hay migraciones versionadas (Flyway o Liquibase).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `503` en pocos segundos, gracias a los timeouts). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.

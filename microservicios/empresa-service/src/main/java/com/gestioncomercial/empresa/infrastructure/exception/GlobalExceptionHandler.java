@@ -12,6 +12,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // en este microservicio solo existen las excepciones de empresa
+import com.gestioncomercial.empresa.domain.exception.ConflictoException;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 
 // captura los errores de todos los controladores y decide el código HTTP
