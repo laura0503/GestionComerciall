@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.gestioncomercial.actividad.domain.exception.ActividadNoEncontradaException;
@@ -39,6 +40,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> integridad(DataIntegrityViolationException e) {
         return construir(HttpStatus.CONFLICT, "La operación no se puede realizar porque hay datos relacionados");
+    }
+
+    // otro servicio no contesta a tiempo (timeout) o está apagado → 503
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ErrorResponse> servicioNoDisponible(ResourceAccessException e) {
+        return construir(HttpStatus.SERVICE_UNAVAILABLE,
+                "Un servicio necesario no está disponible. Inténtalo más tarde");
     }
 
     // el JSON del body no se puede leer (por ejemplo "tipo": "INVENTADO") → 400

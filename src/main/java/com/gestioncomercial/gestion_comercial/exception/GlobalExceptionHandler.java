@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // cada módulo tiene sus excepciones en su domain/exception
@@ -95,5 +96,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return construir(HttpStatus.BAD_REQUEST,
                 "El parámetro '" + e.getName() + "' tiene un valor no válido: '" + e.getValue() + "'");
+    }
+
+    // otro servicio no contesta a tiempo (timeout) o está apagado → 503
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ErrorResponse> servicioNoDisponible(ResourceAccessException e) {
+        return construir(HttpStatus.SERVICE_UNAVAILABLE,
+                "Un servicio necesario no está disponible. Inténtalo más tarde");
     }
 }

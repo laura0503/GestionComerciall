@@ -24,7 +24,7 @@ public class EmpresaDeContactoHttpAdapter implements EmpresaDeContactoPort {
         try {
             EmpresaRemota empresa = empresaServiceClient.get() // petición GET
                     .uri("/api/empresas/{id}", empresaId) // → http://localhost:8081/api/empresas/5
-                    .retrieve() // la envía
+                    .retrieve() // la envía y recoge la respuesta
                     .body(EmpresaRemota.class); // JSON → EmpresaRemota
             return Optional.ofNullable(empresa).map(EmpresaRemota::nombre);
         } catch (HttpClientErrorException.NotFound e) {
