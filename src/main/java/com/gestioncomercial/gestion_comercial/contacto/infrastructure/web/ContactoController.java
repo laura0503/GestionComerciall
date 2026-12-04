@@ -10,9 +10,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ActualizarContactoUseCase;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.BorrarContactoUseCase;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ConsultarContactosUseCase;
@@ -39,9 +41,13 @@ public class ContactoController {
         this.borrarUseCase = borrarUseCase;
     }
 
+    // GET /api/contactos?page=0&size=20&sort=nombre (los tres son opcionales)
     @GetMapping("/contactos")
-    public List<ContactoResponse> listar() {
-        return aResponse(consultarUseCase.listar());
+    public Pagina<ContactoResponse> listar(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "nombre") String sort) {
+        return consultarUseCase.listar(page, size, sort).map(ContactoResponse::desde);
     }
 
     @GetMapping("/contactos/{id}")

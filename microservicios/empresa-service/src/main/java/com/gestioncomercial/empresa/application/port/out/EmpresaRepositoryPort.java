@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.gestioncomercial.empresa.domain.model.Empresa;
+import com.gestioncomercial.empresa.domain.model.Pagina;
 
 // lo que el núcleo necesita para guardar/leer empresas (no sabe que existe JPA)
 public interface EmpresaRepositoryPort {
@@ -13,14 +14,15 @@ public interface EmpresaRepositoryPort {
 
     Optional<Empresa> buscarPorId(Long id);
 
-    List<Empresa> buscarTodas();
+    // una PÁGINA de empresas (no todas): página 0 = la primera
+    Pagina<Empresa> buscarTodas(int pagina, int tamano, String ordenarPor);
 
     List<Empresa> buscarPorProvincia(String provincia);
 
     List<Empresa> buscarPorSector(String sector);
 
-    // filtros opcionales: si llega null, ese filtro no se aplica
-    List<Empresa> buscarConFiltros(String nombre, String sector, String provincia, String estado);
+    Pagina<Empresa> buscarConFiltros(String nombre, String sector, String provincia, String estado,
+            int pagina, int tamano, String ordenarPor);
 
     void borrar(Long id);
 }

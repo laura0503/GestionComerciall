@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.ActualizarOportunidadUseCase;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.BorrarOportunidadUseCase;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.CambiarFaseUseCase;
@@ -47,10 +48,15 @@ public class OportunidadController {
         this.borrarUseCase = borrarUseCase;
     }
 
-    // /api/oportunidades → todas; /api/oportunidades?fase=PROPUESTA → filtradas
+    // /api/oportunidades → de todas las fases; ?fase=PROPUESTA → filtradas.
+    // Paginado: ?page=0&size=20&sort=id (los tres son opcionales)
     @GetMapping("/oportunidades")
-    public List<OportunidadResponse> listar(@RequestParam(required = false) Fase fase) {
-        return aResponse(consultarUseCase.listar(fase));
+    public Pagina<OportunidadResponse> listar(
+            @RequestParam(required = false) Fase fase,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "id") String sort) {
+        return consultarUseCase.listar(fase, page, size, sort).map(OportunidadResponse::desde);
     }
 
     @GetMapping("/oportunidades/{id}")

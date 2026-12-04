@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,6 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.DatosOportunidad;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.in.OportunidadDetalle;
 import com.gestioncomercial.gestion_comercial.oportunidad.application.port.out.ContactoDeOportunidadPort;
@@ -124,13 +127,15 @@ class OportunidadServiceTest {
     @Test
     @DisplayName("Listar con fase solo busca las de esa fase")
     void listarPorFase() {
-        when(oportunidadRepository.buscarPorFase(Fase.PROPUESTA)).thenReturn(List.of(licencias(Fase.PROPUESTA)));
+        when(oportunidadRepository.buscarPorFase(Fase.PROPUESTA, 0, 20, "id"))
+                .thenReturn(new Pagina<>(List.of(licencias(Fase.PROPUESTA)), 0, 20, 1, 1));
         when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
 
-        List<OportunidadDetalle> resultado = oportunidadService.listar(Fase.PROPUESTA);
+        Pagina<OportunidadDetalle> resultado = oportunidadService.listar(Fase.PROPUESTA, 0, 20, "id");
 
-        assertEquals(1, resultado.size());
-        assertEquals(Fase.PROPUESTA, resultado.get(0).oportunidad().getFase());
-        verify(oportunidadRepository, never()).buscarTodas(); // no ha traído todas
+        assertEquals(1, resultado.contenido().size());
+        assertEquals(Fase.PROPUESTA, resultado.contenido().get(0).oportunidad().getFase());
+        assertEquals("Acme", resultado.contenido().get(0).empresaNombre());
+        verify(oportunidadRepository, never()).buscarTodas(anyInt(), anyInt(), anyString()); // no ha traído todas
     }
 }

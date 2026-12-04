@@ -1,6 +1,7 @@
 package com.gestioncomercial.empresa.application.service;
 
 import java.util.List;
+import java.util.Set;
 
 import com.gestioncomercial.empresa.infrastructure.exception.ConflictoException;
 import com.gestioncomercial.empresa.application.port.in.ActualizarEmpresaUseCase;
@@ -12,6 +13,7 @@ import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
+import com.gestioncomercial.empresa.domain.model.Pagina;
 
 // implementa los 4 casos de uso. SIN @Service: el núcleo no conoce Spring
 public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUseCase, ActualizarEmpresaUseCase,
@@ -35,14 +37,35 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
         if (lote == null || lote.isEmpty()) {
             throw new IllegalArgumentException("La lista de empresas no puede estar vacía");
         }
-        // primero se crean (y validan) TODAS; si una falla, salta la excepción y no se guarda ninguna
+        // primero se crean (y validan) TODAS; si una falla, salta la excepción y no se
+        // guarda ninguna
         List<Empresa> empresas = lote.stream().map(this::aNueva).toList();
         return empresaRepository.guardarTodas(empresas);
     }
 
+    // campos por los que se puede ordenar (si no, la BD daría error 500 con un
+    // campo inventado)
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "nombre", "sector", "provincia", "estado");
+    private static final int TAMANO_MAXIMO = 100;
+
     @Override
-    public List<Empresa> listar() {
-        return empresaRepository.buscarTodas();
+    public Pagina<Empresa> listar(int pagina, int tamano, String ordenarPor) {
+        validarPaginacion(pagina, tamano, ordenarPor); // 400 si algo no cuadra
+        return empresaRepository.buscarTodas(pagina, tamano, ordenarPor);
+    }
+
+    // reglas de negocio de la paginación: protegen a la BD de peticiones absurdas
+    private void validarPaginacion(int pagina, int tamano, String ordenarPor) {
+        if (pagina < 0) {
+            throw new IllegalArgumentException("La página no puede ser negativa");
+        }
+        if (tamano < 1 || tamano > TAMANO_MAXIMO) {
+            throw new IllegalArgumentException("El tamaño debe estar entre 1 y " + TAMANO_MAXIMO);
+        }
+        if (!CAMPOS_ORDENABLES.contains(ordenarPor)) {
+            throw new IllegalArgumentException("No se puede ordenar por '" + ordenarPor
+                    + "'. Campos válidos: " + CAMPOS_ORDENABLES);
+        }
     }
 
     @Override
@@ -60,10 +83,6 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
         return empresaRepository.buscarPorSector(sector);
     }
 
-    @Override
-    public List<Empresa> buscar(String nombre, String sector, String provincia, String estado) {
-        return empresaRepository.buscarConFiltros(nombre, sector, provincia, estado);
-    }
 
     @Override
     public Empresa actualizar(Long id, DatosEmpresa datos) {
@@ -86,6 +105,13 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
             throw new ConflictoException("No se puede borrar la empresa " + id + " porque tiene actividades");
         }
         empresaRepository.borrar(id);
+    }
+
+    @Override
+    public Pagina<Empresa> buscar(String nombre, String sector, String provincia, String estado,
+            int pagina, int tamano, String ordenarPor) {
+        validarPaginacion(pagina, tamano, ordenarPor); // la MISMA validación que listar
+        return empresaRepository.buscarConFiltros(nombre, sector, provincia, estado, pagina, tamano, ordenarPor);
     }
 
     // busca o lanza 404

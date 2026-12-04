@@ -8,6 +8,11 @@ import org.springframework.stereotype.Component;
 
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
 import com.gestioncomercial.empresa.domain.model.Empresa;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
+import com.gestioncomercial.empresa.domain.model.Pagina;
 
 // quien RESPONDE al puerto OUT usando JPA
 @Component
@@ -36,8 +41,12 @@ public class EmpresaJpaAdapter implements EmpresaRepositoryPort {
     }
 
     @Override
-    public List<Empresa> buscarTodas() {
-        return aDominio(jpaRepository.findAll());
+    public Pagina<Empresa> buscarTodas(int pagina, int tamano, String ordenarPor) {
+        // PageRequest: "dame la página X, de tamaño Y, ordenada por Z" (lenguaje de
+        // Spring)
+        Page<EmpresaEntity> resultado = jpaRepository.findAll(
+                PageRequest.of(pagina, tamano, Sort.by(ordenarPor)));
+        return aPagina(resultado);
     }
 
     @Override
@@ -50,14 +59,26 @@ public class EmpresaJpaAdapter implements EmpresaRepositoryPort {
         return aDominio(jpaRepository.findBySector(sector));
     }
 
+    // traduce el Page de Spring a NUESTRA Pagina (el núcleo no ve nada de Spring)
+    private Pagina<Empresa> aPagina(Page<EmpresaEntity> page) {
+        return new Pagina<>(
+                aDominio(page.getContent()), // las entidades de esta página → Empresa
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages());
+    }
+
     @Override
-    public List<Empresa> buscarConFiltros(String nombre, String sector, String provincia, String estado) {
+    public Pagina<Empresa> buscarConFiltros(String nombre, String sector, String provincia, String estado,
+            int pagina, int tamano, String ordenarPor) {
         // las Specifications son cosa de JPA: por eso viven aquí y no en el service
         Specification<EmpresaEntity> spec = EmpresaSpecifications.nombreContiene(nombre)
                 .and(EmpresaSpecifications.conSector(sector))
                 .and(EmpresaSpecifications.conProvincia(provincia))
                 .and(EmpresaSpecifications.conEstado(estado));
-        return aDominio(jpaRepository.findAll(spec));
+        // findAll(filtros, página): WHERE ... ORDER BY ... LIMIT ... OFFSET ...
+        return aPagina(jpaRepository.findAll(spec, PageRequest.of(pagina, tamano, Sort.by(ordenarPor))));
     }
 
     @Override

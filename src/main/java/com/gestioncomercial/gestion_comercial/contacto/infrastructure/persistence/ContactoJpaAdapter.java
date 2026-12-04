@@ -3,8 +3,12 @@ package com.gestioncomercial.gestion_comercial.contacto.infrastructure.persisten
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
 
@@ -30,8 +34,9 @@ public class ContactoJpaAdapter implements ContactoRepositoryPort {
     }
 
     @Override
-    public List<Contacto> buscarTodos() {
-        return aDominio(jpaRepository.findAll());
+    public Pagina<Contacto> buscarTodos(int pagina, int tamano, String ordenarPor) {
+        // SELECT ... ORDER BY ... LIMIT ... OFFSET ... (+ un COUNT para el total)
+        return aPagina(jpaRepository.findAll(PageRequest.of(pagina, tamano, Sort.by(ordenarPor))));
     }
 
     @Override
@@ -42,6 +47,12 @@ public class ContactoJpaAdapter implements ContactoRepositoryPort {
     @Override
     public void borrar(Long id) {
         jpaRepository.deleteById(id);
+    }
+
+    // traduce el Page de Spring a NUESTRA Pagina (el núcleo no ve nada de Spring)
+    private Pagina<Contacto> aPagina(Page<ContactoEntity> page) {
+        return new Pagina<>(aDominio(page.getContent()), page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
     }
 
     private List<Contacto> aDominio(List<ContactoEntity> entities) {

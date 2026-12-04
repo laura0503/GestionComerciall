@@ -134,4 +134,39 @@ class ContactoControllerIntegrationTest {
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.mensaje").value("Contacto no encontrado con id " + id));
         }
+
+        @Test
+        @DisplayName("GET /api/contactos?page=1&size=2 devuelve la segunda página y los totales")
+        void listarPaginado() throws Exception {
+                Long acme = guardarEmpresa("Acme");
+                for (String nombre : new String[] { "Ana", "Bea", "Carla", "Dani", "Eva" }) {
+                        crearContacto(nombre, acme);
+                }
+
+                // 5 contactos ordenados por nombre, de 2 en 2 → página 1 = Carla y Dani
+                mockMvc.perform(get("/api/contactos").param("page", "1").param("size", "2").param("sort", "nombre"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.contenido", hasSize(2)))
+                                .andExpect(jsonPath("$.contenido[0].nombre").value("Carla"))
+                                .andExpect(jsonPath("$.contenido[1].nombre").value("Dani"))
+                                .andExpect(jsonPath("$.contenido[0].empresaNombre").value("Acme"))
+                                .andExpect(jsonPath("$.pagina").value(1))
+                                .andExpect(jsonPath("$.tamano").value(2))
+                                .andExpect(jsonPath("$.totalElementos").value(5))
+                                .andExpect(jsonPath("$.totalPaginas").value(3));
+        }
+
+        @Test
+        @DisplayName("GET /api/contactos con size=500 o sort inventado responde 400")
+        void listarPaginacionInvalida() throws Exception {
+                mockMvc.perform(get("/api/contactos").param("size", "500"))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.mensaje").value("El tamaño debe estar entre 1 y 100"));
+
+                mockMvc.perform(get("/api/contactos").param("sort", "patata"))
+                                .andExpect(status().isBadRequest());
+
+                mockMvc.perform(get("/api/contactos").param("page", "-1"))
+                                .andExpect(status().isBadRequest());
+        }
 }
