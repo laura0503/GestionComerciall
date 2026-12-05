@@ -62,6 +62,11 @@
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
 			<version>3.2.1</version>
 		</dependency>
+		<!-- Kafka: publicar eventos (EmpresaCreada, EmpresaActualizada, EmpresaBorrada) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
 		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
 		     (el mismo starter que usa el monolito) -->
 		<dependency>

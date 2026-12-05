@@ -1,6 +1,6 @@
 ﻿# Arranca TODO el proyecto en Docker (WSL) con un solo comando:
 #   .\arrancar.ps1            → construye las imágenes y arranca los 5 contenedores
-#   .\arrancar.ps1 -SoloBD    → solo PostgreSQL (para lanzar los servicios desde el IDE)
+#   .\arrancar.ps1 -SoloBD    → solo PostgreSQL y Kafka (para lanzar los servicios desde el IDE)
 # Para pararlo todo: .\parar.ps1
 param([switch]$SoloBD)
 
@@ -29,7 +29,7 @@ if (-not $vivo) {
 # 2. arrancar con Docker Compose (dentro de WSL, en la carpeta del proyecto).
 #    --wait: no termina hasta que todos los healthchecks están en verde
 if ($SoloBD) {
-    Write-Host "Arrancando solo PostgreSQL..." -ForegroundColor Cyan
+    Write-Host "Arrancando solo PostgreSQL y Kafka..." -ForegroundColor Cyan
     wsl.exe --cd $proyecto -e docker compose up -d --wait
 } else {
     Write-Host "Construyendo y arrancando todos los servicios (la primera vez tarda unos minutos)..." -ForegroundColor Cyan
@@ -44,10 +44,13 @@ if ($LASTEXITCODE -ne 0) {
 wsl.exe --cd $proyecto -e docker compose --profile app ps --format 'table {{.Name}}\t{{.Status}}'
 Write-Host ""
 if ($SoloBD) {
-    Write-Host "PostgreSQL listo en localhost:5433" -ForegroundColor Green
+    Write-Host "PostgreSQL listo en localhost:5433 y Kafka en localhost:9092" -ForegroundColor Green
+    Write-Host "  Kafka UI:       http://localhost:8090"
 } else {
     Write-Host "Todo listo:" -ForegroundColor Green
     Write-Host "  API (gateway):  http://localhost:8000"
     Write-Host "  Swagger:        http://localhost:8000/swagger-ui.html"
     Write-Host "  PostgreSQL:     localhost:5433"
+    Write-Host "  Kafka:          localhost:9092"
+    Write-Host "  Kafka UI:       http://localhost:8090"
 }

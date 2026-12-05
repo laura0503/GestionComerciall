@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
+import com.gestioncomercial.empresa.application.port.out.EventosEmpresaPort;
 import com.gestioncomercial.empresa.domain.model.Empresa;
 import com.gestioncomercial.empresa.domain.model.Pagina;
 
@@ -32,6 +33,10 @@ class EmpresaPaginacionTest {
 
     @Mock
     private DatosRelacionadosPort datosRelacionados;
+
+    // el puerto de eventos (Kafka) también se simula: así se comprueba QUÉ se avisa
+    @Mock
+    private EventosEmpresaPort eventos;
 
     @InjectMocks
     private EmpresaService empresaService;

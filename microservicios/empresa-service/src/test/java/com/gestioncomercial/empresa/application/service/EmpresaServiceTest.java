@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gestioncomercial.empresa.application.port.in.DatosEmpresa;
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
+import com.gestioncomercial.empresa.application.port.out.EventosEmpresaPort;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
 import com.gestioncomercial.empresa.domain.exception.ConflictoException;
@@ -33,6 +35,10 @@ class EmpresaServiceTest {
 
     @Mock
     private DatosRelacionadosPort datosRelacionados;
+
+    // el puerto de eventos (Kafka) también se simula: así se comprueba QUÉ se avisa
+    @Mock
+    private EventosEmpresaPort eventos;
 
     @InjectMocks
     private EmpresaService empresaService;
@@ -105,6 +111,7 @@ class EmpresaServiceTest {
 
         assertThrows(ConflictoException.class, () -> empresaService.borrar(1L));
         verify(empresaRepository, never()).borrar(any());
+        verify(eventos, never()).empresaBorrada(any()); // no se ha borrado: no se avisa
     }
 
     @Test
@@ -131,5 +138,52 @@ class EmpresaServiceTest {
         empresaService.borrar(1L);
 
         verify(empresaRepository).borrar(1L);
+        verify(eventos).empresaBorrada(1L); // y avisa a los demás servicios
+    }
+
+    @Test
+    @DisplayName("Crear una empresa publica el evento EmpresaCreada con la empresa ya guardada (con id)")
+    void crearPublicaEvento() {
+        Empresa guardada = acme(); // la que devuelve la "BD", ya con id 1
+        when(empresaRepository.guardar(any(Empresa.class))).thenReturn(guardada);
+
+        empresaService.crear(datosAcme());
+
+        verify(eventos).empresaCreada(guardada);
+    }
+
+    @Test
+    @DisplayName("Crear una empresa inválida NO publica ningún evento")
+    void crearInvalidaNoPublica() {
+        DatosEmpresa sinSector = new DatosEmpresa("Acme", null, "Madrid", "Cliente");
+
+        assertThrows(IllegalArgumentException.class, () -> empresaService.crear(sinSector));
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    @DisplayName("Crear un lote publica un evento EmpresaCreada por cada empresa")
+    void crearLotePublicaUnEventoPorEmpresa() {
+        Empresa uno = new Empresa(1L, "Uno", "Retail", "Madrid", "Cliente");
+        Empresa dos = new Empresa(2L, "Dos", "Retail", "Sevilla", "Cliente");
+        when(empresaRepository.guardarTodas(anyList())).thenReturn(List.of(uno, dos));
+
+        empresaService.crearLote(List.of(datosAcme(), datosAcme()));
+
+        verify(eventos).empresaCreada(uno);
+        verify(eventos).empresaCreada(dos);
+    }
+
+    @Test
+    @DisplayName("Actualizar una empresa publica el evento EmpresaActualizada")
+    void actualizarPublicaEvento() {
+        when(empresaRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
+        when(empresaRepository.guardar(any(Empresa.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Empresa actualizada = empresaService.actualizar(1L,
+                new DatosEmpresa("Acme SL", "Tecnología", "Madrid", "Cliente"));
+
+        verify(eventos).empresaActualizada(actualizada);
+        assertEquals("Acme SL", actualizada.getNombre());
     }
 }

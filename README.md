@@ -39,7 +39,9 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | RestClient (Spring) | — | Comunicación HTTP entre el monolito y los microservicios |
 | Spring Cloud Gateway (WebMVC) | 2026.0.0 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
-| Docker Compose | — | Arranque de PostgreSQL en un contenedor |
+| Docker Compose | — | Arranque de todos los contenedores (PostgreSQL, Kafka y los servicios) |
+| Apache Kafka | 4.4 | Eventos entre microservicios (modo KRaft, sin ZooKeeper) |
+| Kafka UI (kafbat) | 1.5 | Web para ver los topics y los eventos de Kafka |
 | Flyway | 12 | Migraciones versionadas del esquema de cada base de datos |
 | Testcontainers | 2 | PostgreSQL real en Docker para los tests de integración |
 | Spring Security + OAuth2 Resource Server | — | Autenticación con tokens JWT y autorización por roles |
@@ -121,7 +123,7 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 
 ```powershell
 .\arrancar.ps1           # construye las imágenes, arranca todo y espera a que esté listo
-.\arrancar.ps1 -SoloBD   # solo PostgreSQL (para ejecutar los servicios desde el IDE)
+.\arrancar.ps1 -SoloBD   # solo PostgreSQL y Kafka (para ejecutar los servicios desde el IDE)
 .\parar.ps1              # para todo (los datos de PostgreSQL se conservan)
 ```
 
@@ -131,9 +133,9 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 docker compose --profile app up -d --build --wait
 ```
 
-Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+Este comando arranca **siete contenedores**: PostgreSQL, **Kafka**, **Kafka UI**, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, Kafka y Kafka UI, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
-**Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`) y el `5433` (PostgreSQL). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
+**Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`), el `5433` (PostgreSQL), el `9092` (Kafka) y el `8090` (Kafka UI). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
 
 > **En Windows con Docker dentro de WSL:** si no hay ninguna terminal de Ubuntu abierta, Windows puede apagar WSL a los pocos minutos y con él todos los contenedores (salen como `Exited (143)` o `(255)`). `arrancar.ps1` lo evita dejando un proceso oculto que mantiene WSL despierto; `parar.ps1` lo cierra. Si arrancas sin el script, mantén una terminal de Ubuntu abierta.
 

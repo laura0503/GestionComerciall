@@ -10,6 +10,7 @@ import com.gestioncomercial.empresa.application.port.in.CrearEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.DatosEmpresa;
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
+import com.gestioncomercial.empresa.application.port.out.EventosEmpresaPort;
 import com.gestioncomercial.empresa.domain.exception.ConflictoException;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
@@ -21,15 +22,20 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
 
     private final EmpresaRepositoryPort empresaRepository;
     private final DatosRelacionadosPort datosRelacionados;
+    private final EventosEmpresaPort eventos;
 
-    public EmpresaService(EmpresaRepositoryPort empresaRepository, DatosRelacionadosPort datosRelacionados) {
+    public EmpresaService(EmpresaRepositoryPort empresaRepository, DatosRelacionadosPort datosRelacionados,
+            EventosEmpresaPort eventos) {
         this.empresaRepository = empresaRepository;
         this.datosRelacionados = datosRelacionados;
+        this.eventos = eventos;
     }
 
     @Override
     public Empresa crear(DatosEmpresa datos) {
-        return empresaRepository.guardar(aNueva(datos)); // aNueva valida (400 si falta algo)
+        Empresa creada = empresaRepository.guardar(aNueva(datos)); // aNueva valida (400 si falta algo)
+        eventos.empresaCreada(creada); // después de guardar: ya tiene id
+        return creada;
     }
 
     @Override
@@ -40,7 +46,9 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
         // primero se crean (y validan) TODAS; si una falla, salta la excepción y no se
         // guarda ninguna
         List<Empresa> empresas = lote.stream().map(this::aNueva).toList();
-        return empresaRepository.guardarTodas(empresas);
+        List<Empresa> creadas = empresaRepository.guardarTodas(empresas);
+        creadas.forEach(eventos::empresaCreada); // un evento por cada empresa
+        return creadas;
     }
 
     // campos por los que se puede ordenar (si no, la BD daría error 500 con un
@@ -73,12 +81,13 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
         return obtener(id);
     }
 
-
     @Override
     public Empresa actualizar(Long id, DatosEmpresa datos) {
         Empresa empresa = obtener(id); // 404 si no existe
         empresa.actualizar(datos.nombre(), datos.sector(), datos.provincia(), datos.estado()); // valida
-        return empresaRepository.guardar(empresa);
+        Empresa actualizada = empresaRepository.guardar(empresa);
+        eventos.empresaActualizada(actualizada);
+        return actualizada;
     }
 
     @Override
@@ -95,6 +104,7 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
             throw new ConflictoException("No se puede borrar la empresa " + id + " porque tiene actividades");
         }
         empresaRepository.borrar(id);
+        eventos.empresaBorrada(id); // después de borrar: avisa a los demás servicios
     }
 
     @Override
