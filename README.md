@@ -33,18 +33,18 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | Tecnología | Versión | Uso |
 | --- | --- | --- |
 | Java | 25 | Lenguaje de desarrollo |
-| Spring Boot | 4.1.2 | Framework principal (solo en la capa de infraestructura) |
+| Spring Boot | 4.2.0 | Framework principal (solo en la capa de infraestructura) |
 | Spring Web MVC | — | Exposición de la API REST |
 | Spring Data JPA | — | Persistencia y consultas (adaptadores de salida) |
 | RestClient (Spring) | — | Comunicación HTTP entre el monolito y los microservicios |
-| Spring Cloud Gateway (WebMVC) | 2025.1.5 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
+| Spring Cloud Gateway (WebMVC) | 2026.0.0 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
 | Docker Compose | — | Arranque de PostgreSQL en un contenedor |
 | Flyway | 12 | Migraciones versionadas del esquema de cada base de datos |
 | Testcontainers | 2 | PostgreSQL real en Docker para los tests de integración |
 | Spring Security + OAuth2 Resource Server | — | Autenticación con tokens JWT y autorización por roles |
 | BCrypt | — | Cifrado de contraseñas |
-| springdoc-openapi | 3.1.1 | Documentación interactiva de la API (Swagger UI) |
+| springdoc-openapi | 3.2.1 | Documentación interactiva de la API (Swagger UI) |
 | JUnit 5 + Mockito | — | Tests unitarios |
 | MockMvc | — | Tests de integración de la API |
 | Maven | — | Gestión de dependencias y construcción |

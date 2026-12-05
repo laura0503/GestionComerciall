@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lo descarga de Maven, no busca un pom padre en carpetas superiores -->
 	</parent>
 
@@ -60,7 +60,7 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
-			<version>3.1.1</version>
+			<version>3.2.1</version>
 		</dependency>
 		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
 		     (el mismo starter que usa el monolito) -->
