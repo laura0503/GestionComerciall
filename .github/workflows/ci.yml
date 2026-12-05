@@ -33,10 +33,10 @@ jobs:
 
     steps:
       # descarga tu código
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # instala Java 25 y guarda en caché las dependencias de Maven
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
@@ -44,7 +44,7 @@ jobs:
 
       # guarda en caché el propio Maven que descarga ./mvnw (~/.m2/wrapper). Sin esto, los 4 jobs
       # lo bajan de Internet A LA VEZ en cada ejecución y a veces la descarga falla
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
@@ -74,15 +74,15 @@ jobs:
             carpeta: microservicios/api-gateway
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Buildx: el constructor de imágenes moderno de Docker (permite la caché de abajo)
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # construye la imagen igual que docker compose, pero sin subirla a ningún sitio.
       # La caché (gha) guarda las capas entre ejecuciones: la segunda vez va mucho más rápido
       - name: Construir imagen de ${{ matrix.proyecto }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.carpeta }}
           push: false
