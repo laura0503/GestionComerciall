@@ -32,6 +32,13 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # nos quedamos en Java 25, que es LTS (soporte de años). Las etiquetas que usamos
+    # (maven:3.9-eclipse-temurin-25, eclipse-temurin:25-jre) ya reciben los parches de
+    # seguridad de Java 25 en cada build; Dependabot no debe proponer saltar a otro Java
+    ignore:
+      - dependency-name: "maven"
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
     groups:
       imagenes-docker:
         patterns: ["*"]
