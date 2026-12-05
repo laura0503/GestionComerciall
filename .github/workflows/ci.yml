@@ -42,6 +42,13 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # guarda en caché el propio Maven que descarga ./mvnw (~/.m2/wrapper). Sin esto, los 4 jobs
+      # lo bajan de Internet A LA VEZ en cada ejecución y a veces la descarga falla
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       # cada proyecto tiene su propio pom.xml; el mvnw de la raíz sirve para todos
       - name: Tests de ${{ matrix.proyecto }}
         run: ./mvnw -B -f ${{ matrix.carpeta }}/pom.xml test
