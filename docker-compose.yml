@@ -89,6 +89,8 @@ services:
       # empresa-service.url, pero como variable de entorno (Spring quita el "-" y cambia "." por "_").
       # Dentro de Docker, "localhost" sería el propio contenedor: se usa el NOMBRE del servicio
       EMPRESASERVICE_URL: http://empresa-service:8081
+      # Kafka: escucha los eventos de empresas por la puerta INTERNA
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
     # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
     # Docker pregunta cada 10 s "¿estás listo?" a /actuator/health
@@ -103,6 +105,9 @@ services:
         condition: service_healthy # espera a que PostgreSQL esté listo de verdad
       empresa-service:
         condition: service_healthy # espera a que empresa-service esté listo de verdad
+      # escucha los eventos de empresas: Kafka tiene que estar listo antes
+      kafka:
+        condition: service_healthy
 
   # el microservicio de empresas. Arranca con el mismo comando que el monolito (perfil "app")
   empresa-service:
