@@ -40,6 +40,8 @@ public class SecurityConfig {
                         // documentación OpenAPI (la lee el Swagger del gateway): abierta, como en el
                         // monolito
                         .requestMatchers("/v3/api-docs/**").permitAll()
+                        // republicar todas las empresas en Kafka: solo ADMIN
+                        .requestMatchers(HttpMethod.POST, "/api/empresas/republicar").hasRole("ADMIN")
                         // BORRAR empresas: solo ADMIN (igual que en el monolito)
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         // todo lo demás: cualquier usuario con token válido
@@ -51,7 +53,6 @@ public class SecurityConfig {
                 .exceptionHandling(errores -> errores
                         .authenticationEntryPoint(respuestaError) // 401
                         .accessDeniedHandler(respuestaError)); // 403
-
         return http.build();
     }
 

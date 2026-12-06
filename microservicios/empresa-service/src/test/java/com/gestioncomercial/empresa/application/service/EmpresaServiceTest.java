@@ -25,6 +25,7 @@ import com.gestioncomercial.empresa.application.port.out.EmpresaRepositoryPort;
 import com.gestioncomercial.empresa.application.port.out.EventosEmpresaPort;
 import com.gestioncomercial.empresa.domain.exception.EmpresaNoEncontradaException;
 import com.gestioncomercial.empresa.domain.model.Empresa;
+import com.gestioncomercial.empresa.domain.model.Pagina;
 import com.gestioncomercial.empresa.domain.exception.ConflictoException;
 
 // los mismos 7 casos de antes, pero ahora se mockean los PUERTOS (interfaces), no los repositorios JPA
@@ -185,5 +186,32 @@ class EmpresaServiceTest {
 
         verify(eventos).empresaActualizada(actualizada);
         assertEquals("Acme SL", actualizada.getNombre());
+    }
+
+    @Test
+    @DisplayName("Republicar recorre TODAS las páginas y publica un evento por cada empresa")
+    void republicarRecorreTodasLasPaginas() {
+        // 3 empresas repartidas en 2 páginas (el repositorio simulado decide el reparto)
+        Empresa uno = new Empresa(1L, "Uno", "Retail", "Madrid", "Cliente");
+        Empresa dos = new Empresa(2L, "Dos", "Retail", "Sevilla", "Cliente");
+        Empresa tres = new Empresa(3L, "Tres", "Retail", "Bilbao", "Cliente");
+        when(empresaRepository.buscarTodas(0, 100, "id")).thenReturn(new Pagina<>(List.of(uno, dos), 0, 100, 3, 2));
+        when(empresaRepository.buscarTodas(1, 100, "id")).thenReturn(new Pagina<>(List.of(tres), 1, 100, 3, 2));
+
+        int publicadas = empresaService.republicar();
+
+        assertEquals(3, publicadas);
+        verify(eventos).empresaActualizada(uno);
+        verify(eventos).empresaActualizada(dos);
+        verify(eventos).empresaActualizada(tres);
+    }
+
+    @Test
+    @DisplayName("Republicar sin empresas no publica nada y devuelve 0")
+    void republicarSinEmpresas() {
+        when(empresaRepository.buscarTodas(0, 100, "id")).thenReturn(new Pagina<>(List.of(), 0, 100, 0, 0));
+
+        assertEquals(0, empresaService.republicar());
+        verifyNoInteractions(eventos);
     }
 }
