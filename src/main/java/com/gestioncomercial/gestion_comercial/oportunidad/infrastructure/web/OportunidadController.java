@@ -96,7 +96,6 @@ public class OportunidadController {
     @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otra empresa")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe la empresa o el contacto")
-    @ApiResponse(responseCode = "503", description = "empresa-service no responde")
     @PostMapping("/oportunidades")
     @ResponseStatus(HttpStatus.CREATED)
     public OportunidadResponse crear(@RequestBody OportunidadRequest oportunidad) {

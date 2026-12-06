@@ -323,14 +323,31 @@ El gateway prueba las rutas **en orden** y usa la primera que encaja, así que l
 
 ### Cómo se comunican
 
+Los servicios se comunican de dos formas: con **eventos de Kafka** cuando solo necesitan enterarse de algo que ha pasado, y por **HTTP** cuando necesitan una respuesta en el momento para decidir algo.
+
+#### Eventos (Kafka)
+
+| Topic | Publica | Eventos | Escucha |
+| --- | --- | --- | --- |
+| `empresas` (3 particiones, **compactado**) | `empresa-service` | `EmpresaCreada`, `EmpresaActualizada`, `EmpresaBorrada` (clave: el id de la empresa, para que los de una misma empresa lleguen en orden) | Monolito (grupo `gestion-comercial`): mantiene su **copia local** de las empresas (tabla `copia_empresas`, id y nombre) |
+
+El monolito ya **no pregunta a `empresa-service`** para saber si una empresa existe o cómo se llama: mira su copia. Por eso los contactos y las oportunidades **siguen funcionando aunque `empresa-service` esté caído**. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
+
+- **Carga inicial:** `POST /api/empresas/republicar` (solo ADMIN) vuelve a publicar todas las empresas como `EmpresaActualizada`, página a página. Se usó una vez para las empresas creadas antes de Kafka, y sirve para cualquier servicio nuevo que necesite la copia.
+- **Topic compactado:** Kafka guarda para siempre el último evento de cada empresa, así que un consumidor nuevo puede reconstruir todas las empresas leyendo el topic desde el principio.
+- **Idempotente:** recibir dos veces el mismo evento no cambia nada (`save` por id).
+- **Kafka UI** (`http://localhost:8090`) muestra los topics y cada evento.
+- **Limitación:** si Kafka está caído justo al guardar una empresa, la empresa se guarda pero su evento se pierde (problema de la «doble escritura»). La solución estándar es el **patrón Outbox**, pendiente.
+
+#### HTTP
+
 | Quién pregunta | Qué necesita | Cómo |
 | --- | --- | --- |
-| Contacto y oportunidad (monolito) | Si la empresa existe y cómo se llama | `GET 8081/api/empresas/{id}`: 404 significa que no existe |
 | `actividad-service` | Si la empresa existe | `GET 8081/api/empresas/{id}`, sin leer el cuerpo |
 | `empresa-service` | Antes de borrar: si la empresa tiene contactos u oportunidades | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-oportunidades` (responden `true` o `false`) |
 | `empresa-service` | Antes de borrar: si la empresa tiene actividades | `GET 8082/internal/empresas/{id}/tiene-actividades` |
 
-Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado.
+Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado. Lo mismo pasó al cambiar HTTP por la copia local en el monolito: `ContactoService` y `OportunidadService` siguen usando el mismo puerto (`EmpresaDeContactoPort`, `EmpresaDeOportunidadPort`), y solo se cambió el adaptador HTTP por uno que lee `copia_empresas`.
 
 ### Decisiones
 
@@ -800,7 +817,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **105 tests automatizados**: 48 en el monolito, 23 en `empresa-service`, 15 en `actividad-service` y 19 en `api-gateway`.
+El proyecto cuenta con **116 tests automatizados**: 53 en el monolito, 29 en `empresa-service`, 15 en `actividad-service` y 19 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -886,5 +903,6 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
 - No hay endpoints para listar, modificar o desactivar usuarios.
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `503` en pocos segundos, gracias a los timeouts). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Si `empresa-service` está caído, no se pueden crear ni modificar actividades (responden `503` en pocos segundos, gracias a los timeouts); los contactos y las oportunidades sí funcionan, con la copia local. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.
