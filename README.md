@@ -329,11 +329,11 @@ Los servicios se comunican de dos formas: con **eventos de Kafka** cuando solo n
 
 | Topic | Publica | Eventos | Escucha |
 | --- | --- | --- | --- |
-| `empresas` (3 particiones, **compactado**) | `empresa-service` | `EmpresaCreada`, `EmpresaActualizada`, `EmpresaBorrada` (clave: el id de la empresa, para que los de una misma empresa lleguen en orden) | Monolito (grupo `gestion-comercial`): mantiene su **copia local** de las empresas (tabla `copia_empresas`, id y nombre) |
+| `empresas` (3 particiones, **compactado**) | `empresa-service` | `EmpresaCreada`, `EmpresaActualizada`, `EmpresaBorrada` (clave: el id de la empresa, para que los de una misma empresa lleguen en orden) Monolito (grupo `gestion-comercial`) y `actividad-service` (grupo `actividad-service`): cada uno mantiene su **copia local** de las empresas (tabla `copia_empresas`, id y nombre, en su propia base de datos) |
 
-El monolito ya **no pregunta a `empresa-service`** para saber si una empresa existe o cómo se llama: mira su copia. Por eso los contactos y las oportunidades **siguen funcionando aunque `empresa-service` esté caído**. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
+El monolito y `actividad-service` ya **no preguntan a `empresa-service`** si una empresa existe o cómo se llama: miran su copia. Por eso los contactos, las oportunidades y las actividades **siguen funcionando aunque `empresa-service` esté caído**. Como cada servicio es un **grupo** distinto, los dos reciben todos los eventos, cada uno a su ritmo. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
 
-- **Carga inicial:** `POST /api/empresas/republicar` (solo ADMIN) vuelve a publicar todas las empresas como `EmpresaActualizada`, página a página. Se usó una vez para las empresas creadas antes de Kafka, y sirve para cualquier servicio nuevo que necesite la copia.
+- **Carga inicial:** `POST /api/empresas/republicar` (solo ADMIN) vuelve a publicar todas las empresas como `EmpresaActualizada`, página a página. Se usó una vez para las empresas creadas antes de Kafka. `actividad-service` ya no la necesitó: al ser un consumidor nuevo, leyó el topic compactado desde el principio y rellenó su copia solo.
 - **Topic compactado:** Kafka guarda para siempre el último evento de cada empresa, así que un consumidor nuevo puede reconstruir todas las empresas leyendo el topic desde el principio.
 - **Idempotente:** recibir dos veces el mismo evento no cambia nada (`save` por id).
 - **Kafka UI** (`http://localhost:8090`) muestra los topics y cada evento.
@@ -343,7 +343,6 @@ El monolito ya **no pregunta a `empresa-service`** para saber si una empresa exi
 
 | Quién pregunta | Qué necesita | Cómo |
 | --- | --- | --- |
-| `actividad-service` | Si la empresa existe | `GET 8081/api/empresas/{id}`, sin leer el cuerpo |
 | `empresa-service` | Antes de borrar: si la empresa tiene contactos u oportunidades | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-oportunidades` (responden `true` o `false`) |
 | `empresa-service` | Antes de borrar: si la empresa tiene actividades | `GET 8082/internal/empresas/{id}/tiene-actividades` |
 
@@ -817,7 +816,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **116 tests automatizados**: 53 en el monolito, 29 en `empresa-service`, 15 en `actividad-service` y 19 en `api-gateway`.
+El proyecto cuenta con **120 tests automatizados**: 53 en el monolito, 29 en `empresa-service`, 19 en `actividad-service` y 19 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -903,6 +902,6 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
 - No hay endpoints para listar, modificar o desactivar usuarios.
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, no se pueden crear ni modificar actividades (responden `503` en pocos segundos, gracias a los timeouts); los contactos y las oportunidades sí funcionan, con la copia local. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
 - Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.

@@ -55,6 +55,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- Kafka: escuchar los eventos de empresas y mantener una copia local -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
 		<!-- documentación OpenAPI en /v3/api-docs (solo el JSON, sin la página de Swagger:
 		     la página la sirve el monolito y muestra la de todos los servicios) -->
 		<dependency>

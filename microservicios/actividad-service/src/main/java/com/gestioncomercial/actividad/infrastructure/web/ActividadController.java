@@ -48,11 +48,10 @@ public class ActividadController {
 
     // POST /api/actividades → 201
     @Operation(summary = "Registrar una actividad",
-            description = "La empresa tiene que existir en empresa-service")
+            description = "La empresa tiene que existir (se comprueba en la copia local de empresas)")
     @ApiResponse(responseCode = "201", description = "Actividad creada")
     @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios o no existe la empresa")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "503", description = "empresa-service no responde")
     @PostMapping("/actividades")
     @ResponseStatus(HttpStatus.CREATED)
     public ActividadResponse crear(@RequestBody ActividadRequest request) {

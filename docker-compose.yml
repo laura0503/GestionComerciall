@@ -149,8 +149,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
       SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
-      # empresa-service.url: antes de registrar una actividad pregunta si la empresa existe
-      EMPRESASERVICE_URL: http://empresa-service:8081
+      # Kafka: escucha los eventos de empresas por la puerta INTERNA.
+      # Ya NO pregunta a empresa-service si una empresa existe: usa su copia local (copia_empresas)
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
     # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
     # Docker pregunta cada 10 s "¿estás listo?" a /actuator/health
@@ -163,7 +164,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      empresa-service:
+      # escucha los eventos de empresas: Kafka tiene que estar listo antes
+      kafka:
         condition: service_healthy
 
   # la PUERTA DE ENTRADA: el cliente solo necesita el puerto 8000.
