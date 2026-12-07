@@ -47,7 +47,7 @@ spring:
             - id: monolito
               uri: ${gestion-comercial.url}
               predicates:
-                - Path=/api/auth/**,/api/contactos,/api/contactos/**,/api/oportunidades,/api/oportunidades/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+                - Path=/api/auth/**,/api/usuarios,/api/usuarios/**,/api/contactos,/api/contactos/**,/api/oportunidades,/api/oportunidades/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
 
             # 6. documentación OpenAPI de los microservicios → la lee el Swagger del monolito
             #    (el desplegable de /swagger-ui.html). SetPath: /docs/empresa-service se

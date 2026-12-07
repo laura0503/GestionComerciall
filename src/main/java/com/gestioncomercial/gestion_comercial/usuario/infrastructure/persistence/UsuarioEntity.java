@@ -29,15 +29,20 @@ public class UsuarioEntity {
     @Column(nullable = false)
     private Rol rol;
 
+    // false = desactivado (columna añadida con la migración V3)
+    @Column(nullable = false)
+    private boolean activo;
+
     // JPA necesita un constructor vacío
     protected UsuarioEntity() {
     }
 
-    public UsuarioEntity(Long id, String email, String passwordCifrada, Rol rol) {
+    public UsuarioEntity(Long id, String email, String passwordCifrada, Rol rol, boolean activo) {
         this.id = id;
         this.email = email;
         this.passwordCifrada = passwordCifrada;
         this.rol = rol;
+        this.activo = activo;
     }
 
     public Long getId() {
@@ -54,5 +59,9 @@ public class UsuarioEntity {
 
     public Rol getRol() {
         return rol;
+    }
+
+    public boolean isActivo() {
+        return activo;
     }
 }

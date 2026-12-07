@@ -65,6 +65,8 @@ class GatewayRutasTest {
             "PATCH,  /api/actividades/3/completar,    actividad-service",
             // monolito
             "POST,   /api/auth/login,                 monolito",
+            "GET,    /api/usuarios,                   monolito",
+            "PATCH,  /api/usuarios/3/rol,             monolito",
             "GET,    /api/contactos,                  monolito",
             "GET,    /api/oportunidades/2,            monolito",
             "GET,    /v3/api-docs,                    monolito"

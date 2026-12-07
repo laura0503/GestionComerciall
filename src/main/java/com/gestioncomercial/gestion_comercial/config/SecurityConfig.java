@@ -30,6 +30,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login").permitAll()
                         // crear usuarios: solo ADMIN
                         .requestMatchers("/api/auth/registro").hasRole("ADMIN")
+                        // cambiar MI contraseña: cualquier usuario con token (va ANTES que la siguiente)
+                        .requestMatchers("/api/usuarios/yo/**").authenticated()
+                        // gestión de usuarios (listar, rol, activar/desactivar): solo ADMIN
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         // Swagger: abierto, para poder ver la documentación
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // estado de la app: abierto (lo consultan Docker y Kubernetes)
