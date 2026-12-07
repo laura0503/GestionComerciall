@@ -86,7 +86,6 @@ public class ContactoController {
     @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe la empresa")
-    @ApiResponse(responseCode = "503", description = "empresa-service no responde")
     @PostMapping("/contactos")
     @ResponseStatus(HttpStatus.CREATED)
     public ContactoResponse crear(@RequestBody ContactoRequest contacto) {
@@ -98,7 +97,6 @@ public class ContactoController {
     @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe el contacto o la empresa")
-    @ApiResponse(responseCode = "503", description = "empresa-service no responde")
     @PutMapping("/contactos/{id}")
     public ContactoResponse actualizar(@PathVariable Long id, @RequestBody ContactoRequest contacto) {
         return ContactoResponse.desde(actualizarUseCase.actualizar(id, contacto.aDatos()));

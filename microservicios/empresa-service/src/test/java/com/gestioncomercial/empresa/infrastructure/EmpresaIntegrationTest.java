@@ -27,12 +27,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
+import com.gestioncomercial.empresa.application.port.out.EventosEmpresaPort;
 import com.jayway.jsonpath.JsonPath;
 
 // tests de integración con un PostgreSQL DE VERDAD (Testcontainers), no con H2:
 // HTTP → controller → servicio → adaptador JPA → PostgreSQL, con las tablas creadas por FLYWAY.
 // Si una migración SQL está mal, o no coincide con las @Entity (ddl-auto=validate), estos tests fallan
-@SpringBootTest(properties = "jwt.secreto=clave-de-tests-con-al-menos-32-caracteres")
+// spring.kafka.admin.auto-create=false: en estos tests no hay Kafka; no intentar crear el topic al arrancar
+@SpringBootTest(properties = { "jwt.secreto=clave-de-tests-con-al-menos-32-caracteres",
+        "spring.kafka.admin.auto-create=false" })
 @AutoConfigureMockMvc
 @WithMockUser(roles = "ADMIN") // usuario fingido ADMIN: puede borrar
 @Transactional // cada test deshace sus cambios al terminar: los tests no se pisan entre ellos
@@ -56,6 +59,11 @@ class EmpresaIntegrationTest {
     // Si no se le dice nada, un mock devuelve false → "no tiene nada relacionado"
     @MockitoBean
     private DatosRelacionadosPort datosRelacionados;
+
+    // sustituye al adaptador Kafka: aquí se prueba la API y PostgreSQL, no Kafka
+    // (Kafka se prueba aparte, con su propio contenedor)
+    @MockitoBean
+    private EventosEmpresaPort eventos;
 
     // crea una empresa por la API y devuelve su id
     private long crear(String nombre, String sector, String provincia) throws Exception {

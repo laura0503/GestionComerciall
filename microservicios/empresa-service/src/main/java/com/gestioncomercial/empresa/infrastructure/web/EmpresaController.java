@@ -1,6 +1,7 @@
 package com.gestioncomercial.empresa.infrastructure.web;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +23,7 @@ import com.gestioncomercial.empresa.application.port.in.ActualizarEmpresaUseCase
 import com.gestioncomercial.empresa.application.port.in.BorrarEmpresaUseCase;
 import com.gestioncomercial.empresa.application.port.in.ConsultarEmpresasUseCase;
 import com.gestioncomercial.empresa.application.port.in.CrearEmpresaUseCase;
+import com.gestioncomercial.empresa.application.port.in.RepublicarEmpresasUseCase;
 import com.gestioncomercial.empresa.domain.model.Empresa;
 import com.gestioncomercial.empresa.domain.model.Pagina;
 import com.gestioncomercial.empresa.infrastructure.web.dto.EmpresaRequest;
@@ -37,13 +39,16 @@ public class EmpresaController {
     private final ConsultarEmpresasUseCase consultarUseCase;
     private final ActualizarEmpresaUseCase actualizarUseCase;
     private final BorrarEmpresaUseCase borrarUseCase;
+    private final RepublicarEmpresasUseCase republicarUseCase;
 
     public EmpresaController(CrearEmpresaUseCase crearUseCase, ConsultarEmpresasUseCase consultarUseCase,
-            ActualizarEmpresaUseCase actualizarUseCase, BorrarEmpresaUseCase borrarUseCase) {
+            ActualizarEmpresaUseCase actualizarUseCase, BorrarEmpresaUseCase borrarUseCase,
+            RepublicarEmpresasUseCase republicarUseCase) {
         this.crearUseCase = crearUseCase;
         this.consultarUseCase = consultarUseCase;
         this.actualizarUseCase = actualizarUseCase;
         this.borrarUseCase = borrarUseCase;
+        this.republicarUseCase = republicarUseCase;
     }
 
     @Operation(summary = "Obtener una empresa")
@@ -56,8 +61,7 @@ public class EmpresaController {
     }
 
     // GET /api/empresas?page=0&size=20&sort=nombre (los tres son opcionales)
-    @Operation(summary = "Listar empresas (paginado)",
-            description = "Parámetros opcionales: page (0), size (20, máximo 100) y sort (nombre)")
+    @Operation(summary = "Listar empresas (paginado)", description = "Parámetros opcionales: page (0), size (20, máximo 100) y sort (nombre)")
     @ApiResponse(responseCode = "200", description = "Página de empresas")
     @ApiResponse(responseCode = "400", description = "page, size o sort no válidos")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
@@ -80,8 +84,7 @@ public class EmpresaController {
         return EmpresaResponse.desde(crearUseCase.crear(empresa.aDatos()));
     }
 
-    @Operation(summary = "Registrar varias empresas",
-            description = "Todas o ninguna: si una no es válida, no se guarda ninguna")
+    @Operation(summary = "Registrar varias empresas", description = "Todas o ninguna: si una no es válida, no se guarda ninguna")
     @ApiResponse(responseCode = "201", description = "Empresas creadas")
     @ApiResponse(responseCode = "400", description = "Lista vacía o alguna empresa no válida")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
@@ -101,9 +104,8 @@ public class EmpresaController {
         return EmpresaResponse.desde(actualizarUseCase.actualizar(id, empresa.aDatos()));
     }
 
-    @Operation(summary = "Eliminar una empresa",
-            description = "Solo ADMIN. Antes pregunta al monolito y a actividad-service si tiene datos "
-                    + "relacionados")
+    @Operation(summary = "Eliminar una empresa", description = "Solo ADMIN. Antes pregunta al monolito y a actividad-service si tiene datos "
+            + "relacionados")
     @ApiResponse(responseCode = "204", description = "Empresa eliminada")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
@@ -116,16 +118,14 @@ public class EmpresaController {
         borrarUseCase.borrar(id);
     }
 
-
     // lista de dominio → lista de DTOs
     private List<EmpresaResponse> aResponse(List<Empresa> empresas) {
         return empresas.stream().map(EmpresaResponse::desde).toList();
     }
 
     // GET /api/empresas/buscar?provincia=Madrid&page=0&size=20&sort=nombre
-    @Operation(summary = "Buscar empresas (paginado)",
-            description = "Filtros opcionales y combinables: nombre (contiene, sin distinguir mayúsculas), "
-                    + "sector, provincia y estado. Paginación: page, size y sort")
+    @Operation(summary = "Buscar empresas (paginado)", description = "Filtros opcionales y combinables: nombre (contiene, sin distinguir mayúsculas), "
+            + "sector, provincia y estado. Paginación: page, size y sort")
     @ApiResponse(responseCode = "200", description = "Página de empresas que cumplen los filtros")
     @ApiResponse(responseCode = "400", description = "page, size o sort no válidos")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
@@ -140,5 +140,16 @@ public class EmpresaController {
             @RequestParam(defaultValue = "nombre") String sort) {
         return consultarUseCase.buscar(nombre, sector, provincia, estado, page, size, sort)
                 .map(EmpresaResponse::desde);
+    }
+
+    @Operation(summary = "Republicar todas las empresas en Kafka",
+            description = "Solo ADMIN. Publica un evento EmpresaActualizada por cada empresa, para que los "
+                    + "demás servicios rellenen su copia local (carga inicial o servicio nuevo)")
+    @ApiResponse(responseCode = "200", description = "Cuántas empresas se han publicado")
+    @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
+    @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
+    @PostMapping("/republicar")
+    public Map<String, Integer> republicar() {
+        return Map.of("empresasPublicadas", republicarUseCase.republicar());
     }
 }

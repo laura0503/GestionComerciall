@@ -39,7 +39,9 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | RestClient (Spring) | — | Comunicación HTTP entre el monolito y los microservicios |
 | Spring Cloud Gateway (WebMVC) | 2026.0.0 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
-| Docker Compose | — | Arranque de PostgreSQL en un contenedor |
+| Docker Compose | — | Arranque de todos los contenedores (PostgreSQL, Kafka y los servicios) |
+| Apache Kafka | 4.4 | Eventos entre microservicios (modo KRaft, sin ZooKeeper) |
+| Kafka UI (kafbat) | 1.5 | Web para ver los topics y los eventos de Kafka |
 | Flyway | 12 | Migraciones versionadas del esquema de cada base de datos |
 | Testcontainers | 2 | PostgreSQL real en Docker para los tests de integración |
 | Spring Security + OAuth2 Resource Server | — | Autenticación con tokens JWT y autorización por roles |
@@ -121,7 +123,7 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 
 ```powershell
 .\arrancar.ps1           # construye las imágenes, arranca todo y espera a que esté listo
-.\arrancar.ps1 -SoloBD   # solo PostgreSQL (para ejecutar los servicios desde el IDE)
+.\arrancar.ps1 -SoloBD   # solo PostgreSQL y Kafka (para ejecutar los servicios desde el IDE)
 .\parar.ps1              # para todo (los datos de PostgreSQL se conservan)
 ```
 
@@ -131,9 +133,9 @@ Todo el sistema también se puede ejecutar en contenedores. Cada servicio tiene 
 docker compose --profile app up -d --build --wait
 ```
 
-Este comando arranca **cinco contenedores**: PostgreSQL, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, para desarrollar ejecutando los servicios con Maven o desde el IDE.
+Este comando arranca **siete contenedores**: PostgreSQL, **Kafka**, **Kafka UI**, el monolito, `empresa-service`, `actividad-service` y `api-gateway`. Cada contenedor tiene un **healthcheck**: Docker pregunta cada 10 segundos a su `/actuator/health` si está listo, y los servicios arrancan **en orden**, cuando de los que dependen ya están listos de verdad (PostgreSQL → `empresa-service` → monolito y `actividad-service` → `api-gateway`). Con `docker compose --profile app up -d --wait`, el comando no termina hasta que los cinco están `healthy`. Sin `--profile app`, `docker compose up -d` arranca solo PostgreSQL, Kafka y Kafka UI, para desarrollar ejecutando los servicios con Maven o desde el IDE.
 
-**Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`) y el `5433` (PostgreSQL). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
+**Solo el gateway está abierto.** En Docker, los únicos puertos accesibles desde fuera son el `8000` (`api-gateway`), el `5433` (PostgreSQL), el `9092` (Kafka) y el `8090` (Kafka UI). El monolito, `empresa-service` y `actividad-service` no publican su puerto: solo se llega a ellos desde dentro de la red de Docker, así que nadie puede saltarse el gateway ni llamar a los `/internal/**` desde fuera.
 
 > **En Windows con Docker dentro de WSL:** si no hay ninguna terminal de Ubuntu abierta, Windows puede apagar WSL a los pocos minutos y con él todos los contenedores (salen como `Exited (143)` o `(255)`). `arrancar.ps1` lo evita dejando un proceso oculto que mantiene WSL despierto; `parar.ps1` lo cierra. Si arrancas sin el script, mantén una terminal de Ubuntu abierta.
 
@@ -321,14 +323,30 @@ El gateway prueba las rutas **en orden** y usa la primera que encaja, así que l
 
 ### Cómo se comunican
 
+Los servicios se comunican de dos formas: con **eventos de Kafka** cuando solo necesitan enterarse de algo que ha pasado, y por **HTTP** cuando necesitan una respuesta en el momento para decidir algo.
+
+#### Eventos (Kafka)
+
+| Topic | Publica | Eventos | Escucha |
+| --- | --- | --- | --- |
+| `empresas` (3 particiones, **compactado**) | `empresa-service` | `EmpresaCreada`, `EmpresaActualizada`, `EmpresaBorrada` (clave: el id de la empresa, para que los de una misma empresa lleguen en orden) Monolito (grupo `gestion-comercial`) y `actividad-service` (grupo `actividad-service`): cada uno mantiene su **copia local** de las empresas (tabla `copia_empresas`, id y nombre, en su propia base de datos) |
+
+El monolito y `actividad-service` ya **no preguntan a `empresa-service`** si una empresa existe o cómo se llama: miran su copia. Por eso los contactos, las oportunidades y las actividades **siguen funcionando aunque `empresa-service` esté caído**. Como cada servicio es un **grupo** distinto, los dos reciben todos los eventos, cada uno a su ritmo. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
+
+- **Carga inicial:** `POST /api/empresas/republicar` (solo ADMIN) vuelve a publicar todas las empresas como `EmpresaActualizada`, página a página. Se usó una vez para las empresas creadas antes de Kafka. `actividad-service` ya no la necesitó: al ser un consumidor nuevo, leyó el topic compactado desde el principio y rellenó su copia solo.
+- **Topic compactado:** Kafka guarda para siempre el último evento de cada empresa, así que un consumidor nuevo puede reconstruir todas las empresas leyendo el topic desde el principio.
+- **Idempotente:** recibir dos veces el mismo evento no cambia nada (`save` por id).
+- **Kafka UI** (`http://localhost:8090`) muestra los topics y cada evento.
+- **Limitación:** si Kafka está caído justo al guardar una empresa, la empresa se guarda pero su evento se pierde (problema de la «doble escritura»). La solución estándar es el **patrón Outbox**, pendiente.
+
+#### HTTP
+
 | Quién pregunta | Qué necesita | Cómo |
 | --- | --- | --- |
-| Contacto y oportunidad (monolito) | Si la empresa existe y cómo se llama | `GET 8081/api/empresas/{id}`: 404 significa que no existe |
-| `actividad-service` | Si la empresa existe | `GET 8081/api/empresas/{id}`, sin leer el cuerpo |
 | `empresa-service` | Antes de borrar: si la empresa tiene contactos u oportunidades | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-oportunidades` (responden `true` o `false`) |
 | `empresa-service` | Antes de borrar: si la empresa tiene actividades | `GET 8082/internal/empresas/{id}/tiene-actividades` |
 
-Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado.
+Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado. Lo mismo pasó al cambiar HTTP por la copia local en el monolito: `ContactoService` y `OportunidadService` siguen usando el mismo puerto (`EmpresaDeContactoPort`, `EmpresaDeOportunidadPort`), y solo se cambió el adaptador HTTP por uno que lee `copia_empresas`.
 
 ### Decisiones
 
@@ -798,7 +816,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **105 tests automatizados**: 48 en el monolito, 23 en `empresa-service`, 15 en `actividad-service` y 19 en `api-gateway`.
+El proyecto cuenta con **123 tests automatizados**: 53 en el monolito, 32 en `empresa-service`, 19 en `actividad-service` y 19 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -806,6 +824,7 @@ El proyecto cuenta con **105 tests automatizados**: 48 en el monolito, 23 en `em
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
+| **Eventos (Kafka)** | `EventosEmpresaKafkaAdapterTest` (en `empresa-service`) y `EmpresaEventoListenerTest` (en el monolito y en `actividad-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `empresas` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra la empresa en su copia local, también si llega repetido |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).
@@ -862,6 +881,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 2 | Registro de **actividades** (llamadas, reuniones, correos, tareas) | Completado |
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
+| 4 | **Kafka**: eventos de empresas y copias locales en el monolito y en `actividad-service` (ya no dependen de `empresa-service` por HTTP) | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
@@ -884,5 +904,6 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 - Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
 - No hay endpoints para listar, modificar o desactivar usuarios.
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, no se pueden crear ni modificar contactos, oportunidades ni actividades (responden `503` en pocos segundos, gracias a los timeouts). Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas.
+- Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
+- Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.
