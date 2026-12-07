@@ -14,6 +14,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNoEncontradoException;
 
 // captura los errores de todos los controladores y decide el código HTTP
 @RestControllerAdvice // --> Hace que la clase "vigile" todos los @RestController. Cuando cualquiera
@@ -76,6 +78,18 @@ public class GlobalExceptionHandler {
     // (los errores de actividades ya los gestiona actividad-service)
 
     // login incorrecto → 401
+    // no existe un usuario con ese id → 404
+    @ExceptionHandler(UsuarioNoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> usuarioNoEncontrado(UsuarioNoEncontradoException e) {
+        return construir(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    // contraseña correcta, pero el usuario está desactivado → 403
+    @ExceptionHandler(UsuarioDesactivadoException.class)
+    public ResponseEntity<ErrorResponse> usuarioDesactivado(UsuarioDesactivadoException e) {
+        return construir(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<ErrorResponse> credencialesInvalidas(CredencialesInvalidasException e) {
         return construir(HttpStatus.UNAUTHORIZED, e.getMessage());

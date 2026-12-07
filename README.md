@@ -252,6 +252,8 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 | Consultar, crear y modificar datos | 401 | ✅ | ✅ |
 | Borrar cualquier recurso (`DELETE`) | 401 | 403 | ✅ |
 | Crear usuarios (`POST /api/auth/registro`) | 401 | 403 | ✅ |
+| Gestionar usuarios (`/api/usuarios`: listar, cambiar rol, activar y desactivar) | 401 | 403 | ✅ |
+| Cambiar la propia contraseña (`PATCH /api/usuarios/yo/password`) | 401 | ✅ | ✅ |
 
 El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. A partir de ahí, solo un administrador puede dar de alta usuarios nuevos; si no se indica rol, el usuario se crea como `COMERCIAL`.
 
@@ -625,6 +627,18 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito.
 | `PUT` | `/api/empresas/{id}` | Actualizar una empresa | `200` |
 | `DELETE` | `/api/empresas/{id}` | Eliminar una empresa (sin contactos, oportunidades ni actividades) | `204` |
 
+### Usuarios (monolito, puerto 8080)
+
+| Método | Endpoint | Quién | Descripción | Respuesta |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/usuarios` | ADMIN | Listar usuarios ([paginado](#paginación), sin contraseñas) | `200` |
+| `PATCH` | `/api/usuarios/{id}/rol` | ADMIN | Cambiar el rol: `{ "rol": "ADMIN" }`. Un ADMIN no puede quitarse a sí mismo el rol (`409`) | `200` |
+| `PATCH` | `/api/usuarios/{id}/desactivar` | ADMIN | Quitar el acceso **sin borrar** el usuario. Un ADMIN no puede desactivarse a sí mismo (`409`) | `200` |
+| `PATCH` | `/api/usuarios/{id}/activar` | ADMIN | Devolver el acceso | `200` |
+| `PATCH` | `/api/usuarios/yo/password` | Cualquiera | Cambiar la propia contraseña: `{ "actual": "...", "nueva": "..." }` | `204` |
+
+Un usuario desactivado no puede hacer login: aunque su contraseña sea correcta, recibe `403`. La columna `activo` se añadió con la migración Flyway `V3`.
+
 ### Contactos (monolito, puerto 8080)
 
 | Método | Endpoint | Descripción | Respuesta |
@@ -816,7 +830,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **123 tests automatizados**: 53 en el monolito, 32 en `empresa-service`, 19 en `actividad-service` y 19 en `api-gateway`.
+El proyecto cuenta con **141 tests automatizados**: 69 en el monolito, 32 en `empresa-service`, 19 en `actividad-service` y 21 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -882,6 +896,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
 | 4 | **Kafka**: eventos de empresas y copias locales en el monolito y en `actividad-service` (ya no dependen de `empresa-service` por HTTP) | Completado |
+| 4 | **Gestión de usuarios**: listar, cambiar rol, activar y desactivar (ADMIN) y cambiar la propia contraseña | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
@@ -902,7 +917,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 ## Limitaciones conocidas
 
 - Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
-- No hay endpoints para listar, modificar o desactivar usuarios.
+- Al desactivar un usuario, su token sigue valiendo hasta que caduca (como mucho 60 minutos). Se resolvería con *refresh tokens* y tokens de acceso cortos.
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
 - Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).

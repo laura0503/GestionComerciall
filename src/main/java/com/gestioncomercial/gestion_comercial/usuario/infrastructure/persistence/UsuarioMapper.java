@@ -11,11 +11,11 @@ public class UsuarioMapper {
 
     // dominio → tabla (para guardar)
     public static UsuarioEntity aEntity(Usuario u) {
-        return new UsuarioEntity(u.getId(), u.getEmail(), u.getPasswordCifrada(), u.getRol());
+        return new UsuarioEntity(u.getId(), u.getEmail(), u.getPasswordCifrada(), u.getRol(), u.isActivo());
     }
 
     // tabla → dominio (al leer)
     public static Usuario aDominio(UsuarioEntity e) {
-        return new Usuario(e.getId(), e.getEmail(), e.getPasswordCifrada(), e.getRol());
+        return new Usuario(e.getId(), e.getEmail(), e.getPasswordCifrada(), e.getRol(), e.isActivo());
     }
 }
