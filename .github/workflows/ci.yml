@@ -37,12 +37,22 @@ jobs:
       # descarga tu código
       - uses: actions/checkout@v5
 
-      # instala Java 25 y guarda en caché las dependencias de Maven
+      # instala Java 25
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      # caché de las librerías de Maven, UNA POR PROYECTO: cada job guarda y recupera las suyas.
+      # (con "cache: maven" de setup-java los 4 compartían la misma clave: solo se guardaba la del
+      # primero en terminar y los otros 3 lo descargaban todo de Maven Central en cada ejecución,
+      # que acababa respondiendo 429 "demasiadas peticiones")
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ matrix.proyecto }}-${{ hashFiles(format('{0}/pom.xml', matrix.carpeta)) }}
+          # si el pom.xml ha cambiado, se parte de la última caché de ese proyecto (solo se baja lo nuevo)
+          restore-keys: maven-${{ matrix.proyecto }}-
 
       # guarda en caché el propio Maven que descarga ./mvnw (~/.m2/wrapper). Sin esto, los 4 jobs
       # lo bajan de Internet A LA VEZ en cada ejecución y a veces la descarga falla
