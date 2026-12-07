@@ -816,7 +816,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **120 tests automatizados**: 53 en el monolito, 29 en `empresa-service`, 19 en `actividad-service` y 19 en `api-gateway`.
+El proyecto cuenta con **123 tests automatizados**: 53 en el monolito, 32 en `empresa-service`, 19 en `actividad-service` y 19 en `api-gateway`.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -824,6 +824,7 @@ El proyecto cuenta con **120 tests automatizados**: 53 en el monolito, 29 en `em
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
+| **Eventos (Kafka)** | `EventosEmpresaKafkaAdapterTest` (en `empresa-service`) y `EmpresaEventoListenerTest` (en el monolito y en `actividad-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `empresas` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra la empresa en su copia local, también si llega repetido |
 | **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
 
 Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).
@@ -880,6 +881,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 2 | Registro de **actividades** (llamadas, reuniones, correos, tareas) | Completado |
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
+| 4 | **Kafka**: eventos de empresas y copias locales en el monolito y en `actividad-service` (ya no dependen de `empresa-service` por HTTP) | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
