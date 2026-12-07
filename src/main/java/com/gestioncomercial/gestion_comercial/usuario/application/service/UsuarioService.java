@@ -3,6 +3,9 @@ package com.gestioncomercial.gestion_comercial.usuario.application.service;
 import java.util.Set;
 
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.in.RenovarSesionUseCase;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.out.SesionesPort;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.CambiarPasswordUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.GestionarUsuariosUseCase;
@@ -21,7 +24,7 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.in.Sesion
 //Incluye los 2 casos de uso  tanto out como in
 // SIN @Service: el núcleo no conoce Spring (se registra en UsuarioConfig)
 public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUseCase, GestionarUsuariosUseCase,
-        CambiarPasswordUseCase {
+        CambiarPasswordUseCase, RenovarSesionUseCase {
 
     // campos por los que se puede ordenar el listado (como en contactos y oportunidades)
     private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "email", "rol", "activo");
@@ -29,12 +32,14 @@ public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUse
     private final UsuarioRepositoryPort usuarioRepositoryPort;
     private final CifradorPasswordPort cifradorPasswordPort;
     private final GeneradorTokenPort generadorToken;
+    private final SesionesPort sesiones;
 
     public UsuarioService(UsuarioRepositoryPort usuarioRepository, CifradorPasswordPort cifrador,
-            GeneradorTokenPort generadorToken) {
+            GeneradorTokenPort generadorToken, SesionesPort sesiones) {
         this.usuarioRepositoryPort = usuarioRepository;
         this.cifradorPasswordPort = cifrador;
         this.generadorToken = generadorToken;
+        this.sesiones = sesiones;
     }
 
     @Override
@@ -67,9 +72,7 @@ public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUse
         if (!usuario.isActivo()) {
             throw new UsuarioDesactivadoException();
         }
-        String token = generadorToken.generar(usuario);
-
-        return new Sesion(token, usuario.getEmail(), usuario.getRol());
+        return sesionPara(usuario);
     }
 
     // ---------- gestión de usuarios (solo ADMIN) ----------
@@ -96,7 +99,10 @@ public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUse
         if (esElMismo(usuario, emailAdmin)) {
             throw new ConflictoException("No puedes desactivarte a ti mismo");
         }
-        return usuarioRepositoryPort.guardar(usuario.desactivado());
+        Usuario desactivado = usuarioRepositoryPort.guardar(usuario.desactivado());
+        // fuera de todas sus sesiones: ya no podrá renovar su token (el actual caduca enseguida)
+        sesiones.cerrarTodas(usuario.getId());
+        return desactivado;
     }
 
     @Override
@@ -116,6 +122,33 @@ public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUse
         }
         Usuario.validarPassword(passwordNueva); // mínimo 8 caracteres → 400
         usuarioRepositoryPort.guardar(usuario.conPassword(cifradorPasswordPort.cifrar(passwordNueva)));
+        // se cierran todas sus sesiones (si alguien tenía su sesión abierta, se queda fuera)
+        sesiones.cerrarTodas(usuario.getId());
+    }
+
+    // ---------- renovar la sesión sin contraseña (refresh token) ----------
+
+    @Override
+    public Sesion renovar(String refreshToken) {
+        // el refresh token se GASTA: si alguien lo robó y lo usa después, ya no valdrá
+        Long usuarioId = sesiones.consumir(refreshToken).orElseThrow(SesionNoValidaException::new);
+        Usuario usuario = usuarioRepositoryPort.buscarPorId(usuarioId).orElseThrow(SesionNoValidaException::new);
+        if (!usuario.isActivo()) {
+            throw new UsuarioDesactivadoException();
+        }
+        return sesionPara(usuario);
+    }
+
+    @Override
+    public void cerrarSesion(String refreshToken) {
+        sesiones.cerrar(refreshToken);
+    }
+
+    // access token (JWT, dura poco) + refresh token (sesión nueva, dura días)
+    private Sesion sesionPara(Usuario usuario) {
+        String token = generadorToken.generar(usuario);
+        String refreshToken = sesiones.abrir(usuario.getId());
+        return new Sesion(token, refreshToken, usuario.getEmail(), usuario.getRol());
     }
 
     private Usuario obtener(Long id) {

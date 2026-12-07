@@ -14,6 +14,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNoEncontradoException;
 
@@ -88,6 +89,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UsuarioDesactivadoException.class)
     public ResponseEntity<ErrorResponse> usuarioDesactivado(UsuarioDesactivadoException e) {
         return construir(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    // el refresh token no existe, ya se usó o ha caducado → 401 (hay que volver a hacer login)
+    @ExceptionHandler(SesionNoValidaException.class)
+    public ResponseEntity<ErrorResponse> sesionNoValida(SesionNoValidaException e) {
+        return construir(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)

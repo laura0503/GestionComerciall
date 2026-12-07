@@ -82,4 +82,61 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.mensaje").value("Email o contraseña incorrectos"));
     }
+
+    // hace login y devuelve el JSON de la respuesta (token + refreshToken)
+    private String login(String email, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
+                { "email": "%s", "password": "%s" }
+                """.formatted(email, password)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions refrescar(String refreshToken) throws Exception {
+        return mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"refreshToken\": \"%s\" }".formatted(refreshToken)));
+    }
+
+    @Test
+    @DisplayName("Login devuelve también un refreshToken, y con él se renueva SIN contraseña")
+    void renovarConRefresh() throws Exception {
+        registrar("ana@email.com", "password123");
+        String refresh = com.jayway.jsonpath.JsonPath.read(login("ana@email.com", "password123"), "$.refreshToken");
+
+        refrescar(refresh)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value(startsWith("eyJ")))
+                .andExpect(jsonPath("$.refreshToken").isString())
+                .andExpect(jsonPath("$.email").value("ana@email.com"));
+    }
+
+    @Test
+    @DisplayName("Un refreshToken solo vale UNA vez: usarlo de nuevo → 401")
+    void refreshDeUnSoloUso() throws Exception {
+        registrar("ana@email.com", "password123");
+        String refresh = com.jayway.jsonpath.JsonPath.read(login("ana@email.com", "password123"), "$.refreshToken");
+
+        refrescar(refresh).andExpect(status().isOk());
+        refrescar(refresh)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensaje").value("La sesión ha caducado o no es válida. Vuelve a hacer login"));
+    }
+
+    @Test
+    @DisplayName("Tras el logout, el refreshToken ya no sirve → 401")
+    void logout() throws Exception {
+        registrar("ana@email.com", "password123");
+        String refresh = com.jayway.jsonpath.JsonPath.read(login("ana@email.com", "password123"), "$.refreshToken");
+
+        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"refreshToken\": \"%s\" }".formatted(refresh)))
+                .andExpect(status().isNoContent());
+        refrescar(refresh).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Un refreshToken inventado → 401")
+    void refreshInventado() throws Exception {
+        refrescar("esto-no-es-un-refresh-token").andExpect(status().isUnauthorized());
+    }
 }
