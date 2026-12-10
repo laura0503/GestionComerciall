@@ -87,6 +87,17 @@ class SeguridadIntegrationTest {
     }
 
     @Test
+    @DisplayName("Las probes de Kubernetes (/actuator/health/liveness y /readiness) están abiertas sin token")
+    void probesAbiertas() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     @DisplayName("Un COMERCIAL no puede borrar: 403")
     void comercialNoPuedeBorrar() throws Exception {
         String token = obtenerToken(Rol.COMERCIAL);

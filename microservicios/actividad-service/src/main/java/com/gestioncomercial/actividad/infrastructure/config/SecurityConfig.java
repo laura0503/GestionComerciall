@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // estado del servicio: abierto
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll() // también liveness y readiness
                         // endpoints internos (solo lectura, true/false): los usa empresa-service,
                         // que no tiene token
                         .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()
