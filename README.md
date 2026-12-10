@@ -930,13 +930,13 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **155 tests automatizados**: 77 en el monolito, 34 en `empresa-service`, 20 en `actividad-service`, 21 en `api-gateway` y 3 en la librería de auditoría.
+El proyecto cuenta con **156 tests automatizados**: 78 en el monolito, 34 en `empresa-service`, 20 en `actividad-service`, 21 en `api-gateway` y 3 en la librería de auditoría.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
 | **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
-| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
+| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto, también las rutas de las probes de Kubernetes (`/liveness` y `/readiness`) |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
 | **Eventos (Kafka)** | `EventosEmpresaKafkaAdapterTest` (en `empresa-service`) y `EmpresaEventoListenerTest` (en el monolito y en `actividad-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `empresas` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra la empresa en su copia local, también si llega repetido |
 | **Auditoría** | `AuditoriaTest` (en `libs/auditoria`) | Con una aplicación mínima de prueba y PostgreSQL real: al crear se guarda el usuario, al modificar otro usuario cambia `modificado_por` pero no `creado_por`, y sin usuario se guarda `sistema`. También comprueba que la auto-configuración se carga sola |

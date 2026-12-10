@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // estado del servicio: abierto
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll() // también liveness y readiness
                         // documentación OpenAPI (la lee el Swagger del gateway): abierta, como en el
                         // monolito
                         .requestMatchers("/v3/api-docs/**").permitAll()
