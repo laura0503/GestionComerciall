@@ -2,6 +2,10 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 
+# librería de auditoría: se instala en el .m2 de la imagen antes de compilar el servicio
+COPY libs/auditoria /libs/auditoria
+RUN mvn -q -f /libs/auditoria/pom.xml install -Dmaven.test.skip=true
+
 # primero solo el pom.xml: así Docker guarda en caché las dependencias
 # y no las vuelve a descargar si solo cambia el código
 COPY pom.xml .

@@ -107,7 +107,9 @@ services:
 
   # el microservicio de empresas. Arranca con el mismo comando que el monolito (perfil "app")
   empresa-service:
-    build: ./microservicios/empresa-service
+    build:
+      context: . # raíz, para que vea libs/auditoria
+      dockerfile: microservicios/empresa-service/Dockerfile
     container_name: gestionComercial-empresa-service
     profiles: ["app"]
     environment:
@@ -140,7 +142,9 @@ services:
 
   # el microservicio de actividades. También arranca con el perfil "app"
   actividad-service:
-    build: ./microservicios/actividad-service
+    build:
+      context: . # raíz, para que vea libs/auditoria
+      dockerfile: microservicios/actividad-service/Dockerfile
     container_name: gestionComercial-actividad-service
     profiles: ["app"]
     environment:

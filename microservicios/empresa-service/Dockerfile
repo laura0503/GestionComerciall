@@ -1,16 +1,20 @@
 # igual que el Dockerfile del monolito, pero para empresa-service.
-# Se construye desde ESTA carpeta (docker-compose.yml: build: ./microservicios/empresa-service)
+# Se construye desde la raíz del proyecto para poder copiar libs/auditoria
 
 # ---------- Etapa 1: COMPILAR (imagen grande, con Maven y el JDK) ----------
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
 
+# librería de auditoría: se instala en el .m2 de la imagen antes de compilar el servicio
+COPY libs/auditoria /libs/auditoria
+RUN mvn -q -f /libs/auditoria/pom.xml install -Dmaven.test.skip=true
+
 # primero solo el pom.xml: así Docker guarda en caché las dependencias
-COPY pom.xml .
+COPY microservicios/empresa-service/pom.xml .
 RUN mvn dependency:go-offline -q
 
 # después el código, y genera el .jar (los tests ya se pasan en GitHub Actions)
-COPY src ./src
+COPY microservicios/empresa-service/src ./src
 RUN mvn package -DskipTests -q
 
 # ---------- Etapa 2: EJECUTAR (imagen pequeña, solo con Java) ----------

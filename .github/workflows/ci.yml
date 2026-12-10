@@ -30,6 +30,8 @@ jobs:
             carpeta: microservicios/actividad-service
           - proyecto: api-gateway
             carpeta: microservicios/api-gateway
+          - proyecto: libreria-auditoria
+            carpeta: libs/auditoria
 
     steps:
       # descarga tu código
@@ -49,6 +51,10 @@ jobs:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
+      # los servicios la usan como dependencia: tiene que estar en el .m2 antes
+      - name: Instalar la librería de auditoría
+        run: ./mvnw -B -q -f libs/auditoria/pom.xml install -Dmaven.test.skip=true
+
       # cada proyecto tiene su propio pom.xml; el mvnw de la raíz sirve para todos
       - name: Tests de ${{ matrix.proyecto }}
         run: ./mvnw -B -f ${{ matrix.carpeta }}/pom.xml test
@@ -65,13 +71,17 @@ jobs:
       matrix:
         include:
           - proyecto: monolito
-            carpeta: .
+            contexto: .
+            dockerfile: Dockerfile
           - proyecto: empresa-service
-            carpeta: microservicios/empresa-service
+            contexto: . # raíz, para que vea libs/auditoria
+            dockerfile: microservicios/empresa-service/Dockerfile
           - proyecto: actividad-service
-            carpeta: microservicios/actividad-service
+            contexto: .
+            dockerfile: microservicios/actividad-service/Dockerfile
           - proyecto: api-gateway
-            carpeta: microservicios/api-gateway
+            contexto: microservicios/api-gateway
+            dockerfile: microservicios/api-gateway/Dockerfile
 
     steps:
       - uses: actions/checkout@v5
@@ -84,7 +94,8 @@ jobs:
       - name: Construir imagen de ${{ matrix.proyecto }}
         uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.carpeta }}
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
           push: false
           tags: gestioncomercial/${{ matrix.proyecto }}:ci
           cache-from: type=gha,scope=${{ matrix.proyecto }}
