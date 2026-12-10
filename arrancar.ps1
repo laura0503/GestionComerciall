@@ -29,6 +29,11 @@ if (-not $vivo) {
 # 2. arrancar con Docker Compose (dentro de WSL, en la carpeta del proyecto).
 #    --wait: no termina hasta que todos los healthchecks están en verde
 if ($SoloBD) {
+    # los servicios se lanzan desde el IDE: necesitan la librería en el .m2 de Windows
+    Write-Host "Instalando la librería de auditoría..." -ForegroundColor Cyan
+    & (Join-Path $proyecto 'mvnw.cmd') -q -f (Join-Path $proyecto 'libs\auditoria\pom.xml') install "-Dmaven.test.skip=true"
+    if ($LASTEXITCODE -ne 0) { Write-Host "No se pudo instalar la librería" -ForegroundColor Red; exit 1 }
+
     Write-Host "Arrancando solo PostgreSQL y Kafka..." -ForegroundColor Cyan
     wsl.exe --cd $proyecto -e docker compose up -d --wait
 } else {

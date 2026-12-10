@@ -22,8 +22,10 @@ import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.CifradorPasswordPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.GeneradorTokenPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.UsuarioRepositoryPort;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.out.SesionesPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.service.UsuarioService;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.model.Rol;
@@ -39,6 +41,8 @@ class GestionUsuariosServiceTest {
     private CifradorPasswordPort cifrador;
     @Mock
     private GeneradorTokenPort generadorToken;
+    @Mock
+    private SesionesPort sesiones;
 
     @InjectMocks
     private UsuarioService usuarioService;
@@ -92,6 +96,7 @@ class GestionUsuariosServiceTest {
         guardarDevuelveLoMismo();
 
         assertFalse(usuarioService.desactivar(2L, ADMIN).isActivo());
+        verify(sesiones).cerrarTodas(2L); // fuera de todas sus sesiones: ya no puede renovar el token
         assertTrue(usuarioService.activar(2L).isActivo());
     }
 
@@ -128,6 +133,7 @@ class GestionUsuariosServiceTest {
 
         verify(usuarios).guardar(org.mockito.ArgumentMatchers.argThat(
                 u -> u.getPasswordCifrada().equals("NUEVA-CIFRADA")));
+        verify(sesiones).cerrarTodas(2L); // al cambiar la contraseña se cierran todas sus sesiones
     }
 
     @Test
@@ -150,5 +156,54 @@ class GestionUsuariosServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> usuarioService.cambiarPassword("ana@empresa.com", "vieja1234", "corta"));
         verify(usuarios, never()).guardar(any());
+    }
+
+    // ---------- refresh tokens ----------
+
+    @Test
+    @DisplayName("Login correcto devuelve el token Y un refresh token")
+    void loginDevuelveRefresh() {
+        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(ana()));
+        when(cifrador.coincide("password123", "CIFRADA")).thenReturn(true);
+        when(generadorToken.generar(any())).thenReturn("JWT");
+        when(sesiones.abrir(2L)).thenReturn("REFRESH");
+
+        var sesion = usuarioService.iniciarSesion("ana@empresa.com", "password123");
+
+        assertEquals("JWT", sesion.token());
+        assertEquals("REFRESH", sesion.refreshToken());
+    }
+
+    @Test
+    @DisplayName("Renovar con un refresh token válido da un token y un refresh NUEVOS")
+    void renovar() {
+        when(sesiones.consumir("REFRESH-VIEJO")).thenReturn(Optional.of(2L));
+        when(usuarios.buscarPorId(2L)).thenReturn(Optional.of(ana()));
+        when(generadorToken.generar(any())).thenReturn("JWT-NUEVO");
+        when(sesiones.abrir(2L)).thenReturn("REFRESH-NUEVO");
+
+        var sesion = usuarioService.renovar("REFRESH-VIEJO");
+
+        assertEquals("JWT-NUEVO", sesion.token());
+        assertEquals("REFRESH-NUEVO", sesion.refreshToken());
+    }
+
+    @Test
+    @DisplayName("Renovar con un refresh token no válido, gastado o caducado → 401")
+    void renovarNoValido() {
+        when(sesiones.consumir("MALO")).thenReturn(Optional.empty());
+
+        assertThrows(SesionNoValidaException.class, () -> usuarioService.renovar("MALO"));
+        verify(generadorToken, never()).generar(any());
+    }
+
+    @Test
+    @DisplayName("Renovar la sesión de un usuario desactivado → 403")
+    void renovarDesactivado() {
+        when(sesiones.consumir("REFRESH")).thenReturn(Optional.of(2L));
+        when(usuarios.buscarPorId(2L)).thenReturn(Optional.of(ana().desactivado()));
+
+        assertThrows(UsuarioDesactivadoException.class, () -> usuarioService.renovar("REFRESH"));
+        verify(generadorToken, never()).generar(any());
     }
 }

@@ -1,5 +1,6 @@
 package com.gestioncomercial.empresa.infrastructure.persistence;
 
+import com.gestioncomercial.comun.auditoria.EntidadAuditada;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -10,7 +11,7 @@ import jakarta.persistence.Table;
 // @Table mantiene el nombre de siempre para no perder los datos de la BD
 @Entity
 @Table(name = "empresas")
-public class EmpresaEntity {
+public class EmpresaEntity extends EntidadAuditada { // + quién/cuándo se creó y modificó
     @Id // clave primaria
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

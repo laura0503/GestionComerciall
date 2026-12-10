@@ -1,5 +1,6 @@
 package com.gestioncomercial.actividad.infrastructure.persistence;
 
+import com.gestioncomercial.comun.auditoria.EntidadAuditada;
 import java.time.LocalDateTime;
 
 import com.gestioncomercial.actividad.domain.model.TipoActividad;
@@ -16,7 +17,7 @@ import jakarta.persistence.Table;
 // la TABLA de la BD. Aquí sí hay anotaciones JPA (estamos fuera del núcleo)
 @Entity
 @Table(name = "actividades")
-public class ActividadEntity {
+public class ActividadEntity extends EntidadAuditada { // + quién/cuándo se creó y modificó
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

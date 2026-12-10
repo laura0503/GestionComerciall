@@ -10,6 +10,7 @@ updates:
       - /microservicios/empresa-service
       - /microservicios/actividad-service
       - /microservicios/api-gateway
+      - /libs/auditoria
     schedule:
       interval: weekly
       day: monday

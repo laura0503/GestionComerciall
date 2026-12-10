@@ -3,6 +3,8 @@ package com.gestioncomercial.empresa.infrastructure.web;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -80,7 +82,7 @@ public class EmpresaController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EmpresaResponse crearEmpresas(@RequestBody EmpresaRequest empresa) {
+    public EmpresaResponse crearEmpresas(@Valid @RequestBody EmpresaRequest empresa) {
         return EmpresaResponse.desde(crearUseCase.crear(empresa.aDatos()));
     }
 
@@ -100,7 +102,7 @@ public class EmpresaController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe la empresa")
     @PutMapping("/{id}")
-    public EmpresaResponse actualizarEmpresas(@PathVariable Long id, @RequestBody EmpresaRequest empresa) {
+    public EmpresaResponse actualizarEmpresas(@PathVariable Long id, @Valid @RequestBody EmpresaRequest empresa) {
         return EmpresaResponse.desde(actualizarUseCase.actualizar(id, empresa.aDatos()));
     }
 

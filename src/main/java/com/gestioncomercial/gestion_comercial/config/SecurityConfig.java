@@ -28,6 +28,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // login: abierto (si no, nadie podría conseguir un token)
                         .requestMatchers("/api/auth/login").permitAll()
+                        // renovar el token y cerrar sesión: abiertos (el token ya puede haber caducado;
+                        // lo que demuestra quién eres es el refreshToken del cuerpo)
+                        .requestMatchers("/api/auth/refresh", "/api/auth/logout").permitAll()
                         // crear usuarios: solo ADMIN
                         .requestMatchers("/api/auth/registro").hasRole("ADMIN")
                         // cambiar MI contraseña: cualquier usuario con token (va ANTES que la siguiente)

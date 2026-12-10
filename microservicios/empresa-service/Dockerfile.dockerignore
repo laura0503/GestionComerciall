@@ -1,0 +1,5 @@
+# contexto = raíz del proyecto, pero esta imagen solo necesita esto
+*
+!libs/auditoria
+!microservicios/empresa-service
+**/target

@@ -2,6 +2,8 @@ package com.gestioncomercial.gestion_comercial.contacto.infrastructure.web;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -88,7 +90,7 @@ public class ContactoController {
     @ApiResponse(responseCode = "404", description = "No existe la empresa")
     @PostMapping("/contactos")
     @ResponseStatus(HttpStatus.CREATED)
-    public ContactoResponse crear(@RequestBody ContactoRequest contacto) {
+    public ContactoResponse crear(@Valid @RequestBody ContactoRequest contacto) {
         return ContactoResponse.desde(crearUseCase.crear(contacto.aDatos()));
     }
 
@@ -98,7 +100,7 @@ public class ContactoController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe el contacto o la empresa")
     @PutMapping("/contactos/{id}")
-    public ContactoResponse actualizar(@PathVariable Long id, @RequestBody ContactoRequest contacto) {
+    public ContactoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ContactoRequest contacto) {
         return ContactoResponse.desde(actualizarUseCase.actualizar(id, contacto.aDatos()));
     }
 

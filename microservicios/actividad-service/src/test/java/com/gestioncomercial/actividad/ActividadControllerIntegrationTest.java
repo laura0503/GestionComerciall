@@ -165,4 +165,17 @@ class ActividadControllerIntegrationTest {
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.mensaje").value("Actividad no encontrada con id " + id));
         }
+
+        @Test
+        @DisplayName("POST sin tipo, asunto, fecha ni empresa (@Valid) → 400 con los 4 errores")
+        void registrarConDatosNoValidos() throws Exception {
+                mockMvc.perform(post("/api/actividades").contentType(MediaType.APPLICATION_JSON).content("""
+                                { "asunto": "   " }
+                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errores.tipo").value("El tipo de la actividad es obligatorio"))
+                                .andExpect(jsonPath("$.errores.asunto").value("El asunto de la actividad es obligatorio"))
+                                .andExpect(jsonPath("$.errores.fecha").value("La fecha de la actividad es obligatoria"))
+                                .andExpect(jsonPath("$.errores.empresaId").value("La empresa de la actividad es obligatoria"));
+        }
 }

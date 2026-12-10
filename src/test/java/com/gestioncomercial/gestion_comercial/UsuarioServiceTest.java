@@ -22,6 +22,7 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.in.Sesion
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.CifradorPasswordPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.GeneradorTokenPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.UsuarioRepositoryPort;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.out.SesionesPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.service.UsuarioService;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.model.Rol;
@@ -38,6 +39,10 @@ class UsuarioServiceTest {
 
     @Mock
     private GeneradorTokenPort generadorTokenPort;
+
+    // las sesiones (refresh tokens) también se simulan
+    @Mock
+    private SesionesPort sesiones;
 
     @InjectMocks
     private UsuarioService usuarioService;

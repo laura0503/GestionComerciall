@@ -2,6 +2,8 @@ package com.gestioncomercial.gestion_comercial.oportunidad.infrastructure.web;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -98,7 +100,7 @@ public class OportunidadController {
     @ApiResponse(responseCode = "404", description = "No existe la empresa o el contacto")
     @PostMapping("/oportunidades")
     @ResponseStatus(HttpStatus.CREATED)
-    public OportunidadResponse crear(@RequestBody OportunidadRequest oportunidad) {
+    public OportunidadResponse crear(@Valid @RequestBody OportunidadRequest oportunidad) {
         return OportunidadResponse.desde(crearUseCase.crear(oportunidad.aDatos()));
     }
 
@@ -108,7 +110,7 @@ public class OportunidadController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe la oportunidad, la empresa o el contacto")
     @PutMapping("/oportunidades/{id}")
-    public OportunidadResponse actualizar(@PathVariable Long id, @RequestBody OportunidadRequest oportunidad) {
+    public OportunidadResponse actualizar(@PathVariable Long id, @Valid @RequestBody OportunidadRequest oportunidad) {
         return OportunidadResponse.desde(actualizarUseCase.actualizar(id, oportunidad.aDatos()));
     }
 
@@ -120,7 +122,7 @@ public class OportunidadController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe la oportunidad")
     @PatchMapping("/oportunidades/{id}/fase")
-    public OportunidadResponse cambiarFase(@PathVariable Long id, @RequestBody CambioFaseRequest cambio) {
+    public OportunidadResponse cambiarFase(@PathVariable Long id, @Valid @RequestBody CambioFaseRequest cambio) {
         return OportunidadResponse.desde(cambiarFaseUseCase.cambiarFase(id, cambio.fase()));
     }
 

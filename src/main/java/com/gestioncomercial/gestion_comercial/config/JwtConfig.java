@@ -1,5 +1,6 @@
 package com.gestioncomercial.gestion_comercial.config;
 
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 
 import javax.crypto.SecretKey;
@@ -11,6 +12,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -39,6 +42,9 @@ public class JwtConfig {
     // COMPROBAR tokens (en cada petición)
     @Bean
     public JwtDecoder jwtDecoder(SecretKey claveJwt) {
-        return NimbusJwtDecoder.withSecretKey(claveJwt).macAlgorithm(ALGORITMO).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(claveJwt).macAlgorithm(ALGORITMO).build();
+        // margen de reloj de 5 s (por defecto son 60): con tokens de 1 minuto, 60 s de cortesía los alargarían al doble
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(new JwtTimestampValidator(Duration.ofSeconds(5))));
+        return decoder;
     }
 }

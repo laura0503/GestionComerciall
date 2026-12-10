@@ -1,5 +1,6 @@
 package com.gestioncomercial.actividad.infrastructure.config;
 
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 
 import javax.crypto.SecretKey;
@@ -13,6 +14,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
@@ -63,7 +66,10 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder jwtDecoder(@Value("${jwt.secreto}") String secreto) {
         SecretKey clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        return NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
+        // margen de reloj de 5 s (por defecto son 60): con tokens de 1 minuto, 60 s de cortesía los alargarían al doble
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(new JwtTimestampValidator(Duration.ofSeconds(5))));
+        return decoder;
     }
 
     // 3. CÓMO SE LEE EL ROL: claim "rol" del token → ROLE_ADMIN / ROLE_COMERCIAL

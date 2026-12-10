@@ -17,6 +17,7 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 - [Stack tecnológico](#stack-tecnológico)
 - [Puesta en marcha](#puesta-en-marcha)
 - [Seguridad](#seguridad)
+- [Auditoría](#auditoría)
 - [Microservicios](#microservicios)
 - [Arquitectura hexagonal](#arquitectura-hexagonal)
 - [Modelo de datos](#modelo-de-datos)
@@ -90,7 +91,14 @@ PostgreSQL crea las tres bases de datos solo, la primera vez que arranca: `gesti
 > docker exec gestionComercial sh -c 'psql -U "$POSTGRES_USER" -d gestiondb -c "CREATE DATABASE actividaddb;"'
 > ```
 
-**3. Arrancar los servicios**, cada uno en su terminal (primero `empresa-service`, porque los demás le preguntan por las empresas, y el gateway el último):
+**3. Instalar la librería de auditoría** (los servicios la usan como dependencia; solo hace falta repetirlo si cambia `libs/auditoria`). `.\arrancar.ps1 -SoloBD` ya lo hace:
+
+```bash
+./mvnw -f libs/auditoria/pom.xml install -Dmaven.test.skip=true      # Linux / macOS
+.\mvnw.cmd -f libs/auditoria/pom.xml install "-Dmaven.test.skip=true"  # Windows (PowerShell)
+```
+
+**4. Arrancar los servicios**, cada uno en su terminal (primero `empresa-service`, porque los demás le preguntan por las empresas, y el gateway el último):
 
 ```bash
 # Linux / macOS
@@ -210,9 +218,9 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 
 | Servicio | Base de datos | Migraciones |
 | --- | --- | --- |
-| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) |
-| `empresa-service` | `empresadb` | `V1`: `empresas` |
-| `actividad-service` | `actividaddb` | `V1`: `actividades` |
+| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` |
+| `empresa-service` | `empresadb` | `V1`: `empresas` · `V2`: auditoría en `empresas` |
+| `actividad-service` | `actividaddb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` |
 
 Cada `V1` reproduce el esquema que había creado Hibernate antes de usar Flyway. Las bases de datos que ya existían se marcaron como versión 1 sin ejecutar nada (`spring.flyway.baseline-on-migrate=true`), así que sus datos no se tocaron. En una base de datos vacía (un volumen nuevo o los tests), la `V1` se ejecuta desde cero.
 
@@ -236,11 +244,24 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 ### Flujo
 
 ```
-1. POST /api/auth/login { email, password }  ──►  { token, email, rol }
+1. POST /api/auth/login { email, password }  ──►  { token, refreshToken, email, rol }
 2. Cualquier petición + cabecera "Authorization: Bearer <token>"
 3. Spring Security valida la firma y la caducidad del token  ──►  sin token o token no válido: 401
 4. Lee el rol del token y aplica las reglas                   ──►  sin permiso: 403
+5. El token caduca a 1 minuto  ──►  POST /api/auth/refresh { refreshToken }  ──►  token y refreshToken NUEVOS
+6. POST /api/auth/logout { refreshToken }  ──►  la sesión se cierra: ya no se puede renovar
 ```
+
+**Dos tokens:**
+
+| | Token (JWT) | Refresh token |
+| --- | --- | --- |
+| Para qué | Llamar a la API (cabecera `Authorization`) | Pedir un token nuevo **sin escribir la contraseña** |
+| Dura | **1 minuto** (`jwt.minutos-validez`) | **7 días** (`jwt.dias-refresh`) |
+| Dónde se guarda | Solo lo tiene el cliente | El cliente, y su **hash SHA-256** en la tabla `refresh_tokens` (migración `V4`) |
+| Se puede anular | No: caduca solo, enseguida | Sí: al usarlo (cada uno sirve **una sola vez**), con el logout, al desactivar al usuario o al cambiar su contraseña |
+
+Si roban un token, solo sirve unos segundos. Si roban un refresh token y el usuario legítimo lo usa antes, el robado ya no vale. Los tres servicios comprueban la caducidad con un margen de reloj de 5 segundos (por defecto, Spring da 60, que doblaría la duración de un token de 1 minuto).
 
 ### Roles y permisos
 
@@ -274,6 +295,28 @@ Estas reglas son **las mismas en los tres servicios**. El login solo existe en e
 1. Ejecutar `POST /api/auth/login` con el email y la contraseña.
 2. Copiar el valor de `token` de la respuesta.
 3. Pulsar **Authorize**, pegar el token y confirmar. Swagger lo enviará en todas las peticiones.
+
+---
+
+## Auditoría
+
+Cada fila de `empresas`, `contacto`, `oportunidad` y `actividades` guarda **quién la creó, quién la modificó por última vez y cuándo**. Los valores los rellena Spring Data JPA al guardar; el usuario es el email del token JWT, o `sistema` si no hay usuario (por ejemplo, al procesar un evento de Kafka).
+
+| Columna | Valor |
+| --- | --- |
+| `creado_por` / `creado_en` | Quién y cuándo la creó. No cambian nunca (`updatable = false`) |
+| `modificado_por` / `modificado_en` | Quién y cuándo la modificó por última vez. Al crearla, coinciden con los de creación |
+
+El código está en una **librería común**, `libs/auditoria`, que usan el monolito, `empresa-service` y `actividad-service` en vez de tener cada uno su copia:
+
+| Pieza | Qué hace |
+| --- | --- |
+| `EntidadAuditada` | Clase base (`@MappedSuperclass`) con las cuatro columnas. Las entidades la heredan: `ContactoEntity extends EntidadAuditada` |
+| `AuditoriaAutoConfiguration` | Activa la auditoría (`@EnableJpaAuditing`) y define quién es el usuario actual. Es una **auto-configuración** registrada en `META-INF/spring/...AutoConfiguration.imports`: basta con añadir la dependencia para que funcione, como un `spring-boot-starter`. Un servicio puede definir su propio `AuditorAware` y sustituir al de la librería (`@ConditionalOnMissingBean`) |
+
+La librería solo contiene código técnico; el dominio de cada servicio no se comparte. Las columnas las crea cada servicio en **su** base de datos con su propia migración de Flyway. La librería tiene versión propia (`1.0.0`) y se instala con `mvn install` antes de compilar los servicios: en local, en cada `Dockerfile` y en el CI.
+
+Las columnas de auditoría no se devuelven en la API; se consultan en la base de datos.
 
 ---
 
@@ -453,6 +496,12 @@ GestionComerciall/
     └── src/main/
         ├── java/.../gateway/ApiGatewayApplication.java
         └── resources/application.yml    Las rutas: qué URL va a qué servicio
+
+└── libs/auditoria/                                           LIBRERÍA COMÚN
+    ├── pom.xml                 Versión propia (1.0.0), jar no ejecutable
+    └── src/main/
+        ├── java/.../comun/auditoria/    EntidadAuditada y AuditoriaAutoConfiguration
+        └── resources/META-INF/spring/   Registro de la auto-configuración
 ```
 
 ### Responsabilidades
@@ -809,7 +858,9 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 
 | Método | Endpoint | Acceso | Descripción |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | Público | Devuelve un token JWT junto con el email y el rol |
+| `POST` | `/api/auth/login` | Público | Devuelve un token JWT (1 minuto) y un `refreshToken` (7 días), junto con el email y el rol |
+| `POST` | `/api/auth/refresh` | Público | `{ "refreshToken": "..." }` → token y `refreshToken` nuevos, sin contraseña. Cada `refreshToken` sirve una sola vez (`401` si se reutiliza o ha caducado) |
+| `POST` | `/api/auth/logout` | Público | `{ "refreshToken": "..." }` → cierra la sesión (`204`) |
 | `POST` | `/api/auth/registro` | `ADMIN` | Crea un usuario (`email`, `password` de 8 caracteres o más y `rol` opcional) |
 
 ### Formato de error
@@ -830,7 +881,7 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **141 tests automatizados**: 69 en el monolito, 32 en `empresa-service`, 19 en `actividad-service` y 21 en `api-gateway`.
+El proyecto cuenta con **155 tests automatizados**: 77 en el monolito, 34 en `empresa-service`, 20 en `actividad-service`, 21 en `api-gateway` y 3 en la librería de auditoría.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
@@ -839,7 +890,7 @@ El proyecto cuenta con **141 tests automatizados**: 69 en el monolito, 32 en `em
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
 | **Eventos (Kafka)** | `EventosEmpresaKafkaAdapterTest` (en `empresa-service`) y `EmpresaEventoListenerTest` (en el monolito y en `actividad-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `empresas` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra la empresa en su copia local, también si llega repetido |
-| **Arranque** | `GestionComercialApplicationTests` | Que la aplicación arranca y Spring conecta todos los puertos con sus adaptadores |
+| **Auditoría** | `AuditoriaTest` (en `libs/auditoria`) | Con una aplicación mínima de prueba y PostgreSQL real: al crear se guarda el usuario, al modificar otro usuario cambia `modificado_por` pero no `creado_por`, y sin usuario se guarda `sistema`. También comprueba que la auto-configuración se carga sola |
 
 Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).
 
@@ -857,8 +908,8 @@ En cada push y pull request a `main` se ejecuta `.github/workflows/ci.yml`:
 
 | Etapa | Qué hace |
 | --- | --- |
-| **Tests** | Los tests de los cuatro proyectos, **en paralelo** (una *matrix* con un job por proyecto). Si uno falla, los demás siguen, para ver todos los fallos de una vez |
-| **Imágenes Docker** | Si los tests pasan, construye las cuatro imágenes con su `Dockerfile` (en paralelo y con caché). Así un `Dockerfile` roto se detecta en el PR y no al arrancar. Todavía no se publican |
+| **Tests** | Instala la librería de auditoría y ejecuta los tests de los cinco proyectos (los cuatro servicios y la librería), **en paralelo** (una *matrix* con un job por proyecto). Si uno falla, los demás siguen, para ver todos los fallos de una vez |
+| **Imágenes Docker** | Si los tests pasan, construye las cuatro imágenes con su `Dockerfile` (en paralelo y con caché). Las que usan la librería se construyen desde la raíz del proyecto, y cada una tiene su `Dockerfile.dockerignore` para enviar a Docker solo su carpeta y `libs/auditoria`. Así un `Dockerfile` roto se detecta en el PR y no al arrancar. Todavía no se publican |
 
 Si se sube otro commit al mismo PR, la ejecución anterior se cancela. La rama `main` está protegida: solo se puede mergear un PR con el CI en verde.
 
@@ -866,12 +917,14 @@ Si se sube otro commit al mismo PR, la ejecución anterior se cancela. La rama `
 
 ```bash
 # Linux / macOS
+./mvnw -f libs/auditoria/pom.xml install                 # librería (antes que los servicios)
 ./mvnw test                                              # monolito
 ./mvnw -f microservicios/empresa-service/pom.xml test    # empresa-service
 ./mvnw -f microservicios/actividad-service/pom.xml test  # actividad-service
 ./mvnw -f microservicios/api-gateway/pom.xml test        # api-gateway
 
 # Windows (PowerShell)
+.\mvnw.cmd -f libs/auditoria/pom.xml install
 .\mvnw.cmd test
 .\mvnw.cmd -f microservicios/empresa-service/pom.xml test
 .\mvnw.cmd -f microservicios/actividad-service/pom.xml test
@@ -897,6 +950,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
 | 4 | **Kafka**: eventos de empresas y copias locales en el monolito y en `actividad-service` (ya no dependen de `empresa-service` por HTTP) | Completado |
 | 4 | **Gestión de usuarios**: listar, cambiar rol, activar y desactivar (ADMIN) y cambiar la propia contraseña | Completado |
+| 4 | **Refresh tokens**: tokens de 1 minuto que se renuevan sin contraseña, sesiones de un solo uso y logout | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
@@ -916,8 +970,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 
 ## Limitaciones conocidas
 
-- Los tokens no se pueden revocar antes de que caduquen (no hay lista de tokens invalidados ni *refresh tokens*).
-- Al desactivar un usuario, su token sigue valiendo hasta que caduca (como mucho 60 minutos). Se resolvería con *refresh tokens* y tokens de acceso cortos.
+- Un token (JWT) ya emitido no se puede anular: sigue valiendo hasta que caduca, como mucho 1 minuto (por ejemplo, después de desactivar a un usuario). Lo que sí se anula es la sesión (el *refresh token*).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
 - Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).

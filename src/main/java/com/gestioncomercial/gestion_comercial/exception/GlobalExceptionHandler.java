@@ -1,5 +1,9 @@
 package com.gestioncomercial.gestion_comercial.exception;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+
 import java.time.LocalDateTime;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +18,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
+import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNoEncontradoException;
 
@@ -90,6 +95,12 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
+    // el refresh token no existe, ya se usó o ha caducado → 401 (hay que volver a hacer login)
+    @ExceptionHandler(SesionNoValidaException.class)
+    public ResponseEntity<ErrorResponse> sesionNoValida(SesionNoValidaException e) {
+        return construir(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<ErrorResponse> credencialesInvalidas(CredencialesInvalidasException e) {
         return construir(HttpStatus.UNAUTHORIZED, e.getMessage());
@@ -109,5 +120,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return construir(HttpStatus.BAD_REQUEST,
                 "El parámetro '" + e.getName() + "' tiene un valor no válido: '" + e.getValue() + "'");
+    }
+
+    // @Valid: algún campo del JSON no cumple sus anotaciones (@NotBlank, @Email...) → 400 con TODOS
+    // los campos que fallan a la vez: { "errores": { "nombre": "...", "email": "..." } }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> datosNoValidos(MethodArgumentNotValidException e) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(campo -> errores.putIfAbsent(campo.getField(), campo.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                "Hay datos no válidos", LocalDateTime.now(), errores));
     }
 }
