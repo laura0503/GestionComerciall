@@ -1,5 +1,6 @@
 package com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence;
 
+import com.gestioncomercial.comun.auditoria.EntidadAuditada;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,7 +13,7 @@ import jakarta.persistence.Table;
 // en empresa-service (otra BD), y entre dos bases de datos no puede haber claves foráneas
 @Entity
 @Table(name = "contacto") // el nombre de siempre, para no perder datos
-public class ContactoEntity {
+public class ContactoEntity extends EntidadAuditada { // + quién/cuándo se creó y modificó
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

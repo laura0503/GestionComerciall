@@ -89,6 +89,12 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
+		<!-- auditoría (libs/auditoria) -->
+		<dependency>
+			<groupId>com.gestioncomercial</groupId>
+			<artifactId>auditoria</artifactId>
+			<version>1.0.0</version>
+		</dependency>
 		<!-- Kafka: escuchar los eventos de empresas y mantener una copia local -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

@@ -1,5 +1,6 @@
 package com.gestioncomercial.gestion_comercial.oportunidad.infrastructure.persistence;
 
+import com.gestioncomercial.comun.auditoria.EntidadAuditada;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -22,7 +23,7 @@ import jakarta.persistence.Table;
 // - contacto: sigue con @ManyToOne, porque contactos y oportunidades siguen en la misma BD
 @Entity
 @Table(name = "oportunidad") // el nombre de siempre, para no perder datos
-public class OportunidadEntity {
+public class OportunidadEntity extends EntidadAuditada { // + quién/cuándo se creó y modificó
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

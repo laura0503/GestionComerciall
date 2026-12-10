@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +57,9 @@ class EmpresaIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private Flyway flyway;
+
     // sustituye al adaptador HTTP: los tests no preguntan de verdad al monolito ni a actividad-service.
     // Si no se le dice nada, un mock devuelve false → "no tiene nada relacionado"
     @MockitoBean
@@ -77,13 +82,14 @@ class EmpresaIntegrationTest {
     }
 
     @Test
-    @DisplayName("Flyway ha creado la tabla ejecutando V1 en la BD vacía")
+    @DisplayName("Flyway aplica todas las migraciones en la BD vacía")
     void flywayAplicaLasMigraciones() {
-        // en el contenedor la BD empieza VACÍA: aquí no hay baseline, V1 se ejecuta de verdad
-        String version = jdbc.queryForObject(
-                "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1",
-                String.class);
-        assertEquals("1", version);
+        // sin fijar la versión, para que no falle al añadir migraciones nuevas
+        MigrationInfoService migraciones = flyway.info();
+        assertEquals(0, migraciones.pending().length, "no debe quedar ninguna migración sin aplicar");
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class),
+                "ninguna migración debe haber fallado");
     }
 
     @Test
