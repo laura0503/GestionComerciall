@@ -37,12 +37,22 @@ jobs:
       # descarga tu código
       - uses: actions/checkout@v5
 
-      # instala Java 25 y guarda en caché las dependencias de Maven
+      # instala Java 25
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+
+      # caché de las librerías de Maven, UNA POR PROYECTO: cada job guarda y recupera las suyas.
+      # (con "cache: maven" de setup-java los 4 compartían la misma clave: solo se guardaba la del
+      # primero en terminar y los otros 3 lo descargaban todo de Maven Central en cada ejecución,
+      # que acababa respondiendo 429 "demasiadas peticiones")
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ matrix.proyecto }}-${{ hashFiles(format('{0}/pom.xml', matrix.carpeta)) }}
+          # si el pom.xml ha cambiado, se parte de la última caché de ese proyecto (solo se baja lo nuevo)
+          restore-keys: maven-${{ matrix.proyecto }}-
 
       # guarda en caché el propio Maven que descarga ./mvnw (~/.m2/wrapper). Sin esto, los 4 jobs
       # lo bajan de Internet A LA VEZ en cada ejecución y a veces la descarga falla
@@ -100,3 +110,92 @@ jobs:
           tags: gestioncomercial/${{ matrix.proyecto }}:ci
           cache-from: type=gha,scope=${{ matrix.proyecto }}
           cache-to: type=gha,mode=max,scope=${{ matrix.proyecto }}
+
+  # 3. KUBERNETES: despliega todo en un clúster kind y prueba la API
+  kubernetes:
+    name: kubernetes (kind)
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Crear el clúster kind
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: gestioncomercial
+
+      - name: Construir las imágenes
+        run: |
+          docker build -t gestioncomercial/monolito:ci .
+          docker build -t gestioncomercial/empresa-service:ci -f microservicios/empresa-service/Dockerfile .
+          docker build -t gestioncomercial/actividad-service:ci -f microservicios/actividad-service/Dockerfile .
+          docker build -t gestioncomercial/api-gateway:ci microservicios/api-gateway
+
+      - name: Cargar las imágenes en kind
+        run: |
+          for img in monolito empresa-service actividad-service api-gateway; do
+            kind load docker-image gestioncomercial/$img:ci --name gestioncomercial
+          done
+
+      - name: Crear el namespace y el Secret
+        run: |
+          ADMIN_PASSWORD=$(openssl rand -hex 12)
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_EMAIL=admin@gestioncomercial.com" >> $GITHUB_ENV
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> $GITHUB_ENV
+          kubectl create namespace gestioncomercial
+          kubectl -n gestioncomercial create secret generic gestioncomercial-secretos \
+            --from-literal=DB_USER=gestion \
+            --from-literal=DB_PASSWORD=$(openssl rand -hex 16) \
+            --from-literal=JWT_SECRETO=$(openssl rand -hex 32) \
+            --from-literal=ADMIN_EMAIL=admin@gestioncomercial.com \
+            --from-literal=ADMIN_PASSWORD=$ADMIN_PASSWORD
+
+      - name: Desplegar
+        run: kubectl apply -k k8s/
+
+      - name: Esperar a que todo esté listo
+        run: |
+          for d in postgres kafka empresa-service actividad-service gestion-comercial api-gateway; do
+            if ! kubectl -n gestioncomercial rollout status deployment/$d --timeout=300s; then
+              # si no arranca, aquí mismo: estado, eventos y logs (también los del contenedor anterior)
+              kubectl -n gestioncomercial get pods
+              kubectl -n gestioncomercial describe pod -l app=$d | tail -40
+              kubectl -n gestioncomercial logs deployment/$d --tail=100 || true
+              kubectl -n gestioncomercial logs deployment/$d --previous --tail=100 || true
+              exit 1
+            fi
+          done
+
+      - name: Probar la API y que Kubernetes recrea un Pod borrado
+        run: |
+          kubectl -n gestioncomercial port-forward service/api-gateway 8000:8000 &
+          sleep 5
+
+          # login como admin
+          TOKEN=$(curl -sf -X POST localhost:8000/api/auth/login -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r .token)
+
+          # crear una empresa y leerla
+          ID=$(curl -sf -X POST localhost:8000/api/empresas -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"nombre":"Empresa CI","sector":"Test","provincia":"Madrid","estado":"Cliente"}' | jq -r .id)
+          curl -sf localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
+          echo
+
+          # borrar el Pod de empresa-service y esperar al nuevo
+          kubectl -n gestioncomercial delete pod -l app=empresa-service
+          kubectl -n gestioncomercial wait --for=condition=ready pod -l app=empresa-service --timeout=180s
+
+          # la empresa sigue ahí: el Pod es nuevo, pero los datos están en PostgreSQL
+          curl -sf localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
+          echo
+
+      - name: Estado y logs si algo falla
+        if: failure()
+        run: |
+          kubectl -n gestioncomercial get pods
+          for d in postgres kafka empresa-service actividad-service gestion-comercial api-gateway; do
+            echo "===== $d"
+            kubectl -n gestioncomercial logs deployment/$d --tail=60 || true
+          done

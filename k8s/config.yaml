@@ -1,0 +1,8 @@
+# Configuración común (no secreta). Las contraseñas van en el Secret gestioncomercial-secretos
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gestioncomercial-config
+data:
+  SPRING_PROFILES_ACTIVE: prod
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092

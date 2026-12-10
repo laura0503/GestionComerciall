@@ -19,6 +19,7 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 - [Seguridad](#seguridad)
 - [Auditoría](#auditoría)
 - [Microservicios](#microservicios)
+- [Kubernetes](#kubernetes)
 - [Arquitectura hexagonal](#arquitectura-hexagonal)
 - [Modelo de datos](#modelo-de-datos)
 - [API REST](#api-rest)
@@ -41,6 +42,7 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | Spring Cloud Gateway (WebMVC) | 2026.0.0 | API Gateway: punto de entrada único que reenvía cada petición a su servicio |
 | PostgreSQL | 17 | Base de datos de la aplicación |
 | Docker Compose | — | Arranque de todos los contenedores (PostgreSQL, Kafka y los servicios) |
+| Kubernetes + kind | — | Despliegue de toda la aplicación en un clúster, probado en el CI con kind |
 | Apache Kafka | 4.4 | Eventos entre microservicios (modo KRaft, sin ZooKeeper) |
 | Kafka UI (kafbat) | 1.5 | Web para ver los topics y los eventos de Kafka |
 | Flyway | 12 | Migraciones versionadas del esquema de cada base de datos |
@@ -413,6 +415,53 @@ Se siguió el **patrón estrangulador** (*strangler fig*): el microservicio fue 
 | 5 | Proteger `empresa-service` con JWT y borrar el módulo `empresa` del monolito |
 
 Las actividades se migraron igual, ya con todo lo aprendido: `actividad-service` con su base de datos `actividaddb`, la misma seguridad JWT, el endpoint interno `tiene-actividades` trasladado del monolito al microservicio (ahora `empresa-service` pregunta a dos sitios antes de borrar) y, al final, el módulo `actividad` borrado del monolito.
+
+---
+
+## Kubernetes
+
+Además de Docker Compose, toda la aplicación se puede desplegar en **Kubernetes** con los manifiestos de la carpeta `k8s/`:
+
+```bash
+kubectl apply -k k8s/
+```
+
+```
+k8s/
+├── kustomization.yaml        Índice: qué se despliega y en qué namespace (gestioncomercial)
+├── namespace.yaml
+├── config.yaml               ConfigMap con la configuración común (perfil prod, dirección de Kafka)
+├── infra/
+│   ├── postgres.yaml         PostgreSQL 17 con las tres bases de datos y su disco (PVC)
+│   └── kafka.yaml            Kafka 4.4 (KRaft, un nodo) con su disco (PVC)
+└── servicios/
+    ├── gestion-comercial.yaml    Monolito (8080)
+    ├── empresa-service.yaml      8081
+    ├── actividad-service.yaml    8082
+    └── api-gateway.yaml          8000
+```
+
+Cada servicio tiene un **Deployment** (qué imagen, cuántas copias, variables y recursos) y un **Service** (un nombre fijo dentro del clúster, como `empresa-service:8081`).
+
+| Docker Compose | Kubernetes |
+| --- | --- |
+| Un servicio de `docker-compose.yml` | Deployment + Service |
+| `environment:` y `.env` | ConfigMap `gestioncomercial-config` y Secret `gestioncomercial-secretos` |
+| `healthcheck:` | Tres *probes* contra Actuator: `startupProbe` (espera a que arranque), `livenessProbe` (si deja de responder, se reinicia) y `readinessProbe` (si no está listo, no recibe tráfico) |
+| Volúmenes `pgdata` y de Kafka | PersistentVolumeClaim de 1 GB cada uno |
+| Solo el gateway publica su puerto | Todos los Services son internos; desde fuera se llega al gateway (en el CI, con `kubectl port-forward`) |
+
+Las contraseñas **no están en el repositorio**: el Secret se crea aparte con `kubectl create secret` (en el CI, con valores aleatorios en cada ejecución). PostgreSQL y Kafka usan un Deployment con una sola réplica y estrategia `Recreate`; en producción serían un StatefulSet o servicios gestionados.
+
+### Prueba en el CI con kind
+
+[kind](https://kind.sigs.k8s.io/) crea un clúster de Kubernetes completo dentro de un contenedor de Docker. En cada pull request, el job `kubernetes (kind)` de GitHub Actions:
+
+1. Crea el clúster, construye las cuatro imágenes y las carga en él (`imagePullPolicy: Never`: no se descargan de ningún registro).
+2. Crea el Secret, despliega `k8s/` y espera a que todos los Pods estén listos.
+3. A través del gateway: hace login como admin, crea una empresa y la consulta.
+4. Borra el Pod de `empresa-service`, espera a que Kubernetes cree otro y comprueba que la empresa sigue ahí (los datos están en PostgreSQL, no en el Pod).
+5. Si algo falla, muestra el estado de los Pods y los logs de cada servicio.
 
 ---
 
@@ -910,6 +959,7 @@ En cada push y pull request a `main` se ejecuta `.github/workflows/ci.yml`:
 | --- | --- |
 | **Tests** | Instala la librería de auditoría y ejecuta los tests de los cinco proyectos (los cuatro servicios y la librería), **en paralelo** (una *matrix* con un job por proyecto). Si uno falla, los demás siguen, para ver todos los fallos de una vez |
 | **Imágenes Docker** | Si los tests pasan, construye las cuatro imágenes con su `Dockerfile` (en paralelo y con caché). Las que usan la librería se construyen desde la raíz del proyecto, y cada una tiene su `Dockerfile.dockerignore` para enviar a Docker solo su carpeta y `libs/auditoria`. Así un `Dockerfile` roto se detecta en el PR y no al arrancar. Todavía no se publican |
+| **Kubernetes** | Despliega toda la aplicación en un clúster kind y la prueba de punta a punta (ver [Kubernetes](#kubernetes)) |
 
 Si se sube otro commit al mismo PR, la ejecución anterior se cancela. La rama `main` está protegida: solo se puede mergear un PR con el CI en verde.
 
@@ -964,6 +1014,9 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | **Microservicio de actividades** (`actividad-service`, base de datos propia, en Docker Compose y en GitHub Actions) | Completado |
 | 4 | **API Gateway** (Spring Cloud Gateway): una sola entrada para todos los servicios, en Docker Compose y en GitHub Actions | Completado |
 | 4 | Perfiles `dev` / `prod` en los microservicios, healthchecks y solo el gateway expuesto en Docker | Completado |
+| 4 | Validación de los datos de entrada con `@Valid` (400 con todos los errores a la vez) | Completado |
+| 4 | **Auditoría** (quién y cuándo creó o modificó cada fila) en una librería común con auto-configuración | Completado |
+| 4 | **Kubernetes**: manifiestos de toda la aplicación, probados en el CI con kind | Completado |
 | 5 | Panel de métricas comerciales e informes | Pendiente |
 
 ---

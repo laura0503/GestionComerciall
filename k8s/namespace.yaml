@@ -1,0 +1,5 @@
+# Todo el proyecto va en este namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gestioncomercial
