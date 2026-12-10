@@ -157,7 +157,14 @@ jobs:
       - name: Esperar a que todo esté listo
         run: |
           for d in postgres kafka empresa-service actividad-service gestion-comercial api-gateway; do
-            kubectl -n gestioncomercial rollout status deployment/$d --timeout=300s
+            if ! kubectl -n gestioncomercial rollout status deployment/$d --timeout=300s; then
+              # si no arranca, aquí mismo: estado, eventos y logs (también los del contenedor anterior)
+              kubectl -n gestioncomercial get pods
+              kubectl -n gestioncomercial describe pod -l app=$d | tail -40
+              kubectl -n gestioncomercial logs deployment/$d --tail=100 || true
+              kubectl -n gestioncomercial logs deployment/$d --previous --tail=100 || true
+              exit 1
+            fi
           done
 
       - name: Probar la API y que Kubernetes recrea un Pod borrado
