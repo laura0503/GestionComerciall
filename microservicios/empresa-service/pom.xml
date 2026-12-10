@@ -55,6 +55,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- validación con anotaciones (@NotBlank, @Email, @Size...) y @Valid en los controllers -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
 		<!-- documentación OpenAPI en /v3/api-docs (solo el JSON, sin la página de Swagger:
 		     la página la sirve el monolito y muestra la de todos los servicios) -->
 		<dependency>

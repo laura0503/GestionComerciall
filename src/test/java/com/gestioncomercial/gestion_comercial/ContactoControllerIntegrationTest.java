@@ -169,4 +169,17 @@ class ContactoControllerIntegrationTest {
                 mockMvc.perform(get("/api/contactos").param("page", "-1"))
                                 .andExpect(status().isBadRequest());
         }
+
+        @Test
+        @DisplayName("POST /api/contactos con varios datos mal (@Valid) → 400 con TODOS los errores a la vez")
+        void crearConDatosNoValidos() throws Exception {
+                mockMvc.perform(post("/api/contactos").contentType(MediaType.APPLICATION_JSON).content("""
+                                { "nombre": "", "email": "esto-no-es-un-email" }
+                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.mensaje").value("Hay datos no válidos"))
+                                .andExpect(jsonPath("$.errores.nombre").value("El nombre del contacto es obligatorio"))
+                                .andExpect(jsonPath("$.errores.email").value("El email del contacto no es válido"))
+                                .andExpect(jsonPath("$.errores.empresaId").value("La empresa del contacto es obligatoria"));
+        }
 }

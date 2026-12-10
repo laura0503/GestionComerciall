@@ -139,4 +139,15 @@ class AuthControllerIntegrationTest {
     void refreshInventado() throws Exception {
         refrescar("esto-no-es-un-refresh-token").andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @DisplayName("POST /registro con email mal y contraseña corta (@Valid) → 400 con los 2 errores")
+    void registrarConDatosNoValidos() throws Exception {
+        mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
+                { "email": "sin-arroba", "password": "123" }
+                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.email").value("El email no es válido"))
+                .andExpect(jsonPath("$.errores.password").value("La contraseña debe tener al menos 8 caracteres"));
+    }
 }

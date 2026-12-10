@@ -151,4 +151,24 @@ class EmpresaIntegrationTest {
         mockMvc.perform(get("/api/empresas/" + id))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("POST con todos los campos vacíos (@Valid) → 400 con los 4 errores a la vez")
+    void crearConDatosNoValidos() throws Exception {
+        mockMvc.perform(post("/api/empresas").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("Hay datos no válidos"))
+                .andExpect(jsonPath("$.errores.nombre").value("El nombre de la empresa es obligatorio"))
+                .andExpect(jsonPath("$.errores.sector").value("El sector de la empresa es obligatorio"))
+                .andExpect(jsonPath("$.errores.provincia").value("La provincia de la empresa es obligatoria"))
+                .andExpect(jsonPath("$.errores.estado").value("El estado de la empresa es obligatorio"));
+    }
+
+    @Test
+    @DisplayName("Los demás errores NO llevan el campo 'errores' (404 normal)")
+    void errorNormalSinCampoErrores() throws Exception {
+        mockMvc.perform(get("/api/empresas/999999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errores").doesNotExist());
+    }
 }

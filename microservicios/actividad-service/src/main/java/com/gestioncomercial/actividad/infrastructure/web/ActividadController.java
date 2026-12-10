@@ -2,6 +2,8 @@ package com.gestioncomercial.actividad.infrastructure.web;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,7 +56,7 @@ public class ActividadController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @PostMapping("/actividades")
     @ResponseStatus(HttpStatus.CREATED)
-    public ActividadResponse crear(@RequestBody ActividadRequest request) {
+    public ActividadResponse crear(@Valid @RequestBody ActividadRequest request) {
         return ActividadResponse.desde(registrarUseCase.registrar(
                 request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.empresaId()));
     }

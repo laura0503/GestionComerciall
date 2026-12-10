@@ -1,5 +1,9 @@
 package com.gestioncomercial.gestion_comercial.exception;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+
 import java.time.LocalDateTime;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -116,5 +120,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return construir(HttpStatus.BAD_REQUEST,
                 "El parámetro '" + e.getName() + "' tiene un valor no válido: '" + e.getValue() + "'");
+    }
+
+    // @Valid: algún campo del JSON no cumple sus anotaciones (@NotBlank, @Email...) → 400 con TODOS
+    // los campos que fallan a la vez: { "errores": { "nombre": "...", "email": "..." } }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> datosNoValidos(MethodArgumentNotValidException e) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(campo -> errores.putIfAbsent(campo.getField(), campo.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                "Hay datos no válidos", LocalDateTime.now(), errores));
     }
 }

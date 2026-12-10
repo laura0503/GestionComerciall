@@ -1,5 +1,7 @@
 package com.gestioncomercial.gestion_comercial.usuario.infrastructure.web;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,7 +51,7 @@ public class AuthController {
     @ApiResponse(responseCode = "409", description = "Ya existe un usuario con ese email")
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    public UsuarioResponse registrar(@RequestBody RegistroRequest request) {
+    public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest request) {
         return UsuarioResponse.desde(registrarUseCase.registrar(request.email(), request.password(), request.rol()));
     }
 
@@ -75,7 +77,7 @@ public class AuthController {
     @ApiResponse(responseCode = "403", description = "El usuario está desactivado")
     @SecurityRequirements
     @PostMapping("/refresh")
-    public LoginResponse renovar(@RequestBody RefreshRequest request) {
+    public LoginResponse renovar(@Valid @RequestBody RefreshRequest request) {
         return LoginResponse.desde(renovarSesionUseCase.renovar(request.refreshToken()));
     }
 
@@ -87,7 +89,7 @@ public class AuthController {
     @SecurityRequirements
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cerrarSesion(@RequestBody RefreshRequest request) {
+    public void cerrarSesion(@Valid @RequestBody RefreshRequest request) {
         renovarSesionUseCase.cerrarSesion(request.refreshToken());
     }
 }

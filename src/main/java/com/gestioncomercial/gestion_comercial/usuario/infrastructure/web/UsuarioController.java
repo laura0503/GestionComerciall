@@ -1,5 +1,7 @@
 package com.gestioncomercial.gestion_comercial.usuario.infrastructure.web;
 
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -63,7 +65,7 @@ public class UsuarioController {
     @ApiResponse(responseCode = "404", description = "No existe el usuario")
     @ApiResponse(responseCode = "409", description = "Un ADMIN intenta quitarse a sí mismo el rol")
     @PatchMapping("/{id}/rol")
-    public UsuarioResponse cambiarRol(@PathVariable Long id, @RequestBody CambioRolRequest cambio,
+    public UsuarioResponse cambiarRol(@PathVariable Long id, @Valid @RequestBody CambioRolRequest cambio,
             @AuthenticationPrincipal Jwt admin) {
         return UsuarioResponse.desde(gestionarUseCase.cambiarRol(id, cambio.rol(), admin.getSubject()));
     }
@@ -99,7 +101,7 @@ public class UsuarioController {
     @ApiResponse(responseCode = "401", description = "Sin token, o la contraseña actual no es correcta")
     @PatchMapping("/yo/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cambiarMiPassword(@RequestBody CambioPasswordRequest cambio, @AuthenticationPrincipal Jwt yo) {
+    public void cambiarMiPassword(@Valid @RequestBody CambioPasswordRequest cambio, @AuthenticationPrincipal Jwt yo) {
         cambiarPasswordUseCase.cambiarPassword(yo.getSubject(), cambio.actual(), cambio.nueva());
     }
 }
