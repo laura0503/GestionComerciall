@@ -187,8 +187,10 @@ jobs:
           kubectl -n gestioncomercial delete pod -l app=empresa-service
           kubectl -n gestioncomercial wait --for=condition=ready pod -l app=empresa-service --timeout=180s
 
-          # la empresa sigue ahí: el Pod es nuevo, pero los datos están en PostgreSQL
-          curl -sf localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
+          # la empresa sigue ahí: el Pod es nuevo, pero los datos están en PostgreSQL.
+          # Con reintentos: justo después del reinicio, la primera petición puede fallar
+          curl -sS --fail-with-body --retry 10 --retry-delay 3 --retry-all-errors \
+            localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
           echo
 
       - name: Estado y logs si algo falla
