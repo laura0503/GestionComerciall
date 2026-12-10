@@ -1,0 +1,69 @@
+# actividad-service (puerto 8082, BD actividaddb)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: actividad-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: actividad-service
+  template:
+    metadata:
+      labels:
+        app: actividad-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: actividad-service
+          image: gestioncomercial/actividad-service:ci
+          # la imagen se carga en kind desde el CI, no se descarga de Internet
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: gestioncomercial-config
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/actividaddb
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: gestioncomercial-secretos, key: DB_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: gestioncomercial-secretos, key: DB_PASSWORD }
+            - name: JWT_SECRETO
+              valueFrom:
+                secretKeyRef: { name: gestioncomercial-secretos, key: JWT_SECRETO }
+            # que Java use el 75 % de la memoria del contenedor (por defecto solo usa el 25 %)
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=75
+          # mientras arranca, las otras dos esperan (hasta 2,5 min)
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 5
+            failureThreshold: 30
+          # si deja de responder, Kubernetes reinicia el Pod
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 10
+            failureThreshold: 3
+          # si no está listo (por ejemplo, sin BD), no le llega tráfico
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8082 }
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: { memory: 384Mi, cpu: 100m }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: actividad-service
+spec:
+  selector:
+    app: actividad-service
+  ports:
+    - port: 8082
