@@ -6,6 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -128,6 +131,25 @@ class SeguridadIntegrationTest {
                         { "email": "nuevo@email.com", "password": "password123" }
                         """))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Si una COMERCIAL se cambia el rol a ADMIN en el token, la firma no cuadra: 401")
+    void rolFalsificado() throws Exception {
+        String token = obtenerToken(Rol.COMERCIAL);
+
+        // separa cabecera.payload.firma
+        String[] partes = token.split("\\.");
+        String payload = new String(Base64.getUrlDecoder().decode(partes[1]), StandardCharsets.UTF_8);
+
+        // se pone ADMIN y monta el token con la firma original
+        String payloadFalso = payload.replace("COMERCIAL", "ADMIN");
+        String tokenFalso = partes[0] + "."
+                + Base64.getUrlEncoder().withoutPadding().encodeToString(payloadFalso.getBytes(StandardCharsets.UTF_8))
+                + "." + partes[2];
+
+        mockMvc.perform(delete("/api/contactos/999").header("Authorization", "Bearer " + tokenFalso))
+                .andExpect(status().isUnauthorized());
     }
 
 }

@@ -15,6 +15,11 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gestioncomercial.gestion_comercial.usuario.application.port.in.GestionarUsuariosUseCase;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.in.RegistrarUsuarioUseCase;
+import com.gestioncomercial.gestion_comercial.usuario.domain.model.Rol;
+import com.gestioncomercial.gestion_comercial.usuario.domain.model.Usuario;
+
 // tests de integración de registro y login: la cadena entera con la BD de test
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -24,6 +29,11 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+        @Autowired
+    private RegistrarUsuarioUseCase registrarUseCase;
+
+    @Autowired
+    private GestionarUsuariosUseCase gestionarUsuarios;
 
     private void registrar(String email, String password) throws Exception {
         mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
@@ -149,5 +159,20 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.email").value("El email no es válido"))
                 .andExpect(jsonPath("$.errores.password").value("La contraseña debe tener al menos 8 caracteres"));
+    }
+
+
+ @Test
+    @DisplayName("Al renovar, el rol se lee de la BD: si un ADMIN la asciende, el token nuevo ya dice ADMIN")
+    void renovarRecogeElRolNuevo() throws Exception {
+        Usuario ana = registrarUseCase.registrar("ana@email.com", "password123", Rol.COMERCIAL);
+        String refresh = com.jayway.jsonpath.JsonPath.read(login("ana@email.com", "password123"), "$.refreshToken");
+
+        // otro admin la asciende mientras ella tiene la sesión abierta
+        gestionarUsuarios.cambiarRol(ana.getId(), Rol.ADMIN, "jefe@email.com");
+
+        refrescar(refresh)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("ADMIN"));
     }
 }
