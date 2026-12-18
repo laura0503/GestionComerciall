@@ -8,7 +8,9 @@ wsl.exe --cd $proyecto -e docker compose --profile app down
 
 # 2. dejar que WSL se apague cuando quiera: se para el proceso que lo mantenía despierto
 if (Test-Path $ficheroPid) {
-    Stop-Process -Id (Get-Content $ficheroPid) -ErrorAction SilentlyContinue
+    # solo si ese PID sigue siendo wsl.exe (Windows reutiliza los PID)
+    Get-Process -Id (Get-Content $ficheroPid) -ErrorAction SilentlyContinue |
+        Where-Object ProcessName -eq 'wsl' | Stop-Process
     Remove-Item $ficheroPid
 }
 Write-Host "Parado." -ForegroundColor Green
