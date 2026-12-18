@@ -1,0 +1,22 @@
+:host { /* el propio componente */
+  display: flex;
+  justify-content: center;
+  margin-top: 48px;
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 400px;
+}
+
+form {
+  display: flex;
+  flex-direction: column; /* Los campos uno debajo de otro*/
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  margin: 0 0 8px;
+}
