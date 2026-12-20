@@ -3,15 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-
+import { Habitacion } from '../../../shared/habitacion/habitacion';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+ imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Habitacion],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

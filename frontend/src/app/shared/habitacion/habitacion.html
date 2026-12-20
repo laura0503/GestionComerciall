@@ -1,0 +1,42 @@
+<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <!-- pared, luz y suelo -->
+  <rect width="600" height="400" [attr.fill]="pared()" />
+  <path d="M90 0H330L470 300H230z" fill="white" opacity=".16" />
+  <rect y="296" width="600" height="104" [attr.fill]="suelo()" />
+  <rect y="288" width="600" height="9" fill="white" opacity=".55" />
+
+  <!-- cuadro -->
+  <rect x="226" y="52" width="148" height="106" fill="white" />
+  <rect x="236" y="62" width="128" height="86" [attr.fill]="detalles()" />
+  <path d="M236 148V112C262 84 292 130 320 104S352 92 364 100V148z" [attr.fill]="muebles()" />
+  <circle cx="330" cy="84" r="11" fill="white" opacity=".85" />
+
+  <!-- alfombra -->
+  <ellipse cx="300" cy="354" rx="236" ry="32" fill="white" opacity=".5" />
+  <ellipse cx="300" cy="354" rx="206" ry="25" [attr.fill]="detalles()" opacity=".45" />
+
+  <!-- sofá -->
+  <path d="M170 322v20M430 322v20" stroke="#3a2a20" stroke-width="8" stroke-linecap="round" />
+  <rect x="158" y="186" width="284" height="120" rx="26" [attr.fill]="muebles()" />
+  <path d="M300 190V262" stroke="black" stroke-opacity=".14" stroke-width="3" />
+  <rect x="150" y="256" width="300" height="70" rx="16" [attr.fill]="muebles()" />
+  <rect x="150" y="256" width="300" height="70" rx="16" fill="black" opacity=".1" />
+  <rect x="128" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
+  <rect x="424" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
+  <rect x="424" y="226" width="48" height="104" rx="22" fill="black" opacity=".12" />
+
+  <!-- cojines -->
+  <rect x="190" y="206" width="58" height="56" rx="10" [attr.fill]="detalles()" transform="rotate(-9 219 234)" />
+  <rect x="356" y="208" width="54" height="54" rx="10" fill="white" opacity=".88" transform="rotate(8 383 235)" />
+
+  <!-- lámpara -->
+  <path d="M524 346V130" stroke="#33261f" stroke-width="5" />
+  <path d="M500 348h48" stroke="#33261f" stroke-width="7" stroke-linecap="round" />
+  <path d="M502 92h44l20 52h-84z" fill="#fff6da" />
+  <path d="M482 144h84l26 130H456z" fill="#fff3c4" opacity=".22" />
+
+  <!-- planta -->
+  <path d="M70 300C70 240 64 210 50 170M70 290C76 230 90 200 108 176" fill="none" stroke="#3f5a3c" stroke-width="5" stroke-linecap="round" />
+  <path d="M50 172C26 160 22 128 34 106C56 122 64 148 50 172zM106 178C100 150 116 124 142 116C148 144 134 170 106 178z" fill="#4d6f48" />
+  <path d="M42 292h58l-9 62H51z" fill="#f4efe6" />
+</svg>

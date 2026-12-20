@@ -1,24 +1,63 @@
+/* pantalla partida en dos: dibujo y formulario */
 :host {
   display: flex;
-  justify-content: center; /* horizontal */
-  align-items: center;     /* vertical */
-  min-height: 100vh;       /* alto de la ventana */
-  background: var(--mat-sys-surface-container);
+  min-height: 100vh;
+  background: white;
 }
 
-.tarjeta {
-  width: 100%;
-  max-width: 400px;
+.dibujo {
+  flex: 1;
+}
+
+section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 28px;
+  font: 600 36px 'Barlow Condensed', sans-serif;
 }
 
 form {
   display: flex;
-  flex-direction: column; /* Los campos uno debajo de otro*/
+  flex-direction: column; /* los campos, uno debajo de otro */
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 20px;
+}
+
+button {
+  height: 50px;
+  font-size: 17px;
 }
 
 .error {
   color: var(--mat-sys-error);
   margin: 0 0 8px;
+}
+
+/* en pantallas estrechas, el dibujo arriba y el formulario debajo */
+@media (max-width: 800px) {
+  :host {
+    flex-direction: column;
+  }
+
+  .dibujo {
+    flex: none;
+    height: 220px;
+  }
+
+  section {
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
+  }
 }
