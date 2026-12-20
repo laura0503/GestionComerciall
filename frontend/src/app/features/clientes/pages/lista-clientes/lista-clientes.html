@@ -18,14 +18,16 @@
     <ul>
         @for ( cliente of clientes(); track cliente.id) {
             <li>
-                <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
-                <div class="datos">
-                    <strong>{{ cliente.nombre }}</strong>
-                    <span>{{ cliente.sector }}</span>
-                </div>
+                <a class="fila" [routerLink]="['/clientes', cliente.id]">
+                    <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
+                    <div class="datos">
+                        <strong>{{ cliente.nombre }}</strong>
+                        <span>{{ cliente.sector }}</span>
+                    </div>
 
-                <span class="provincia">{{ cliente.provincia }}</span>
-                <span class="estado">{{ cliente.estado }}</span>
+                    <span class="provincia">{{ cliente.provincia }}</span>
+                    <span class="estado">{{ cliente.estado }}</span>
+                </a>
             </li>
         }
         @empty {
