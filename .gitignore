@@ -33,7 +33,7 @@ build/
 .vscode/
 
 ### Base de datos local ###
-data/
+/data/
 
 ### Secretos ###
 .env

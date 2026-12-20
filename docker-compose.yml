@@ -84,6 +84,7 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO}
+      JWT_MINUTOS_VALIDEZ: ${JWT_MINUTOS_VALIDEZ:-15}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       # Kafka: escucha los eventos de empresas por la puerta INTERNA.

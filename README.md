@@ -72,6 +72,7 @@ El proyecto está en plena **migración a microservicios**: **Empresas** (`empre
 | --- | --- |
 | `DB_USER`, `DB_PASSWORD` | Usuario y contraseña de PostgreSQL |
 | `JWT_SECRETO` | Clave con la que se firman los tokens (mínimo 32 caracteres) |
+| `JWT_MINUTOS_VALIDEZ` | Minutos que dura el token (opcional, 15 por defecto) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Primer usuario administrador, que se crea automáticamente al arrancar si no existe |
 
 ```bash
@@ -250,7 +251,7 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 2. Cualquier petición + cabecera "Authorization: Bearer <token>"
 3. Spring Security valida la firma y la caducidad del token  ──►  sin token o token no válido: 401
 4. Lee el rol del token y aplica las reglas                   ──►  sin permiso: 403
-5. El token caduca a 1 minuto  ──►  POST /api/auth/refresh { refreshToken }  ──►  token y refreshToken NUEVOS
+5. El token caduca a los 15 minutos  ──►  POST /api/auth/refresh { refreshToken }  ──►  token y refreshToken NUEVOS
 6. POST /api/auth/logout { refreshToken }  ──►  la sesión se cierra: ya no se puede renovar
 ```
 
@@ -259,11 +260,11 @@ La API está protegida con **Spring Security** y **tokens JWT**. Todas las petic
 | | Token (JWT) | Refresh token |
 | --- | --- | --- |
 | Para qué | Llamar a la API (cabecera `Authorization`) | Pedir un token nuevo **sin escribir la contraseña** |
-| Dura | **1 minuto** (`jwt.minutos-validez`) | **7 días** (`jwt.dias-refresh`) |
+| Dura | **15 minutos** (`jwt.minutos-validez`, configurable con `JWT_MINUTOS_VALIDEZ`) | **7 días** (`jwt.dias-refresh`) |
 | Dónde se guarda | Solo lo tiene el cliente | El cliente, y su **hash SHA-256** en la tabla `refresh_tokens` (migración `V4`) |
-| Se puede anular | No: caduca solo, enseguida | Sí: al usarlo (cada uno sirve **una sola vez**), con el logout, al desactivar al usuario o al cambiar su contraseña |
+| Se puede anular | No: caduca solo, a los 15 minutos | Sí: al usarlo (cada uno sirve **una sola vez**), con el logout, al desactivar al usuario o al cambiar su contraseña |
 
-Si roban un token, solo sirve unos segundos. Si roban un refresh token y el usuario legítimo lo usa antes, el robado ya no vale. Los tres servicios comprueban la caducidad con un margen de reloj de 5 segundos (por defecto, Spring da 60, que doblaría la duración de un token de 1 minuto).
+Si roban un token, solo sirve hasta que caduca (15 minutos como mucho). Si roban un refresh token y el usuario legítimo lo usa antes, el robado ya no vale. Los tres servicios comprueban la caducidad con un margen de reloj de 5 segundos (por defecto, Spring da 60).
 
 ### Roles y permisos
 
@@ -285,7 +286,7 @@ Estas reglas son **las mismas en los tres servicios**. El login solo existe en e
 ### Detalles de implementación
 
 - **Contraseñas cifradas con BCrypt.** Nunca se guardan ni se devuelven en texto plano.
-- **Tokens JWT firmados con HS256** usando `JWT_SECRETO`. Contienen el email (`sub`), el rol (`rol`) y la fecha de caducidad (60 minutos). El servidor no guarda sesiones (*stateless*): cada petición se valida por su firma.
+- **Tokens JWT firmados con HS256** usando `JWT_SECRETO`. Contienen el email (`sub`), el rol (`rol`) y la fecha de caducidad (15 minutos por defecto). El servidor no guarda sesiones (*stateless*): cada petición se valida por su firma.
 - **Errores de seguridad con el formato común.** Los 401 y 403 que genera Spring Security antes de llegar a los controladores se devuelven con el mismo JSON que el resto de errores (`RespuestaErrorSeguridad`).
 - **Clave y algoritmo en un solo sitio** (`config/JwtConfig`): el mismo `SecretKey` se usa para firmar y para validar los tokens.
 - **Mismo mensaje para email inexistente y contraseña incorrecta** (`401 Email o contraseña incorrectos`), para no revelar qué emails están registrados.
@@ -907,7 +908,7 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 
 | Método | Endpoint | Acceso | Descripción |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | Público | Devuelve un token JWT (1 minuto) y un `refreshToken` (7 días), junto con el email y el rol |
+| `POST` | `/api/auth/login` | Público | Devuelve un token JWT (15 minutos) y un `refreshToken` (7 días), junto con el email y el rol |
 | `POST` | `/api/auth/refresh` | Público | `{ "refreshToken": "..." }` → token y `refreshToken` nuevos, sin contraseña. Cada `refreshToken` sirve una sola vez (`401` si se reutiliza o ha caducado) |
 | `POST` | `/api/auth/logout` | Público | `{ "refreshToken": "..." }` → cierra la sesión (`204`) |
 | `POST` | `/api/auth/registro` | `ADMIN` | Crea un usuario (`email`, `password` de 8 caracteres o más y `rol` opcional) |
@@ -1000,7 +1001,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
 | 4 | **Kafka**: eventos de empresas y copias locales en el monolito y en `actividad-service` (ya no dependen de `empresa-service` por HTTP) | Completado |
 | 4 | **Gestión de usuarios**: listar, cambiar rol, activar y desactivar (ADMIN) y cambiar la propia contraseña | Completado |
-| 4 | **Refresh tokens**: tokens de 1 minuto que se renuevan sin contraseña, sesiones de un solo uso y logout | Completado |
+| 4 | **Refresh tokens**: tokens de corta duración que se renuevan sin contraseña, sesiones de un solo uso y logout | Completado |
 | 2 | Tests unitarios (JUnit + Mockito) y de integración (MockMvc) | Completado |
 | 2 | Migración a **arquitectura hexagonal** | Completado |
 | 3 | Base de datos **PostgreSQL** con **Docker Compose** | Completado |
@@ -1023,7 +1024,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 
 ## Limitaciones conocidas
 
-- Un token (JWT) ya emitido no se puede anular: sigue valiendo hasta que caduca, como mucho 1 minuto (por ejemplo, después de desactivar a un usuario). Lo que sí se anula es la sesión (el *refresh token*).
+- Un token (JWT) ya emitido no se puede anular: sigue valiendo hasta que caduca, como mucho 15 minutos (por ejemplo, después de desactivar a un usuario). Lo que sí se anula es la sesión (el *refresh token*).
 - Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
 - Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
 - Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).

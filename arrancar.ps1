@@ -17,7 +17,9 @@ if (-not (Test-Path (Join-Path $proyecto '.env'))) {
 #    al rato y se paran los contenedores. Un proceso oculto que duerme lo evita
 $vivo = $false
 if (Test-Path $ficheroPid) {
-    $vivo = [bool](Get-Process -Id (Get-Content $ficheroPid) -ErrorAction SilentlyContinue)
+    # Windows reutiliza los PID: comprobar también que sigue siendo wsl.exe
+    $proceso = Get-Process -Id (Get-Content $ficheroPid) -ErrorAction SilentlyContinue
+    $vivo = [bool]$proceso -and $proceso.ProcessName -eq 'wsl'
 }
 if (-not $vivo) {
     $proceso = Start-Process wsl.exe -ArgumentList '-e', 'sh', '-c', 'while true; do sleep 60; done' `

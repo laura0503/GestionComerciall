@@ -1,0 +1,19 @@
+/* You can add global styles to this file, and also import other style files */
+:root {
+  --burdeos: #7d1f47;
+  --mostaza: #e9b23f;
+  --azulito: #dce9f2;
+  --texto-suave: #6a5c64;
+  --linea: #e8e4e5;
+}
+
+h1, h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 0;
+}
+
+h1 {
+  font-size: 48px;
+}

@@ -1,0 +1,27 @@
+<header>
+  <a class="marca" routerLink="/inicio">
+    <img src="logo.svg" alt="" width="42" height="42" />
+    Rellano
+  </a>
+
+  <nav>
+    <a routerLink="/inicio" routerLinkActive="activo">Hoy</a>
+    <a routerLink="/clientes" routerLinkActive="activo">Clientes</a>
+  </nav>
+
+  <button class="avatar" type="button" [matMenuTriggerFor]="perfil" aria-label="Abrir mi perfil">
+    {{ inicial() }}
+  </button>
+
+  <mat-menu #perfil="matMenu" xPosition="before">
+    <div class="datos">
+      <strong>{{ auth.email() }}</strong>
+      <span>{{ auth.rol() === 'ADMIN' ? 'Dirección' : 'Decoración' }}</span>
+    </div>
+    <button mat-menu-item (click)="salir()">Cerrar sesión</button>
+  </mat-menu>
+</header>
+
+<main>
+  <router-outlet />
+</main>

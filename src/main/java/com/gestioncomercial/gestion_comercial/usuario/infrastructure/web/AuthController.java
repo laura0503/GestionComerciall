@@ -57,7 +57,7 @@ public class AuthController {
 
     // POST /api/auth/login → 200 con el token
     @Operation(summary = "Iniciar sesión",
-            description = "Devuelve el token JWT (dura 1 minuto: es el que se pega en Authorize) y un "
+            description = "Devuelve el token JWT (dura 15 minutos: es el que se pega en Authorize) y un "
                     + "refreshToken (dura 7 días) para pedir tokens nuevos sin contraseña. No necesita token")
     @ApiResponse(responseCode = "200", description = "Login correcto: devuelve el token y el refreshToken")
     @ApiResponse(responseCode = "401", description = "Email o contraseña incorrectos")
@@ -84,7 +84,7 @@ public class AuthController {
     // POST /api/auth/logout → 204: ese refreshToken deja de valer
     @Operation(summary = "Cerrar sesión",
             description = "Cuerpo: { \"refreshToken\": \"...\" }. Después ya no se puede renovar el token "
-                    + "(el actual caduca en menos de 1 minuto). No necesita token")
+                    + "(el actual caduca en 15 minutos como mucho). No necesita token")
     @ApiResponse(responseCode = "204", description = "Sesión cerrada")
     @SecurityRequirements
     @PostMapping("/logout")
