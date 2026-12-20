@@ -1,0 +1,18 @@
+mat-toolbar {
+  --mat-toolbar-container-background-color: var(--mat-sys-primary);
+  --mat-toolbar-container-text-color: var(--mat-sys-on-primary);
+}
+
+/* ocupa lo que sobra y empuja el resto a la derecha */
+.hueco {
+  flex: 1;
+}
+
+.email {
+  font-size: 14px;
+  margin-right: 8px;
+}
+
+main {
+  padding: 24px;
+}

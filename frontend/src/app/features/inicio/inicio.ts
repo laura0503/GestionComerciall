@@ -13,10 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class Inicio {
   // protected: el HTML también lo usa
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
 
-  protected salir(): void {
-    this.auth.logout();
-    this.router.navigate(['/login']);
-  }
+
+  
 }

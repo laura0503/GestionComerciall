@@ -1,0 +1,11 @@
+
+<mat-toolbar>
+  <span>Gestión Comercial</span>
+  <span class="hueco"></span>
+  <span class="email">{{ auth.email() }}</span>
+  <button mat-button (click)="salir()">Cerrar sesión</button>
+</mat-toolbar>
+
+<main>
+  <router-outlet />
+</main>

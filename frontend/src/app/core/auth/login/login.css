@@ -1,7 +1,9 @@
-:host { /* el propio componente */
+:host {
   display: flex;
-  justify-content: center;
-  margin-top: 48px;
+  justify-content: center; /* horizontal */
+  align-items: center;     /* vertical */
+  min-height: 100vh;       /* alto de la ventana */
+  background: var(--mat-sys-surface-container);
 }
 
 .tarjeta {

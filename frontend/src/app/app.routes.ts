@@ -2,11 +2,18 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { Login } from './core/auth/login/login';
 import { Inicio } from './features/inicio/inicio';
+import { Layout } from './core/layout/layout';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
-  { path: 'inicio', component: Inicio, canActivate: [authGuard] },
-  { path: '', redirectTo: 'inicio', pathMatch: 'full' },
-  { path: '**', redirectTo: 'inicio' }
-
+  {
+    path: '',
+    component: Layout,
+    canActivate: [authGuard],
+    children: [
+      { path: 'inicio', component: Inicio },
+      { path: '', redirectTo: 'inicio', pathMatch: 'full' },
+    ],
+  },
+  { path: '**', redirectTo: 'inicio' },
 ];
