@@ -1,0 +1,41 @@
+<h1>Nuevo cliente</h1>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-form-field appearance="outline">
+    <mat-label>Nombre</mat-label>
+    <input matInput formControlName="nombre" maxlength="255" />
+    <mat-error>{{ mensajeDe('nombre') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Sector</mat-label>
+    <input matInput formControlName="sector" maxlength="255" />
+    <mat-error>{{ mensajeDe('sector') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Provincia</mat-label>
+    <input matInput formControlName="provincia" maxlength="255" />
+    <mat-error>{{ mensajeDe('provincia') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Estado</mat-label>
+    <select matNativeControl formControlName="estado">
+      <option>Potencial</option>
+      <option>Cliente</option>
+    </select>
+    <mat-error>{{ mensajeDe('estado') }}</mat-error>
+  </mat-form-field>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <a mat-button routerLink="/clientes">Cancelar</a>
+    <button mat-flat-button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

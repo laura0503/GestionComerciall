@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, startWith, switchMap } from 'rxjs';
-
+import { RouterLink } from '@angular/router';
 import { ClientesApi } from '../../data/clientes-api';
 import { Cliente } from '../../models/cliente';
 
@@ -8,6 +8,7 @@ import { Cliente } from '../../models/cliente';
   selector: 'app-lista-clientes',
   templateUrl: './lista-clientes.html',
   styleUrl: './lista-clientes.css',
+    imports: [RouterLink],
 })
 export class ListaClientes implements OnInit {
   private readonly api = inject(ClientesApi);

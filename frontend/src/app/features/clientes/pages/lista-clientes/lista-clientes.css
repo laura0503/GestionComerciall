@@ -94,3 +94,18 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+.cabecera {
+  display: flex;
+  justify-content: space-between; /* título a la izquierda, botón a la derecha */
+  align-items: center;
+}
+
+.nuevo {
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: var(--burdeos);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}

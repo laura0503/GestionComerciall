@@ -6,3 +6,6 @@ export interface Cliente {
   provincia: string;
   estado: string;
 }
+
+// lo que se envía al crear: igual, pero sin id
+export type DatosCliente = Omit<Cliente, 'id'>;

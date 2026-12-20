@@ -1,0 +1,62 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
+
+import { ClientesApi } from '../../data/clientes-api';
+import { DatosCliente } from '../../models/cliente';
+
+@Component({
+  selector: 'app-nuevo-cliente',
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  templateUrl: './nuevo-cliente.html',
+  styleUrl: './nuevo-cliente.css',
+})
+export class NuevoCliente {
+  private readonly api = inject(ClientesApi);
+  private readonly router = inject(Router);
+
+  protected readonly formulario = inject(FormBuilder).nonNullable.group({
+    nombre: ['', Validators.required],
+    sector: ['', Validators.required],
+    provincia: ['', Validators.required],
+    estado: 'Potencial',
+  });
+
+  protected readonly error = signal<string | null>(null);
+  protected readonly enviando = signal(false);
+
+  protected guardar(): void {
+    if (this.formulario.invalid) return;
+    this.enviando.set(true);
+    this.error.set(null);
+
+    this.api.crear(this.formulario.getRawValue()).subscribe({
+      next: () => this.router.navigate(['/clientes']),
+      error: (err: HttpErrorResponse) => {
+        this.enviando.set(false);
+        this.mostrarErrores(err);
+      },
+    });
+  }
+
+  // el mensaje que sale debajo de cada campo
+  protected mensajeDe(campo: keyof DatosCliente): string {
+    return this.formulario.controls[campo].getError('servidor') ?? 'Este campo es obligatorio';
+  }
+
+  // el backend dice qué campos están mal: { errores: { nombre: '...' } }
+  private mostrarErrores(err: HttpErrorResponse): void {
+    const errores: Record<string, string> | undefined = err.error?.errores;
+    if (!errores) {
+      this.error.set('No se ha podido guardar el cliente, inténtalo más tarde');
+      return;
+    }
+    for (const [campo, mensaje] of Object.entries(errores)) {
+      this.formulario.get(campo)?.setErrors({ servidor: mensaje });
+    }
+  }
+}
