@@ -1,19 +1,21 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatMenuModule } from '@angular/material/menu';
 
 import { AuthService } from '../auth/auth.service';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, MatToolbarModule, MatButtonModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
 })
 export class Layout {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  // primera letra del email, para el círculo del perfil
+  protected readonly inicial = computed(() => this.auth.email()?.charAt(0).toUpperCase() ?? '');
 
   protected salir(): void {
     this.auth.logout();

@@ -13,8 +13,19 @@ html {
         primary: mat.$magenta-palette,
         tertiary: mat.$violet-palette,
       ),
-      typography: Roboto,
+      typography: Barlow,
       density: 0,
+    )
+  );
+
+  // nuestros colores, por encima de los de la paleta
+  @include mat.theme-overrides(
+    (
+      primary: #7d1f47,
+      on-primary: #ffffff,
+      surface: #f5f4f2,
+      on-surface: #2e1a26,
+      surface-container: #ffffff,
     )
   );
 }
