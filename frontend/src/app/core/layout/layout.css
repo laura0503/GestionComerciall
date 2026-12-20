@@ -43,6 +43,7 @@ nav a.activo {
 .avatar {
   width: 48px;
   height: 48px;
+  flex-shrink: 0; /* que no se aplaste si falta sitio */
   border: none;
   border-radius: 50%; /* lo hace redondo */
   background: var(--burdeos);
@@ -64,4 +65,38 @@ nav a.activo {
 
 main {
   padding: 28px 40px;
+}
+
+/* en el móvil: logo y perfil arriba, menú debajo a todo el ancho */
+@media (max-width: 600px) {
+  header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+
+  .marca {
+    font-size: 26px;
+  }
+
+  nav {
+    order: 3; /* pasa a la última posición: la fila de abajo */
+    flex-basis: 100%;
+  }
+
+  nav a {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  main {
+    padding: 20px 16px;
+  }
 }
