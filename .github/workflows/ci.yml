@@ -69,6 +69,33 @@ jobs:
       - name: Tests de ${{ matrix.proyecto }}
         run: ./mvnw -B -f ${{ matrix.carpeta }}/pom.xml test
 
+  # 0. FRONTEND: tests y compilación de Angular
+  frontend:
+    name: tests (frontend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend # todos los comandos, dentro de frontend/
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # instala Node 22, el mismo que tienes en tu ordenador
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm # guarda las librerías entre ejecuciones
+          cache-dependency-path: frontend/package-lock.json
+
+      # instala exactamente las versiones de package-lock.json
+      - run: npm ci
+
+      - name: Tests de Angular
+        run: npx ng test --watch=false
+
+      - name: Compilar
+        run: npx ng build
+
   # 2. IMÁGENES DE DOCKER: comprueba que los 4 Dockerfile construyen.
   #    Solo si los tests han pasado (needs). Todavía NO se publican (eso será con Kubernetes)
   docker:
