@@ -29,4 +29,16 @@
             <li>No hay clientes para mostrar.</li>
         }
     </ul>
+
+    @if (totalPaginas() > 1) {
+        <nav aria-label="Páginas de clientes">
+            <button type="button" [disabled]="pagina() === 0" (click)="irA(pagina() - 1)">
+                ‹ Anterior
+            </button>
+            <span>Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+            <button type="button" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irA(pagina() + 1)">
+                Siguiente ›
+            </button>
+        </nav>
+    }
 }

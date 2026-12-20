@@ -9,8 +9,10 @@ import { Cliente } from '../models/cliente';
 export class ClientesApi {
   private readonly http = inject(HttpClient);
 
-     // con el nombre vacío, devuelve todos
-  buscar(nombre: string): Observable<Pagina<Cliente>> {
-    return this.http.get<Pagina<Cliente>>('/api/empresas/buscar', { params: { nombre } });
+  // con el nombre vacío, devuelve todos
+  buscar(nombre: string, page: number): Observable<Pagina<Cliente>> {
+    return this.http.get<Pagina<Cliente>>('/api/empresas/buscar', {
+      params: { nombre, page, size: 20 },
+    });
   }
 }
