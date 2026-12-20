@@ -9,7 +9,8 @@ import { Cliente } from '../models/cliente';
 export class ClientesApi {
   private readonly http = inject(HttpClient);
 
-  listar(): Observable<Pagina<Cliente>> {
-    return this.http.get<Pagina<Cliente>>('/api/empresas');
+     // con el nombre vacío, devuelve todos
+  buscar(nombre: string): Observable<Pagina<Cliente>> {
+    return this.http.get<Pagina<Cliente>>('/api/empresas/buscar', { params: { nombre } });
   }
 }

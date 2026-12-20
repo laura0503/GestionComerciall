@@ -1,4 +1,11 @@
 <h1>Clientes</h1>
+<input
+  #caja
+  type="search"
+  placeholder="Buscar por nombre…"
+  aria-label="Buscar clientes por nombre"
+  (input)="buscar(caja.value)"
+/>
 
 @if(cargando()){
     <p>Cargando clientes…</p>
