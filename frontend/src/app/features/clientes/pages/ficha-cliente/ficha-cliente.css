@@ -1,0 +1,42 @@
+.volver {
+  color: var(--burdeos);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+  padding: 28px;
+  border-radius: 14px;
+  background: white;
+}
+
+.letra {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  background: var(--burdeos);
+  color: white;
+  font: 600 40px 'Barlow Condensed', sans-serif;
+}
+
+header div {
+  flex: 1; /* empuja el estado a la derecha */
+}
+
+header p {
+  margin: 6px 0 0;
+  color: var(--texto-suave);
+  font-size: 18px;
+}
+
+.estado {
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--azulito);
+}

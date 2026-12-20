@@ -1,0 +1,16 @@
+<a class="volver" routerLink="/clientes">‹ Clientes</a>
+
+@if (cliente(); as cliente) {
+  <header>
+    <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
+    <div>
+      <h1>{{ cliente.nombre }}</h1>
+      <p>{{ cliente.sector }} · {{ cliente.provincia }}</p>
+    </div>
+    <span class="estado">{{ cliente.estado }}</span>
+  </header>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else {
+  <p>Cargando cliente…</p>
+}

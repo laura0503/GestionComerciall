@@ -17,4 +17,7 @@ export class ClientesApi {
     crear(datos: DatosCliente): Observable<Cliente> {
     return this.http.post<Cliente>('/api/empresas', datos);
   }
+    buscarPorId(id: number): Observable<Cliente> {
+    return this.http.get<Cliente>(`/api/empresas/${id}`);
+  }
 }
