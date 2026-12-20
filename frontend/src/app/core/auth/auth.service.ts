@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
 
 import { LoginRequest, Sesion } from './auth.models';
 const CLAVE = 'sesion';
@@ -11,6 +11,9 @@ export class AuthService {
 
     // null = sin sesión; al recargar la página se recupera de localStorage
     private readonly sesion = signal<Sesion | null>(this.leerGuardada());
+
+    // renovación en marcha, si la hay
+    private renovacion: Observable<Sesion> | null = null;
 
     // se recalculan solos cuando cambia la sesión
     readonly logueado = computed(() => this.sesion() !== null);
@@ -32,6 +35,18 @@ export class AuthService {
         }
         this.sesion.set(null);
         localStorage.removeItem(CLAVE);
+    }
+
+    renovar(): Observable<Sesion> {
+        // el refreshToken vale una sola vez: si ya se está renovando, se comparte
+        this.renovacion ??= this.http
+            .post<Sesion>('/api/auth/refresh', { refreshToken: this.sesion()?.refreshToken })
+            .pipe(
+                tap(sesion => this.guardar(sesion)),
+                finalize(() => (this.renovacion = null)),
+                shareReplay(1)
+            );
+        return this.renovacion;
     }
 
     token(): string | null {
