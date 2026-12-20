@@ -1,0 +1,56 @@
+ul {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none; /* sin los puntos de la lista */
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: white;
+  font-size: 17px;
+}
+
+.letra {
+  display: grid;
+  place-items: center; /* centra la letra en el cuadrado */
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--burdeos);
+  color: white;
+  font: 600 26px 'Barlow Condensed', sans-serif;
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  flex: 2;
+}
+
+.datos strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.datos span {
+  color: var(--texto-suave);
+}
+
+.provincia {
+  flex: 1;
+}
+
+.estado {
+  min-width: 80px; /* todas iguales, para que las columnas cuadren */
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--azulito);
+  font-size: 15px;
+  text-align: center;
+}

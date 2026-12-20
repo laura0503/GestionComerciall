@@ -1,0 +1,25 @@
+<h1>Clientes</h1>
+
+@if(cargando()){
+    <p>Cargando clientes…</p>
+} @else if(error()){
+    <p>No se han podido cargar los clientes. Inténtalo de nuevo más tarde.</p>
+} @else{
+    <ul>
+        @for ( cliente of clientes(); track cliente.id) {
+            <li>
+                <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
+                <div class="datos">
+                    <strong>{{ cliente.nombre }}</strong>
+                    <span>{{ cliente.sector }}</span>
+                </div>
+
+                <span class="provincia">{{ cliente.provincia }}</span>
+                <span class="estado">{{ cliente.estado }}</span>
+            </li>
+        }
+        @empty {
+            <li>No hay clientes para mostrar.</li>
+        }
+    </ul>
+}
