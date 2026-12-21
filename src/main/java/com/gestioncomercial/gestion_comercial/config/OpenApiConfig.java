@@ -24,7 +24,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("GestionComercial-LA")
                         .version("1.0")
-                        .description("API REST del monolito del CRM: usuarios (login), contactos y oportunidades. "
+                        .description("API REST del monolito del CRM: usuarios (login), contactos y proyectos. "
                                 + "Empresas y actividades están en sus microservicios"))
 
                 // "Try it out" envía las peticiones a la MISMA dirección desde la que se abrió

@@ -24,12 +24,12 @@ spring:
               predicates:
                 - Path=/api/empresas/*/actividades
 
-            # 2. contactos y oportunidades de una empresa → monolito
+            # 2. contactos y proyectos de una empresa → monolito
             #    (también ANTES que /api/empresas/**)
             - id: relaciones-de-empresa-en-monolito
               uri: ${gestion-comercial.url}
               predicates:
-                - Path=/api/empresas/*/contactos,/api/empresas/*/oportunidades
+                - Path=/api/empresas/*/contactos,/api/empresas/*/proyectos
 
             # 3. todo lo demás de empresas → empresa-service
             - id: empresas
@@ -43,11 +43,11 @@ spring:
               predicates:
                 - Path=/api/actividades,/api/actividades/**
 
-            # 5. login, contactos, oportunidades y Swagger → monolito
+            # 5. login, contactos, proyectos y Swagger → monolito
             - id: monolito
               uri: ${gestion-comercial.url}
               predicates:
-                - Path=/api/auth/**,/api/usuarios,/api/usuarios/**,/api/contactos,/api/contactos/**,/api/oportunidades,/api/oportunidades/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
+                - Path=/api/auth/**,/api/usuarios,/api/usuarios/**,/api/contactos,/api/contactos/**,/api/proyectos,/api/proyectos/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
 
             # 6. documentación OpenAPI de los microservicios → la lee el Swagger del monolito
             #    (el desplegable de /swagger-ui.html). SetPath: /docs/empresa-service se

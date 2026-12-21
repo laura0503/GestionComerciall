@@ -53,7 +53,7 @@ class GatewayRutasTest {
             // las trampas: empiezan por /api/empresas pero NO son de empresa-service
             "GET,    /api/empresas/7/actividades,     actividad-service",
             "GET,    /api/empresas/7/contactos,       monolito",
-            "GET,    /api/empresas/7/oportunidades,   monolito",
+            "GET,    /api/empresas/7/proyectos,   monolito",
             // empresas
             "GET,    /api/empresas,                   empresa-service",
             "GET,    /api/empresas/7,                 empresa-service",
@@ -68,7 +68,7 @@ class GatewayRutasTest {
             "GET,    /api/usuarios,                   monolito",
             "PATCH,  /api/usuarios/3/rol,             monolito",
             "GET,    /api/contactos,                  monolito",
-            "GET,    /api/oportunidades/2,            monolito",
+            "GET,    /api/proyectos/2,            monolito",
             "GET,    /v3/api-docs,                    monolito"
     })
     void enrutaAlServicioCorrecto(String metodo, String ruta, String servicioEsperado) throws Exception {

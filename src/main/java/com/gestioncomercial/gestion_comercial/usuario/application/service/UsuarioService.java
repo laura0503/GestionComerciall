@@ -26,7 +26,7 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.in.Sesion
 public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUseCase, GestionarUsuariosUseCase,
         CambiarPasswordUseCase, RenovarSesionUseCase {
 
-    // campos por los que se puede ordenar el listado (como en contactos y oportunidades)
+    // campos por los que se puede ordenar el listado (como en contactos y proyectos)
     private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "email", "rol", "activo");
 
     private final UsuarioRepositoryPort usuarioRepositoryPort;

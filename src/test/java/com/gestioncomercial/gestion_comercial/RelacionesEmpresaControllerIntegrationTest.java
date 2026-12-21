@@ -43,7 +43,7 @@ class RelacionesEmpresaControllerIntegrationTest {
         void sinNadaRelacionado() throws Exception {
                 mockMvc.perform(get("/internal/empresas/999999/tiene-contactos"))
                                 .andExpect(content().string("false"));
-                mockMvc.perform(get("/internal/empresas/999999/tiene-oportunidades"))
+                mockMvc.perform(get("/internal/empresas/999999/tiene-proyectos"))
                                 .andExpect(content().string("false"));
         }
 }
