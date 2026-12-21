@@ -15,6 +15,7 @@ header {
 }
 
 .letra {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 80px;
@@ -27,6 +28,7 @@ header {
 
 header div {
   flex: 1; /* empuja el estado a la derecha */
+  min-width: 0;
 }
 
 header p {
@@ -39,4 +41,23 @@ header p {
   padding: 6px 14px;
   border-radius: 16px;
   background: var(--azulito);
+}
+
+/* en el móvil: más compacto; si no cabe, el estado baja de línea */
+@media (max-width: 600px) {
+  header {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px 16px;
+  }
+
+  .letra {
+    width: 56px;
+    height: 56px;
+    font-size: 28px;
+  }
+
+  header p {
+    font-size: 16px;
+  }
 }

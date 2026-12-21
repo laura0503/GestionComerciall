@@ -17,3 +17,10 @@ h1, h2 {
 h1 {
   font-size: 48px;
 }
+
+/* en el móvil, títulos más pequeños */
+@media (max-width: 600px) {
+  h1 {
+    font-size: 36px;
+  }
+}

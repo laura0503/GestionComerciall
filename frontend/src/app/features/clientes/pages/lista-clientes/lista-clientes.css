@@ -14,6 +14,7 @@ li {
 }
 
 .letra {
+  flex-shrink: 0; /* que no se aplaste con nombres largos */
   display: grid;
   place-items: center; /* centra la letra en el cuadrado */
   width: 52px;
@@ -28,6 +29,7 @@ li {
   display: flex;
   flex-direction: column;
   flex: 2;
+  min-width: 0; /* deja que el texto se recorte en vez de empujar */
 }
 
 .datos strong {
@@ -117,4 +119,57 @@ button:disabled {
 
 li:has(.fila):hover {
   outline: 2px solid var(--azulito);
+}
+
+/* en el móvil: sin la columna de provincia y todo más compacto */
+@media (max-width: 600px) {
+  .cabecera {
+    gap: 12px;
+  }
+
+  .nuevo {
+    padding: 10px 16px;
+  }
+
+  li {
+    padding: 12px 14px;
+  }
+
+  .fila {
+    gap: 12px;
+  }
+
+  .letra {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .datos strong {
+    font-size: 18px;
+  }
+
+  .provincia {
+    display: none;
+  }
+
+  .estado {
+    min-width: 0;
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+
+  nav {
+    gap: 10px;
+  }
+
+  button {
+    padding: 10px 12px;
+    white-space: nowrap; /* "Siguiente ›" en una sola línea */
+  }
+
+  nav span {
+    font-size: 15px;
+    text-align: center;
+  }
 }
