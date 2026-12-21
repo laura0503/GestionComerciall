@@ -47,10 +47,10 @@ class GestionUsuariosServiceTest {
     @InjectMocks
     private UsuarioService usuarioService;
 
-    private static final String ADMIN = "admin@empresa.com";
+    private static final String ADMIN = "admin@cliente.com";
 
     private Usuario ana() {
-        return new Usuario(2L, "ana@empresa.com", "CIFRADA", Rol.COMERCIAL, true);
+        return new Usuario(2L, "ana@cliente.com", "CIFRADA", Rol.COMERCIAL, true);
     }
 
     private Usuario elAdmin() {
@@ -105,7 +105,7 @@ class GestionUsuariosServiceTest {
     void noDesactivarseASiMismo() {
         when(usuarios.buscarPorId(1L)).thenReturn(Optional.of(elAdmin()));
 
-        assertThrows(ConflictoException.class, () -> usuarioService.desactivar(1L, "ADMIN@empresa.com"));
+        assertThrows(ConflictoException.class, () -> usuarioService.desactivar(1L, "ADMIN@cliente.com"));
         verify(usuarios, never()).guardar(any());
     }
 
@@ -113,23 +113,23 @@ class GestionUsuariosServiceTest {
     @DisplayName("Un usuario desactivado NO puede hacer login aunque su contraseña sea correcta (403)")
     void loginDesactivado() {
         Usuario desactivada = ana().desactivado();
-        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(desactivada));
+        when(usuarios.buscarPorEmail("ana@cliente.com")).thenReturn(Optional.of(desactivada));
         when(cifrador.coincide("password123", "CIFRADA")).thenReturn(true);
 
         assertThrows(UsuarioDesactivadoException.class,
-                () -> usuarioService.iniciarSesion("ana@empresa.com", "password123"));
+                () -> usuarioService.iniciarSesion("ana@cliente.com", "password123"));
         verify(generadorToken, never()).generar(any());
     }
 
     @Test
     @DisplayName("Cambiar mi contraseña con la actual correcta guarda la nueva cifrada")
     void cambiarPassword() {
-        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(ana()));
+        when(usuarios.buscarPorEmail("ana@cliente.com")).thenReturn(Optional.of(ana()));
         when(cifrador.coincide("vieja1234", "CIFRADA")).thenReturn(true);
         when(cifrador.cifrar("nueva1234")).thenReturn("NUEVA-CIFRADA");
         guardarDevuelveLoMismo();
 
-        usuarioService.cambiarPassword("ana@empresa.com", "vieja1234", "nueva1234");
+        usuarioService.cambiarPassword("ana@cliente.com", "vieja1234", "nueva1234");
 
         verify(usuarios).guardar(org.mockito.ArgumentMatchers.argThat(
                 u -> u.getPasswordCifrada().equals("NUEVA-CIFRADA")));
@@ -139,22 +139,22 @@ class GestionUsuariosServiceTest {
     @Test
     @DisplayName("Cambiar mi contraseña con la actual INCORRECTA → 401 y no se guarda")
     void cambiarPasswordActualIncorrecta() {
-        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(ana()));
+        when(usuarios.buscarPorEmail("ana@cliente.com")).thenReturn(Optional.of(ana()));
         when(cifrador.coincide("mal", "CIFRADA")).thenReturn(false);
 
         assertThrows(CredencialesInvalidasException.class,
-                () -> usuarioService.cambiarPassword("ana@empresa.com", "mal", "nueva1234"));
+                () -> usuarioService.cambiarPassword("ana@cliente.com", "mal", "nueva1234"));
         verify(usuarios, never()).guardar(any());
     }
 
     @Test
     @DisplayName("Cambiar mi contraseña por una de menos de 8 caracteres → 400")
     void cambiarPasswordCorta() {
-        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(ana()));
+        when(usuarios.buscarPorEmail("ana@cliente.com")).thenReturn(Optional.of(ana()));
         when(cifrador.coincide("vieja1234", "CIFRADA")).thenReturn(true);
 
         assertThrows(IllegalArgumentException.class,
-                () -> usuarioService.cambiarPassword("ana@empresa.com", "vieja1234", "corta"));
+                () -> usuarioService.cambiarPassword("ana@cliente.com", "vieja1234", "corta"));
         verify(usuarios, never()).guardar(any());
     }
 
@@ -163,12 +163,12 @@ class GestionUsuariosServiceTest {
     @Test
     @DisplayName("Login correcto devuelve el token Y un refresh token")
     void loginDevuelveRefresh() {
-        when(usuarios.buscarPorEmail("ana@empresa.com")).thenReturn(Optional.of(ana()));
+        when(usuarios.buscarPorEmail("ana@cliente.com")).thenReturn(Optional.of(ana()));
         when(cifrador.coincide("password123", "CIFRADA")).thenReturn(true);
         when(generadorToken.generar(any())).thenReturn("JWT");
         when(sesiones.abrir(2L)).thenReturn("REFRESH");
 
-        var sesion = usuarioService.iniciarSesion("ana@empresa.com", "password123");
+        var sesion = usuarioService.iniciarSesion("ana@cliente.com", "password123");
 
         assertEquals("JWT", sesion.token());
         assertEquals("REFRESH", sesion.refreshToken());

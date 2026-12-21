@@ -12,5 +12,5 @@ public interface ConsultarProyectosUseCase {
 
     ProyectoDetalle buscarPorId(Long id);
 
-    List<ProyectoDetalle> listarPorEmpresa(Long empresaId);
+    List<ProyectoDetalle> listarPorCliente(Long clienteId);
 }

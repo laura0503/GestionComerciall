@@ -9,8 +9,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 // la TABLA de contactos (antes se llamaba Contacto y hacía también de modelo).
-// La empresa se guarda SOLO como id, sin @ManyToOne ni clave foránea: las empresas viven
-// en empresa-service (otra BD), y entre dos bases de datos no puede haber claves foráneas
+// El cliente se guarda SOLO como id, sin @ManyToOne ni clave foránea: los clientes viven
+// en cliente-service (otra BD), y entre dos bases de datos no puede haber claves foráneas
 @Entity
 @Table(name = "contacto") // el nombre de siempre, para no perder datos
 public class ContactoEntity extends EntidadAuditada { // + quién/cuándo se creó y modificó
@@ -19,20 +19,20 @@ public class ContactoEntity extends EntidadAuditada { // + quién/cuándo se cre
     private Long id;
     private String nombre, apellidos, cargo, email, telefono;
 
-    // la MISMA columna de siempre (empresas_id), así no se pierden datos.
-    // Que la empresa exista lo comprueba ContactoService preguntando a empresa-service
-    @Column(name = "empresas_id", nullable = false)
-    private Long empresaId;
+    // antes empresas_id: la renombró Flyway (V7) sin perder datos.
+    // Que el cliente exista lo comprueba ContactoService preguntando a cliente-service
+    @Column(name = "cliente_id", nullable = false)
+    private Long clienteId;
 
     public ContactoEntity(Long id, String nombre, String apellidos, String cargo, String email, String telefono,
-            Long empresaId) {
+            Long clienteId) {
         this.id = id;
         this.nombre = nombre;
         this.apellidos = apellidos;
         this.cargo = cargo;
         this.email = email;
         this.telefono = telefono;
-        this.empresaId = empresaId;
+        this.clienteId = clienteId;
     }
 
     // JPA necesita un constructor vacío
@@ -63,7 +63,7 @@ public class ContactoEntity extends EntidadAuditada { // + quién/cuándo se cre
         return telefono;
     }
 
-    public Long getEmpresaId() {
-        return empresaId;
+    public Long getClienteId() {
+        return clienteId;
     }
 }

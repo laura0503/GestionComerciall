@@ -11,21 +11,21 @@ public class Cita {
     private final String descripcion;
     private final LocalDateTime fecha;
     private boolean completada;
-    private final Long empresaId;
+    private final Long clienteId;
 
     public Cita(Long id, TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            boolean completada, Long empresaId) {
+            boolean completada, Long clienteId) {
         this.id = id;
         this.tipo = tipo;
         this.asunto = asunto;
         this.descripcion = descripcion;
         this.fecha = fecha;
         this.completada = completada;
-        this.empresaId = empresaId;
+        this.clienteId = clienteId;
     }
 
     public static Cita nueva(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            Long empresaId) {
+            Long clienteId) {
         if (tipo == null) {
             throw new IllegalArgumentException("El tipo de la cita es obligatorio");
         }
@@ -37,11 +37,11 @@ public class Cita {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha de la cita es obligatoria");
         }
-        if (empresaId == null) {
-            throw new IllegalArgumentException("La empresa de la cita es obligatoria");
+        if (clienteId == null) {
+            throw new IllegalArgumentException("El cliente de la cita es obligatorio");
         }
 
-        return new Cita(null, tipo, asunto, descripcion, fecha, false, empresaId);
+        return new Cita(null, tipo, asunto, descripcion, fecha, false, clienteId);
 
     }
 
@@ -80,7 +80,7 @@ public class Cita {
         return completada;
     }
 
-    public Long getEmpresaId() {
-        return empresaId;
+    public Long getClienteId() {
+        return clienteId;
     }
 }

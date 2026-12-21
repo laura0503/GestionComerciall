@@ -15,7 +15,7 @@ public interface ContactoRepositoryPort {
     // una PÁGINA de contactos (no todos): página 0 = la primera
     Pagina<Contacto> buscarTodos(int pagina, int tamano, String ordenarPor);
 
-    List<Contacto> buscarPorEmpresa(Long empresaId);
+    List<Contacto> buscarPorCliente(Long clienteId);
 
     void borrar(Long id);
 }

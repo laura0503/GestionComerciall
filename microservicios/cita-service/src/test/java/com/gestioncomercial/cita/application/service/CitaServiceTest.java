@@ -21,7 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gestioncomercial.cita.application.port.out.CitaRepositoryPort;
-import com.gestioncomercial.cita.application.port.out.EmpresaConsultaPort;
+import com.gestioncomercial.cita.application.port.out.ClienteConsultaPort;
 import com.gestioncomercial.cita.domain.exception.CitaNoEncontradaException;
 import com.gestioncomercial.cita.domain.exception.CitaYaCompletadaException;
 import com.gestioncomercial.cita.domain.model.Cita;
@@ -35,7 +35,7 @@ class CitaServiceTest {
     private CitaRepositoryPort citaRepository;
 
     @Mock
-    private EmpresaConsultaPort empresaConsulta;
+    private ClienteConsultaPort clienteConsulta;
 
     @InjectMocks
     private CitaService citaService;
@@ -43,7 +43,7 @@ class CitaServiceTest {
     private static final LocalDateTime MANANA = LocalDateTime.now().plusDays(1);
     private static final LocalDateTime AYER = LocalDateTime.now().minusDays(1);
 
-    // una llamada de la empresa 1 con la fecha y el estado que necesite cada test
+    // una llamada del cliente 1 con la fecha y el estado que necesite cada test
     private Cita llamada(Long id, LocalDateTime fecha, boolean completada) {
         return new Cita(id, TipoCita.LLAMADA, "Llamar a Ana", null, fecha, completada, 1L);
     }
@@ -53,14 +53,14 @@ class CitaServiceTest {
         when(citaRepository.guardar(any(Cita.class))).thenAnswer(invocacion -> {
             Cita a = invocacion.getArgument(0);
             return new Cita(1L, a.getTipo(), a.getAsunto(), a.getDescripcion(), a.getFecha(),
-                    a.isCompletada(), a.getEmpresaId());
+                    a.isCompletada(), a.getClienteId());
         });
     }
 
     @Test
     @DisplayName("Una cita nueva se guarda como pendiente")
     void registrarCita() {
-        when(empresaConsulta.existeEmpresa(1L)).thenReturn(true);
+        when(clienteConsulta.existeCliente(1L)).thenReturn(true);
         guardarDevuelveConId();
 
         Cita resultado = citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 1L);
@@ -70,23 +70,23 @@ class CitaServiceTest {
     }
 
     @Test
-    @DisplayName("Registrar en una empresa que no existe lanza 400 y no guarda")
-    void registrarEnEmpresaInexistente() {
-        when(empresaConsulta.existeEmpresa(99L)).thenReturn(false);
+    @DisplayName("Registrar en un cliente que no existe lanza 400 y no guarda")
+    void registrarEnClienteInexistente() {
+        when(clienteConsulta.existeCliente(99L)).thenReturn(false);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 99L));
-        assertEquals("La empresa 99 no existe", error.getMessage());
+        assertEquals("El cliente 99 no existe", error.getMessage());
         verify(citaRepository, never()).guardar(any());
     }
 
     @Test
-    @DisplayName("Registrar sin asunto lanza 400 y ni siquiera consulta la empresa")
+    @DisplayName("Registrar sin asunto lanza 400 y ni siquiera consultal cliente")
     void registrarSinAsunto() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> citaService.registrar(TipoCita.LLAMADA, "  ", null, MANANA, 1L));
         assertEquals("El asunto de la cita es obligatorio", error.getMessage());
-        verify(empresaConsulta, never()).existeEmpresa(any()); // el dominio la rechaza antes
+        verify(clienteConsulta, never()).existeCliente(any()); // el dominio la rechaza antes
     }
 
     @Test

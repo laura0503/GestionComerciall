@@ -19,7 +19,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 // la TABLA de proyectos.
-// - empresa: SOLO el id, sin clave foránea (las empresas viven en empresa-service, otra BD)
+// - cliente: SOLO el id, sin clave foránea (los clientes viven en cliente-service, otra BD)
 // - contacto: sigue con @ManyToOne, porque contactos y proyectos siguen en la misma BD
 @Entity
 @Table(name = "proyecto")
@@ -37,23 +37,23 @@ public class ProyectoEntity extends EntidadAuditada { // + quién/cuándo se cre
 
     private LocalDate fechaEntrega;
 
-    // la MISMA columna de siempre (empresa_id), así no se pierden datos.
-    // Que la empresa exista lo comprueba ProyectoService preguntando a empresa-service
-    @Column(name = "empresa_id", nullable = false)
-    private Long empresaId;
+    // la MISMA columna de siempre (cliente_id), así no se pierden datos.
+    // Que el cliente exista lo comprueba ProyectoService preguntando a cliente-service
+    @Column(name = "cliente_id", nullable = false)
+    private Long clienteId;
 
     @ManyToOne
     @JoinColumn(name = "contacto_id") // opcional: puede ser null
     private ContactoEntity contacto;
 
     public ProyectoEntity(Long id, String titulo, BigDecimal presupuesto, Fase fase, LocalDate fechaEntrega,
-            Long empresaId, ContactoEntity contacto) {
+            Long clienteId, ContactoEntity contacto) {
         this.id = id;
         this.titulo = titulo;
         this.presupuesto = presupuesto;
         this.fase = fase;
         this.fechaEntrega = fechaEntrega;
-        this.empresaId = empresaId;
+        this.clienteId = clienteId;
         this.contacto = contacto;
     }
 
@@ -81,8 +81,8 @@ public class ProyectoEntity extends EntidadAuditada { // + quién/cuándo se cre
         return fechaEntrega;
     }
 
-    public Long getEmpresaId() {
-        return empresaId;
+    public Long getClienteId() {
+        return clienteId;
     }
 
     public ContactoEntity getContacto() {

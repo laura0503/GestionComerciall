@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.gestioncomercial.cita.application.port.out.CitaRepositoryPort;
-import com.gestioncomercial.cita.application.port.out.EmpresaConsultaPort;
+import com.gestioncomercial.cita.application.port.out.ClienteConsultaPort;
 import com.gestioncomercial.cita.application.service.CitaService;
 
 // aquí se "enchufa" todo: Spring crea el service pasándole los adaptadores
@@ -13,7 +13,7 @@ public class CitaConfig {
 
     @Bean
     public CitaService citaService(CitaRepositoryPort citaRepository,
-            EmpresaConsultaPort empresaConsulta) {
-        return new CitaService(citaRepository, empresaConsulta);
+            ClienteConsultaPort clienteConsulta) {
+        return new CitaService(citaRepository, clienteConsulta);
     }
 }

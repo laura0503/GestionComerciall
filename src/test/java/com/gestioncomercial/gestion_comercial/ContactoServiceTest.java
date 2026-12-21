@@ -19,11 +19,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ContactoDetalle;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.DatosContacto;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
-import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ClienteDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.service.ContactoService;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
 
 // tests unitarios de ContactoService: los PUERTOS son falsos (mocks)
@@ -34,7 +34,7 @@ class ContactoServiceTest {
     private ContactoRepositoryPort contactoRepository;
 
     @Mock
-    private EmpresaDeContactoPort empresas;
+    private ClienteDeContactoPort clientes;
 
     @Mock
     private ProyectosDeContactoPort proyectos;
@@ -42,22 +42,22 @@ class ContactoServiceTest {
     @InjectMocks
     private ContactoService contactoService; // el de verdad, con los mocks dentro
 
-    // contacto de prueba (empresa 1) que usan varios tests
+    // contacto de prueba (cliente 1) que usan varios tests
     private Contacto ana() {
         return new Contacto(1L, "Ana", null, null, null, null, 1L);
     }
 
     @Test
-    @DisplayName("Crear un contacto correcto lo guarda y lo devuelve con el nombre de la empresa")
+    @DisplayName("Crear un contacto correcto lo guarda y lo devuelve con el nombre del cliente")
     void crearContactoCorrecto() {
         // 1. Preparar
         DatosContacto datos = new DatosContacto("Ana", "López", "Compras", "ana@acme.com", "600", 1L);
-        when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
+        when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
         when(contactoRepository.guardar(any(Contacto.class))).thenAnswer(invocacion -> {
             Contacto c = invocacion.getArgument(0); // el contacto que el service quiere guardar
             // simulamos que la BD le pone el id 10
             return new Contacto(10L, c.getNombre(), c.getApellidos(), c.getCargo(), c.getEmail(),
-                    c.getTelefono(), c.getEmpresaId());
+                    c.getTelefono(), c.getClienteId());
         });
 
         // 2. Ejecutar
@@ -66,17 +66,17 @@ class ContactoServiceTest {
         // 3. Comprobar
         assertEquals(10L, resultado.contacto().getId());
         assertEquals("Ana", resultado.contacto().getNombre());
-        assertEquals(1L, resultado.contacto().getEmpresaId());
-        assertEquals("Acme", resultado.empresaNombre());
+        assertEquals(1L, resultado.contacto().getClienteId());
+        assertEquals("Acme", resultado.clienteNombre());
     }
 
     @Test
-    @DisplayName("Crear un contacto con una empresa que no existe lanza 404")
-    void crearConEmpresaInexistente() {
+    @DisplayName("Crear un contacto con un cliente que no existe lanza 404")
+    void crearConClienteInexistente() {
         DatosContacto datos = new DatosContacto("Ana", null, null, null, null, 99L);
-        when(empresas.buscarNombre(99L)).thenReturn(Optional.empty());
+        when(clientes.buscarNombre(99L)).thenReturn(Optional.empty());
 
-        assertThrows(EmpresaNoEncontradaException.class, () -> contactoService.crear(datos));
+        assertThrows(ClienteNoEncontradoException.class, () -> contactoService.crear(datos));
         verify(contactoRepository, never()).guardar(any()); // no se ha guardado nada
     }
 

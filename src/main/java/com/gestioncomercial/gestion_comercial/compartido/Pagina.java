@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 // una "página" de resultados: los elementos de ESTA página + los datos para navegar.
 // Es NUESTRO tipo (no el Page de Spring) para que el núcleo no dependa de Spring.
-// Está en compartido/ porque la usan contacto y proyecto (empresa-service tiene la suya:
+// Está en compartido/ porque la usan contacto y proyecto (cliente-service tiene la suya:
 // los microservicios no comparten código)
 public record Pagina<T>(
         List<T> contenido, // los elementos de esta página

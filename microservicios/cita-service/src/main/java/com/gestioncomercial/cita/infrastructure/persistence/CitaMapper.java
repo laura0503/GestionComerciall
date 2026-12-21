@@ -12,12 +12,12 @@ public class CitaMapper {
     // dominio → tabla (para guardar)
     public static CitaEntity aEntity(Cita a) {
         return new CitaEntity(a.getId(), a.getTipo(), a.getAsunto(), a.getDescripcion(), a.getFecha(),
-                a.isCompletada(), a.getEmpresaId());
+                a.isCompletada(), a.getClienteId());
     }
 
     // tabla → dominio (al leer)
     public static Cita aDominio(CitaEntity e) {
         return new Cita(e.getId(), e.getTipo(), e.getAsunto(), e.getDescripcion(), e.getFecha(),
-                e.isCompletada(), e.getEmpresaId());
+                e.isCompletada(), e.getClienteId());
     }
 }

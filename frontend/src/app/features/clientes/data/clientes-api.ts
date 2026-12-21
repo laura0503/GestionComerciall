@@ -10,14 +10,14 @@ export class ClientesApi {
 
   // con el nombre vacío, devuelve todos
   buscar(nombre: string, page: number): Observable<Pagina<Cliente>> {
-    return this.http.get<Pagina<Cliente>>('/api/empresas/buscar', {
+    return this.http.get<Pagina<Cliente>>('/api/clientes/buscar', {
       params: { nombre, page, size: 20 },
     });
   }
     crear(datos: DatosCliente): Observable<Cliente> {
-    return this.http.post<Cliente>('/api/empresas', datos);
+    return this.http.post<Cliente>('/api/clientes', datos);
   }
     buscarPorId(id: number): Observable<Cliente> {
-    return this.http.get<Cliente>(`/api/empresas/${id}`);
+    return this.http.get<Cliente>(`/api/clientes/${id}`);
   }
 }

@@ -25,7 +25,7 @@ public class OpenApiConfig {
                         .title("cita-service")
                         .version("1.0")
                         .description("Microservicio de citas: llamadas, reuniones, correos y tareas "
-                                + "de cada empresa"))
+                                + "de cada cliente"))
 
                 // "Try it out" envía las peticiones a la MISMA dirección desde la que se abrió
                 // Swagger (el gateway, 8000), y no a cita-service:8082, que en Docker está

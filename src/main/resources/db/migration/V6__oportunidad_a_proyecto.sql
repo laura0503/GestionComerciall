@@ -7,7 +7,18 @@ ALTER TABLE proyecto RENAME COLUMN fecha_cierre_prevista TO fecha_entrega;
 
 -- nombres internos de PostgreSQL, para que no quede rastro de "oportunidad"
 ALTER TABLE proyecto RENAME CONSTRAINT oportunidad_pkey TO proyecto_pkey;
-ALTER TABLE proyecto RENAME CONSTRAINT fk_oportunidad_contacto TO fk_proyecto_contacto;
+-- la clave foránea a contacto: en las BD creadas por Hibernate tiene un nombre generado
+-- (fk8vb5...), así que se busca la que haya en vez de fiarse del nombre de V1
+DO $$
+DECLARE
+    fk TEXT;
+BEGIN
+    SELECT conname INTO fk FROM pg_constraint
+    WHERE conrelid = 'proyecto'::regclass AND contype = 'f';
+    IF fk IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE proyecto RENAME CONSTRAINT %I TO fk_proyecto_contacto', fk);
+    END IF;
+END $$;
 ALTER SEQUENCE oportunidad_id_seq RENAME TO proyecto_id_seq;
 
 -- fases de venta → fases de decoración

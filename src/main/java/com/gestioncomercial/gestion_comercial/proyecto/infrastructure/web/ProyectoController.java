@@ -73,7 +73,7 @@ public class ProyectoController {
     }
 
     @Operation(summary = "Obtener un proyecto")
-    @ApiResponse(responseCode = "200", description = "El proyecto, con los nombres de su empresa y su "
+    @ApiResponse(responseCode = "200", description = "El proyecto, con los nombres de su cliente y su "
             + "contacto")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe el proyecto")
@@ -82,22 +82,22 @@ public class ProyectoController {
         return ProyectoResponse.desde(consultarUseCase.buscarPorId(id));
     }
 
-    // proyectos de una empresa: /api/empresas/1/proyectos
-    @Operation(summary = "Proyectos de una empresa", description = "Lista completa, sin paginar")
-    @ApiResponse(responseCode = "200", description = "Proyectos de la empresa")
+    // proyectos de un cliente: /api/clientes/1/proyectos
+    @Operation(summary = "Proyectos de un cliente", description = "Lista completa, sin paginar")
+    @ApiResponse(responseCode = "200", description = "Proyectos del cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe la empresa")
-    @GetMapping("/empresas/{empresaId}/proyectos")
-    public List<ProyectoResponse> listarPorEmpresa(@PathVariable Long empresaId) {
-        return aResponse(consultarUseCase.listarPorEmpresa(empresaId));
+    @ApiResponse(responseCode = "404", description = "No existe el cliente")
+    @GetMapping("/clientes/{clienteId}/proyectos")
+    public List<ProyectoResponse> listarPorCliente(@PathVariable Long clienteId) {
+        return aResponse(consultarUseCase.listarPorCliente(clienteId));
     }
 
     @Operation(summary = "Registrar un proyecto",
-            description = "El contacto, si se indica, tiene que ser de la misma empresa")
+            description = "El contacto, si se indica, tiene que ser de el mismo cliente")
     @ApiResponse(responseCode = "201", description = "Proyecto creado")
-    @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otra empresa")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otro cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe la empresa o el contacto")
+    @ApiResponse(responseCode = "404", description = "No existe el cliente o el contacto")
     @PostMapping("/proyectos")
     @ResponseStatus(HttpStatus.CREATED)
     public ProyectoResponse crear(@Valid @RequestBody ProyectoRequest proyecto) {
@@ -106,9 +106,9 @@ public class ProyectoController {
 
     @Operation(summary = "Actualizar un proyecto")
     @ApiResponse(responseCode = "200", description = "Proyecto actualizado")
-    @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otra empresa")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otro cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe el proyecto, la empresa o el contacto")
+    @ApiResponse(responseCode = "404", description = "No existe el proyecto, el cliente o el contacto")
     @PutMapping("/proyectos/{id}")
     public ProyectoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ProyectoRequest proyecto) {
         return ProyectoResponse.desde(actualizarUseCase.actualizar(id, proyecto.aDatos()));

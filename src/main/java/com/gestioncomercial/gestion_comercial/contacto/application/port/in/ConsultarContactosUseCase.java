@@ -11,5 +11,5 @@ public interface ConsultarContactosUseCase {
 
     ContactoDetalle buscarPorId(Long id);
 
-    List<ContactoDetalle> listarPorEmpresa(Long empresaId);
+    List<ContactoDetalle> listarPorCliente(Long clienteId);
 }

@@ -9,7 +9,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Proyecto;
 
 // datos que devuelve la API al cliente (el mismo JSON de siempre)
 public record ProyectoResponse(Long id, String titulo, BigDecimal presupuesto, Fase fase,
-        LocalDate fechaEntrega, Long empresaId, String empresaNombre, Long contactoId,
+        LocalDate fechaEntrega, Long clienteId, String clienteNombre, Long contactoId,
         String contactoNombre) {
 
     // resultado del caso de uso → DTO
@@ -21,8 +21,8 @@ public record ProyectoResponse(Long id, String titulo, BigDecimal presupuesto, F
                 o.getImporte(),
                 o.getFase(),
                 o.getFechaEntrega(),
-                o.getEmpresaId(),
-                detalle.empresaNombre(),
+                o.getClienteId(),
+                detalle.clienteNombre(),
                 o.getContactoId(), // puede ser null: el contacto es opcional
                 detalle.contactoNombre());
     }

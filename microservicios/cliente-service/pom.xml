@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!-- misma versión de Spring Boot que el monolito -->
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.2.1</version>
+		<relativePath/> <!-- lo descarga de Maven, no busca un pom padre en carpetas superiores -->
+	</parent>
+
+	<!-- identidad PROPIA: es otra aplicación, no el monolito -->
+	<groupId>com.gestioncomercial</groupId>
+	<artifactId>cliente-service</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>cliente-service</name>
+	<description>Microservicio de clientes</description>
+
+	<properties>
+		<java.version>25</java.version>
+	</properties>
+
+	<!-- solo lo que necesita cliente (sin seguridad de momento) -->
+	<dependencies>
+		<!-- API REST: @RestController, @GetMapping... -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<!-- JPA: @Entity, JpaRepository, Specifications -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<!-- driver para conectarse a PostgreSQL (base de datos clientedb) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- Flyway: aplica los scripts SQL de db/migration al arrancar, en orden y una sola vez -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<!-- soporte de PostgreSQL para Flyway (desde Flyway 10 va en un módulo aparte) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+		<!-- /actuator/health: ¿el microservicio está vivo? -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- validación con anotaciones (@NotBlank, @Email, @Size...) y @Valid en los controllers -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<!-- auditoría (libs/auditoria) -->
+		<dependency>
+			<groupId>com.gestioncomercial</groupId>
+			<artifactId>auditoria</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- documentación OpenAPI en /v3/api-docs (solo el JSON, sin la página de Swagger:
+		     la página la sirve el monolito y muestra la de todos los servicios) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+			<version>3.3.0</version>
+		</dependency>
+		<!-- Kafka: publicar eventos (ClienteCreado, ClienteActualizado, ClienteBorrado) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
+		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
+		     (el mismo starter que usa el monolito) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+		<!-- tests: JUnit 5 + Mockito (ClienteServiceTest, que vino del monolito) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- MockMvc: peticiones HTTP de mentira contra los controllers, sin arrancar Tomcat -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- @WithMockUser: simula un usuario con token en los tests -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- @ServiceConnection: Spring se conecta solo al PostgreSQL del contenedor -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Testcontainers: arranca un contenedor de Docker para los tests y lo borra al acabar -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- el contenedor de PostgreSQL de Testcontainers -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- un Kafka de verdad en Docker para los tests del adaptador que publica los eventos -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-kafka</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<!-- permite arrancarlo con spring-boot:run y empaquetarlo en un .jar ejecutable -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- igual que en el monolito: carga Mockito como agente de Java al lanzar los tests
+			     (si no, avisa de que en futuras versiones de Java dejará de funcionar) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

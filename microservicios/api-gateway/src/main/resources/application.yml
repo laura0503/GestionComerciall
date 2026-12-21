@@ -11,31 +11,31 @@ spring:
       read-timeout: 5s
 
   # LAS RUTAS: el gateway las prueba EN ORDEN y usa la PRIMERA que encaja.
-  # Por eso las más concretas van arriba y la general de empresas, después
+  # Por eso las más concretas van arriba y la general de clientes, después
   cloud:
     gateway:
       server:
         webmvc:
           routes:
-            # 1. citas de una empresa → cita-service
-            #    (tiene que ir ANTES que /api/empresas/**)
-            - id: citas-de-empresa
+            # 1. citas de un cliente → cita-service
+            #    (tiene que ir ANTES que /api/clientes/**)
+            - id: citas-de-cliente
               uri: ${cita-service.url}
               predicates:
-                - Path=/api/empresas/*/citas
+                - Path=/api/clientes/*/citas
 
-            # 2. contactos y proyectos de una empresa → monolito
-            #    (también ANTES que /api/empresas/**)
-            - id: relaciones-de-empresa-en-monolito
+            # 2. contactos y proyectos de un cliente → monolito
+            #    (también ANTES que /api/clientes/**)
+            - id: relaciones-de-cliente-en-monolito
               uri: ${gestion-comercial.url}
               predicates:
-                - Path=/api/empresas/*/contactos,/api/empresas/*/proyectos
+                - Path=/api/clientes/*/contactos,/api/clientes/*/proyectos
 
-            # 3. todo lo demás de empresas → empresa-service
-            - id: empresas
-              uri: ${empresa-service.url}
+            # 3. todo lo demás de clientes → cliente-service
+            - id: clientes
+              uri: ${cliente-service.url}
               predicates:
-                - Path=/api/empresas,/api/empresas/**
+                - Path=/api/clientes,/api/clientes/**
 
             # 4. citas → cita-service
             - id: citas
@@ -50,12 +50,12 @@ spring:
                 - Path=/api/auth/**,/api/usuarios,/api/usuarios/**,/api/contactos,/api/contactos/**,/api/proyectos,/api/proyectos/**,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**
 
             # 6. documentación OpenAPI de los microservicios → la lee el Swagger del monolito
-            #    (el desplegable de /swagger-ui.html). SetPath: /docs/empresa-service se
+            #    (el desplegable de /swagger-ui.html). SetPath: /docs/cliente-service se
             #    reenvía como /v3/api-docs, que es donde cada servicio publica su documentación
-            - id: docs-empresa-service
-              uri: ${empresa-service.url}
+            - id: docs-cliente-service
+              uri: ${cliente-service.url}
               predicates:
-                - Path=/docs/empresa-service
+                - Path=/docs/cliente-service
               filters:
                 - SetPath=/v3/api-docs
 
@@ -81,11 +81,11 @@ management:
         include: health
 
 # direcciones de los servicios. En local, localhost.
-# En Docker se cambian con variables de entorno (GESTIONCOMERCIAL_URL, EMPRESASERVICE_URL...),
+# En Docker se cambian con variables de entorno (GESTIONCOMERCIAL_URL, CLIENTESERVICE_URL...),
 # igual que en el resto de servicios
 gestion-comercial:
   url: http://localhost:8080
-empresa-service:
+cliente-service:
   url: http://localhost:8081
 cita-service:
   url: http://localhost:8082

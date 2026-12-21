@@ -45,9 +45,9 @@ class UsuarioControllerIntegrationTest {
     @Test
     @DisplayName("GET /api/usuarios como ADMIN → 200, paginado y SIN contraseñas")
     void listarComoAdmin() throws Exception {
-        guardar("listado@empresa.com", Rol.COMERCIAL);
+        guardar("listado@cliente.com", Rol.COMERCIAL);
 
-        mockMvc.perform(get("/api/usuarios").param("size", "100").with(tokenDe("admin@empresa.com", "ADMIN")))
+        mockMvc.perform(get("/api/usuarios").param("size", "100").with(tokenDe("admin@cliente.com", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElementos").isNumber())
                 .andExpect(jsonPath("$.contenido[0].email").exists())
@@ -57,16 +57,16 @@ class UsuarioControllerIntegrationTest {
     @Test
     @DisplayName("GET /api/usuarios como COMERCIAL → 403")
     void listarComoComercial() throws Exception {
-        mockMvc.perform(get("/api/usuarios").with(tokenDe("ana@empresa.com", "COMERCIAL")))
+        mockMvc.perform(get("/api/usuarios").with(tokenDe("ana@cliente.com", "COMERCIAL")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("PATCH /{id}/rol como ADMIN cambia el rol")
     void cambiarRol() throws Exception {
-        Long id = guardar("rol@empresa.com", Rol.COMERCIAL);
+        Long id = guardar("rol@cliente.com", Rol.COMERCIAL);
 
-        mockMvc.perform(patch("/api/usuarios/" + id + "/rol").with(tokenDe("admin@empresa.com", "ADMIN"))
+        mockMvc.perform(patch("/api/usuarios/" + id + "/rol").with(tokenDe("admin@cliente.com", "ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON).content("{ \"rol\": \"ADMIN\" }"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("ADMIN"));
@@ -75,21 +75,21 @@ class UsuarioControllerIntegrationTest {
     @Test
     @DisplayName("Un ADMIN que intenta desactivarse a sí mismo → 409")
     void desactivarseASiMismo() throws Exception {
-        Long id = guardar("yo-admin@empresa.com", Rol.ADMIN);
+        Long id = guardar("yo-admin@cliente.com", Rol.ADMIN);
 
-        mockMvc.perform(patch("/api/usuarios/" + id + "/desactivar").with(tokenDe("yo-admin@empresa.com", "ADMIN")))
+        mockMvc.perform(patch("/api/usuarios/" + id + "/desactivar").with(tokenDe("yo-admin@cliente.com", "ADMIN")))
                 .andExpect(status().isConflict());
     }
 
     @Test
     @DisplayName("Desactivar y activar un usuario que existe → activo false / true")
     void desactivarYActivar() throws Exception {
-        Long id = guardar("baja@empresa.com", Rol.COMERCIAL);
+        Long id = guardar("baja@cliente.com", Rol.COMERCIAL);
 
-        mockMvc.perform(patch("/api/usuarios/" + id + "/desactivar").with(tokenDe("admin@empresa.com", "ADMIN")))
+        mockMvc.perform(patch("/api/usuarios/" + id + "/desactivar").with(tokenDe("admin@cliente.com", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(false));
-        mockMvc.perform(patch("/api/usuarios/" + id + "/activar").with(tokenDe("admin@empresa.com", "ADMIN")))
+        mockMvc.perform(patch("/api/usuarios/" + id + "/activar").with(tokenDe("admin@cliente.com", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(true));
     }
@@ -97,18 +97,18 @@ class UsuarioControllerIntegrationTest {
     @Test
     @DisplayName("Desactivar un usuario que no existe → 404")
     void desactivarInexistente() throws Exception {
-        mockMvc.perform(patch("/api/usuarios/999999/desactivar").with(tokenDe("admin@empresa.com", "ADMIN")))
+        mockMvc.perform(patch("/api/usuarios/999999/desactivar").with(tokenDe("admin@cliente.com", "ADMIN")))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("Un COMERCIAL puede usar /yo/password (no es solo de ADMIN): con la actual mal → 401")
     void cambiarMiPasswordComoComercial() throws Exception {
-        guardar("comercial@empresa.com", Rol.COMERCIAL);
+        guardar("comercial@cliente.com", Rol.COMERCIAL);
 
         // la contraseña guardada es "CIFRADA" (no es un BCrypt real): "loquesea" no coincide → 401,
         // lo que demuestra que pasó la seguridad (no es 403) y llegó a la regla de la contraseña actual
-        mockMvc.perform(patch("/api/usuarios/yo/password").with(tokenDe("comercial@empresa.com", "COMERCIAL"))
+        mockMvc.perform(patch("/api/usuarios/yo/password").with(tokenDe("comercial@cliente.com", "COMERCIAL"))
                 .contentType(MediaType.APPLICATION_JSON).content("{ \"actual\": \"loquesea\", \"nueva\": \"nueva1234\" }"))
                 .andExpect(status().isUnauthorized());
     }

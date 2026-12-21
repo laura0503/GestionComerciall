@@ -13,7 +13,7 @@ public record CitaResponse(
         String descripcion,
         LocalDateTime fecha,
         boolean completada,
-        Long empresaId) {
+        Long clienteId) {
 
     // dominio → DTO
     public static CitaResponse desde(Cita cita) {
@@ -24,6 +24,6 @@ public record CitaResponse(
                 cita.getDescripcion(),
                 cita.getFecha(),
                 cita.isCompletada(),
-                cita.getEmpresaId());
+                cita.getClienteId());
     }
 }

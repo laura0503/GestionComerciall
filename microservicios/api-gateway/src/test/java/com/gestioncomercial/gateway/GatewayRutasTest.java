@@ -24,8 +24,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import com.sun.net.httpserver.HttpServer;
 
 // comprueba que cada URL llega al servicio que le toca.
-// Sobre todo las "trampas": /api/empresas/{id}/citas empieza por /api/empresas
-// pero NO es de empresa-service. Si alguien cambia el orden de las rutas, este test falla.
+// Sobre todo las "trampas": /api/clientes/{id}/citas empieza por /api/clientes
+// pero NO es de cliente-service. Si alguien cambia el orden de las rutas, este test falla.
 //
 // No hace falta arrancar los servicios de verdad: se crean 3 servidores falsos
 // (con el HttpServer que trae Java) que solo responden su nombre
@@ -33,14 +33,14 @@ import com.sun.net.httpserver.HttpServer;
 class GatewayRutasTest {
 
     private static final HttpServer MONOLITO = servidorFalso("monolito");
-    private static final HttpServer EMPRESA_SERVICE = servidorFalso("empresa-service");
+    private static final HttpServer CLIENTE_SERVICE = servidorFalso("cliente-service");
     private static final HttpServer CITA_SERVICE = servidorFalso("cita-service");
 
     // el gateway del test apunta a los servidores falsos, no a localhost:8080...
     @DynamicPropertySource
     static void direcciones(DynamicPropertyRegistry propiedades) {
         propiedades.add("gestion-comercial.url", () -> url(MONOLITO));
-        propiedades.add("empresa-service.url", () -> url(EMPRESA_SERVICE));
+        propiedades.add("cliente-service.url", () -> url(CLIENTE_SERVICE));
         propiedades.add("cita-service.url", () -> url(CITA_SERVICE));
     }
 
@@ -50,16 +50,16 @@ class GatewayRutasTest {
     @ParameterizedTest(name = "{0} {1} → {2}")
     @DisplayName("Cada URL va al servicio que le toca")
     @CsvSource({
-            // las trampas: empiezan por /api/empresas pero NO son de empresa-service
-            "GET,    /api/empresas/7/citas,     cita-service",
-            "GET,    /api/empresas/7/contactos,       monolito",
-            "GET,    /api/empresas/7/proyectos,   monolito",
-            // empresas
-            "GET,    /api/empresas,                   empresa-service",
-            "GET,    /api/empresas/7,                 empresa-service",
-            "GET,    /api/empresas/buscar,            empresa-service",
-            "POST,   /api/empresas/lote,              empresa-service",
-            "DELETE, /api/empresas/7,                 empresa-service",
+            // las trampas: empiezan por /api/clientes pero NO son de cliente-service
+            "GET,    /api/clientes/7/citas,     cita-service",
+            "GET,    /api/clientes/7/contactos,       monolito",
+            "GET,    /api/clientes/7/proyectos,   monolito",
+            // clientes
+            "GET,    /api/clientes,                   cliente-service",
+            "GET,    /api/clientes/7,                 cliente-service",
+            "GET,    /api/clientes/buscar,            cliente-service",
+            "POST,   /api/clientes/lote,              cliente-service",
+            "DELETE, /api/clientes/7,                 cliente-service",
             // citas
             "GET,    /api/citas/vencidas,       cita-service",
             "PATCH,  /api/citas/3/completar,    cita-service",
@@ -81,7 +81,7 @@ class GatewayRutasTest {
     @ParameterizedTest(name = "{0} → {1} recibe {2}")
     @DisplayName("La documentación de cada microservicio llega a su /v3/api-docs (filtro SetPath)")
     @CsvSource({
-            "/docs/empresa-service,   empresa-service,   /v3/api-docs",
+            "/docs/cliente-service,   cliente-service,   /v3/api-docs",
             "/docs/cita-service, cita-service, /v3/api-docs"
     })
     void documentacionDeLosMicroservicios(String ruta, String servicioEsperado, String rutaRecibida)
@@ -96,8 +96,8 @@ class GatewayRutasTest {
     @ParameterizedTest(name = "{0} → 404")
     @DisplayName("Los endpoints /internal no son accesibles desde el gateway")
     @CsvSource({
-            "/internal/empresas/7/tiene-contactos",
-            "/internal/empresas/7/tiene-citas"
+            "/internal/clientes/7/tiene-contactos",
+            "/internal/clientes/7/tiene-citas"
     })
     void internosNoAccesibles(String ruta) throws Exception {
         assertEquals(404, pedir("GET", ruta).statusCode());
@@ -117,7 +117,7 @@ class GatewayRutasTest {
     @AfterAll
     static void pararServidoresFalsos() {
         MONOLITO.stop(0);
-        EMPRESA_SERVICE.stop(0);
+        CLIENTE_SERVICE.stop(0);
         CITA_SERVICE.stop(0);
     }
 

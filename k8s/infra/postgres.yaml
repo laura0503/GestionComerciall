@@ -1,4 +1,4 @@
-# PostgreSQL con las tres bases de datos (gestiondb, empresadb y citadb)
+# PostgreSQL con las tres bases de datos (gestiondb, clientedb y citadb)
 
 # Se ejecuta solo la primera vez, con el disco vacío
 apiVersion: v1
@@ -7,7 +7,7 @@ metadata:
   name: postgres-init
 data:
   init.sql: |
-    CREATE DATABASE empresadb;
+    CREATE DATABASE clientedb;
     CREATE DATABASE citadb;
 ---
 apiVersion: v1

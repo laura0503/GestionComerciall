@@ -32,8 +32,8 @@ public class CitaJpaAdapter implements CitaRepositoryPort {
     }
 
     @Override
-    public List<Cita> buscarPorEmpresa(Long empresaId) {
-        return jpaRepository.findByEmpresaId(empresaId).stream()
+    public List<Cita> buscarPorCliente(Long clienteId) {
+        return jpaRepository.findByClienteId(clienteId).stream()
                 .map(CitaMapper::aDominio)
                 .toList();
     }

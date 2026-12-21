@@ -14,7 +14,7 @@ public interface CitaRepositoryPort {
 
     Optional<Cita> buscarPorId(Long id); // puede no existir → Optional
 
-    List<Cita> buscarPorEmpresa(Long empresaId);
+    List<Cita> buscarPorCliente(Long clienteId);
 
     List<Cita> buscarPendientes(); // completada = false
 

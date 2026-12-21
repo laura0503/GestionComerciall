@@ -24,8 +24,8 @@ spec:
           env:
             - name: GESTIONCOMERCIAL_URL
               value: http://gestion-comercial:8080
-            - name: EMPRESASERVICE_URL
-              value: http://empresa-service:8081
+            - name: CLIENTESERVICE_URL
+              value: http://cliente-service:8081
             - name: CITASERVICE_URL
               value: http://cita-service:8082
             - name: JAVA_TOOL_OPTIONS

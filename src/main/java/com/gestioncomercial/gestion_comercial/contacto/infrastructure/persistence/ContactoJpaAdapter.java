@@ -13,7 +13,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Cont
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
 
 // quien RESPONDE al puerto OUT usando JPA.
-// Ya no necesita el repositorio de empresas: el contacto guarda solo el empresaId
+// Ya no necesita el repositorio de clientes: el contacto guarda solo el clienteId
 @Component
 public class ContactoJpaAdapter implements ContactoRepositoryPort {
 
@@ -40,8 +40,8 @@ public class ContactoJpaAdapter implements ContactoRepositoryPort {
     }
 
     @Override
-    public List<Contacto> buscarPorEmpresa(Long empresaId) {
-        return aDominio(jpaRepository.findByEmpresaId(empresaId));
+    public List<Contacto> buscarPorCliente(Long clienteId) {
+        return aDominio(jpaRepository.findByClienteId(clienteId));
     }
 
     @Override

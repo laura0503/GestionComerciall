@@ -9,7 +9,7 @@ resources:
   - config.yaml
   - infra/postgres.yaml
   - infra/kafka.yaml
-  - servicios/empresa-service.yaml
+  - servicios/cliente-service.yaml
   - servicios/gestion-comercial.yaml
   - servicios/cita-service.yaml
   - servicios/api-gateway.yaml

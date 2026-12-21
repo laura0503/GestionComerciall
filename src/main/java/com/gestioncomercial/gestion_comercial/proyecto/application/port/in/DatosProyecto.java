@@ -7,5 +7,5 @@ import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Fase;
 
 // los datos que llegan para crear o actualizar un proyecto (sin id)
 public record DatosProyecto(String titulo, BigDecimal presupuesto, Fase fase, LocalDate fechaEntrega,
-        Long empresaId, Long contactoId) {
+        Long clienteId, Long contactoId) {
 }

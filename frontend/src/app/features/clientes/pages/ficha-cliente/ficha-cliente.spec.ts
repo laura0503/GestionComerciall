@@ -25,7 +25,7 @@ describe('FichaCliente', () => {
   it('pide el cliente de la URL y lo muestra', async () => {
     await harness.navigateByUrl('/clientes/7');
 
-    http.expectOne('/api/empresas/7').flush({
+    http.expectOne('/api/clientes/7').flush({
       id: 7, nombre: 'Casa Lola', sector: 'Hostelería', provincia: 'Málaga', estado: 'Cliente',
     });
     harness.detectChanges();
@@ -36,7 +36,7 @@ describe('FichaCliente', () => {
   it('avisa si el cliente no existe', async () => {
     await harness.navigateByUrl('/clientes/99');
 
-    http.expectOne('/api/empresas/99').flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/clientes/99').flush(null, { status: 404, statusText: 'Not Found' });
     harness.detectChanges();
 
     expect(harness.routeNativeElement?.textContent).toContain('Este cliente no existe');

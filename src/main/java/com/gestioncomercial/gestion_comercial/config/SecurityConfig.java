@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // estado de la app: abierto (lo consultan Docker y Kubernetes)
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll() // también liveness y readiness
-                        // endpoints internos para otros servicios (empresa-service): abiertos y SOLO GET.
+                        // endpoints internos para otros servicios (cliente-service): abiertos y SOLO GET.
                         // Solo responden true/false. En producción se protegerían de otra forma
                         // (red privada entre servicios o un token propio de servicio)
                         .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()

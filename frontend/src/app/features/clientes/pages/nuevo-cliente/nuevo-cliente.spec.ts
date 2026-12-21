@@ -32,7 +32,7 @@ describe('NuevoCliente', () => {
   it('si faltan datos, no llama al backend', () => {
     guardar();
 
-    http.expectNone('/api/empresas');
+    http.expectNone('/api/clientes');
   });
 
   it('guarda el cliente y vuelve a la lista', () => {
@@ -42,7 +42,7 @@ describe('NuevoCliente', () => {
     escribir('provincia', 'Málaga');
     guardar();
 
-    const peticion = http.expectOne('/api/empresas');
+    const peticion = http.expectOne('/api/clientes');
     expect(peticion.request.method).toBe('POST');
     expect(peticion.request.body).toEqual({
       nombre: 'Casa Lola', sector: 'Hostelería', provincia: 'Málaga', estado: 'Potencial',
@@ -58,12 +58,12 @@ describe('NuevoCliente', () => {
     escribir('provincia', 'Málaga');
     guardar();
 
-    http.expectOne('/api/empresas').flush(
-      { errores: { nombre: 'El nombre de la empresa es obligatorio' } },
+    http.expectOne('/api/clientes').flush(
+      { errores: { nombre: 'El nombre del cliente es obligatorio' } },
       { status: 400, statusText: 'Bad Request' },
     );
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('El nombre de la empresa es obligatorio');
+    expect(fixture.nativeElement.textContent).toContain('El nombre del cliente es obligatorio');
   });
 });

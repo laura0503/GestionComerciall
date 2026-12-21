@@ -27,7 +27,7 @@ import com.gestioncomercial.cita.infrastructure.web.dto.CitaRequest;
 import com.gestioncomercial.cita.infrastructure.web.dto.CitaResponse;
 
 // adaptador de ENTRADA: traduce HTTP ⇄ casos de uso
-@Tag(name = "Citas", description = "Llamadas, reuniones, correos y tareas de cada empresa")
+@Tag(name = "Citas", description = "Llamadas, reuniones, correos y tareas de cada cliente")
 @RestController
 @RequestMapping("/api")
 public class CitaController {
@@ -50,15 +50,15 @@ public class CitaController {
 
     // POST /api/citas → 201
     @Operation(summary = "Registrar una cita",
-            description = "La empresa tiene que existir (se comprueba en la copia local de empresas)")
+            description = "El cliente tiene que existir (se comprueba en la copia local de clientes)")
     @ApiResponse(responseCode = "201", description = "Cita creada")
-    @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios o no existe la empresa")
+    @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios o no existe el cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @PostMapping("/citas")
     @ResponseStatus(HttpStatus.CREATED)
     public CitaResponse crear(@Valid @RequestBody CitaRequest request) {
         return CitaResponse.desde(registrarUseCase.registrar(
-                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.empresaId()));
+                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId()));
     }
 
     // GET /api/citas/5
@@ -80,13 +80,13 @@ public class CitaController {
         return consultarUseCase.listarVencidas().stream().map(CitaResponse::desde).toList();
     }
 
-    // GET /api/empresas/1/citas
-    @Operation(summary = "Citas de una empresa")
-    @ApiResponse(responseCode = "200", description = "Citas de la empresa")
+    // GET /api/clientes/1/citas
+    @Operation(summary = "Citas de un cliente")
+    @ApiResponse(responseCode = "200", description = "Citas del cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @GetMapping("/empresas/{empresaId}/citas")
-    public List<CitaResponse> porEmpresa(@PathVariable Long empresaId) {
-        return consultarUseCase.listarPorEmpresa(empresaId).stream().map(CitaResponse::desde).toList();
+    @GetMapping("/clientes/{clienteId}/citas")
+    public List<CitaResponse> porCliente(@PathVariable Long clienteId) {
+        return consultarUseCase.listarPorCliente(clienteId).stream().map(CitaResponse::desde).toList();
     }
 
     // PATCH /api/citas/5/completar

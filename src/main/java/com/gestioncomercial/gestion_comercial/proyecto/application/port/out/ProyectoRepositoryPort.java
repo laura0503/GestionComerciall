@@ -18,7 +18,7 @@ public interface ProyectoRepositoryPort {
 
     Pagina<Proyecto> buscarPorFase(Fase fase, int pagina, int tamano, String ordenarPor);
 
-    List<Proyecto> buscarPorEmpresa(Long empresaId);
+    List<Proyecto> buscarPorCliente(Long clienteId);
 
     void borrar(Long id);
 }

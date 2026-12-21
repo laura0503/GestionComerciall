@@ -8,7 +8,7 @@ import com.gestioncomercial.cita.application.port.in.CompletarCitaUseCase;
 import com.gestioncomercial.cita.application.port.in.ConsultarCitasUseCase;
 import com.gestioncomercial.cita.application.port.in.RegistrarCitaUseCase;
 import com.gestioncomercial.cita.application.port.out.CitaRepositoryPort;
-import com.gestioncomercial.cita.application.port.out.EmpresaConsultaPort;
+import com.gestioncomercial.cita.application.port.out.ClienteConsultaPort;
 import com.gestioncomercial.cita.domain.exception.CitaNoEncontradaException;
 import com.gestioncomercial.cita.domain.model.Cita;
 import com.gestioncomercial.cita.domain.model.TipoCita;
@@ -20,20 +20,20 @@ public class CitaService implements RegistrarCitaUseCase, CompletarCitaUseCase,
 
     // puertos OUT: interfaces, no sabe quién hay detrás
     private final CitaRepositoryPort citaRepository;
-    private final EmpresaConsultaPort empresaConsulta;
+    private final ClienteConsultaPort clienteConsulta;
 
-    public CitaService(CitaRepositoryPort citaRepository, EmpresaConsultaPort empresaConsulta) {
+    public CitaService(CitaRepositoryPort citaRepository, ClienteConsultaPort clienteConsulta) {
         this.citaRepository = citaRepository;
-        this.empresaConsulta = empresaConsulta;
+        this.clienteConsulta = clienteConsulta;
     }
 
     @Override
     public Cita registrar(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            Long empresaId) {
-        Cita cita = Cita.nueva(tipo, asunto, descripcion, fecha, empresaId);
+            Long clienteId) {
+        Cita cita = Cita.nueva(tipo, asunto, descripcion, fecha, clienteId);
 
-        if (!empresaConsulta.existeEmpresa(empresaId)) {
-            throw new IllegalArgumentException("La empresa " + empresaId + " no existe");
+        if (!clienteConsulta.existeCliente(clienteId)) {
+            throw new IllegalArgumentException("El cliente " + clienteId + " no existe");
         }
 
         return citaRepository.guardar(cita);
@@ -52,8 +52,8 @@ public class CitaService implements RegistrarCitaUseCase, CompletarCitaUseCase,
     }
 
     @Override
-    public List<Cita> listarPorEmpresa(Long empresaId) {
-        return citaRepository.buscarPorEmpresa(empresaId);
+    public List<Cita> listarPorCliente(Long clienteId) {
+        return citaRepository.buscarPorCliente(clienteId);
     }
 
     @Override
