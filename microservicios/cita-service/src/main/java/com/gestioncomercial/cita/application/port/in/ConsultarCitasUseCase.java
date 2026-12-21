@@ -8,7 +8,7 @@ import com.gestioncomercial.cita.domain.model.Cita;
 public interface ConsultarCitasUseCase {
     Cita buscarPorId(Long id);
 
-    List<Cita> listarPorEmpresa(Long empresaId);
+    List<Cita> listarPorCliente(Long clienteId);
 
     List<Cita> listarVencidas(); // pendientes con fecha ya pasada
 }

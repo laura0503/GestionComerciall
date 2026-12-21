@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    // datos incorrectos (y "la empresa X no existe") → 400
+    // datos incorrectos (y "el cliente X no existe") → 400
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> datosInvalidos(IllegalArgumentException e) {
         return construir(HttpStatus.BAD_REQUEST, e.getMessage());

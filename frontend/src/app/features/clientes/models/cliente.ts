@@ -1,4 +1,4 @@
-// en el backend se llama Empresa
+// el cliente tal como lo devuelve /api/clientes
 export interface Cliente {
   id: number;
   nombre: string;

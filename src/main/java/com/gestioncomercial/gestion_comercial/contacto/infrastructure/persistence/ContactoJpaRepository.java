@@ -7,8 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 // Spring Data (antes se llamaba ContactoRepository)
 public interface ContactoJpaRepository extends JpaRepository<ContactoEntity, Long> {
 
-    List<ContactoEntity> findByEmpresaId(Long empresaId);
+    List<ContactoEntity> findByClienteId(Long clienteId);
 
-    // ¿tiene la empresa algún contacto? → true / false
-    boolean existsByEmpresaId(Long empresaId);
+    // ¿tiene el cliente algún contacto? → true / false
+    boolean existsByClienteId(Long clienteId);
 }

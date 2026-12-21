@@ -7,7 +7,7 @@ updates:
   - package-ecosystem: maven
     directories:
       - /
-      - /microservicios/empresa-service
+      - /microservicios/cliente-service
       - /microservicios/cita-service
       - /microservicios/api-gateway
       - /libs/auditoria
@@ -27,7 +27,7 @@ updates:
   - package-ecosystem: docker
     directories:
       - /
-      - /microservicios/empresa-service
+      - /microservicios/cliente-service
       - /microservicios/cita-service
       - /microservicios/api-gateway
     schedule:

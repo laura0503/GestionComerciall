@@ -18,11 +18,11 @@ public record ProyectoRequest(
         @PositiveOrZero(message = "El presupuesto no puede ser negativo") BigDecimal presupuesto,
         Fase fase,
         LocalDate fechaEntrega,
-        @NotNull(message = "La empresa del proyecto es obligatoria") Long empresaId,
+        @NotNull(message = "El cliente del proyecto es obligatorio") Long clienteId,
         Long contactoId) {
 
     // JSON → datos que entiende el caso de uso
     public DatosProyecto aDatos() {
-        return new DatosProyecto(titulo, presupuesto, fase, fechaEntrega, empresaId, contactoId);
+        return new DatosProyecto(titulo, presupuesto, fase, fechaEntrega, clienteId, contactoId);
     }
 }

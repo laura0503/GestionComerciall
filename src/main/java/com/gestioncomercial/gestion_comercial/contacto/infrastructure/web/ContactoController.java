@@ -30,7 +30,7 @@ import com.gestioncomercial.gestion_comercial.contacto.infrastructure.web.dto.Co
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.web.dto.ContactoResponse;
 
 // adaptador de ENTRADA: traduce HTTP ⇄ casos de uso. Las URLs son las mismas de siempre
-@Tag(name = "Contactos", description = "Personas de contacto de cada empresa")
+@Tag(name = "Contactos", description = "Personas de contacto de cada cliente")
 @RestController
 @RequestMapping("/api")
 public class ContactoController {
@@ -63,7 +63,7 @@ public class ContactoController {
     }
 
     @Operation(summary = "Obtener un contacto")
-    @ApiResponse(responseCode = "200", description = "El contacto, con el nombre de su empresa")
+    @ApiResponse(responseCode = "200", description = "El contacto, con el nombre de su cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "404", description = "No existe el contacto")
     @GetMapping("/contactos/{id}")
@@ -71,34 +71,34 @@ public class ContactoController {
         return ContactoResponse.desde(consultarUseCase.buscarPorId(id));
     }
 
-    // contactos de una empresa: /api/empresas/1/contactos
-    @Operation(summary = "Contactos de una empresa",
-            description = "Lista completa, sin paginar (una empresa tiene pocos contactos)")
-    @ApiResponse(responseCode = "200", description = "Contactos de la empresa")
+    // contactos de un cliente: /api/clientes/1/contactos
+    @Operation(summary = "Contactos de un cliente",
+            description = "Lista completa, sin paginar (un cliente tiene pocos contactos)")
+    @ApiResponse(responseCode = "200", description = "Contactos del cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe la empresa")
-    @GetMapping("/empresas/{empresaId}/contactos")
-    public List<ContactoResponse> listarPorEmpresa(@PathVariable Long empresaId) {
-        return aResponse(consultarUseCase.listarPorEmpresa(empresaId));
+    @ApiResponse(responseCode = "404", description = "No existe el cliente")
+    @GetMapping("/clientes/{clienteId}/contactos")
+    public List<ContactoResponse> listarPorCliente(@PathVariable Long clienteId) {
+        return aResponse(consultarUseCase.listarPorCliente(clienteId));
     }
 
     @Operation(summary = "Registrar un contacto",
-            description = "La empresa tiene que existir en empresa-service")
+            description = "El cliente tiene que existir en cliente-service")
     @ApiResponse(responseCode = "201", description = "Contacto creado")
     @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe la empresa")
+    @ApiResponse(responseCode = "404", description = "No existe el cliente")
     @PostMapping("/contactos")
     @ResponseStatus(HttpStatus.CREATED)
     public ContactoResponse crear(@Valid @RequestBody ContactoRequest contacto) {
         return ContactoResponse.desde(crearUseCase.crear(contacto.aDatos()));
     }
 
-    @Operation(summary = "Actualizar un contacto", description = "Puede cambiar de empresa")
+    @Operation(summary = "Actualizar un contacto", description = "Puede cambiar de cliente")
     @ApiResponse(responseCode = "200", description = "Contacto actualizado")
     @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
-    @ApiResponse(responseCode = "404", description = "No existe el contacto o la empresa")
+    @ApiResponse(responseCode = "404", description = "No existe el contacto o el cliente")
     @PutMapping("/contactos/{id}")
     public ContactoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ContactoRequest contacto) {
         return ContactoResponse.desde(actualizarUseCase.actualizar(id, contacto.aDatos()));

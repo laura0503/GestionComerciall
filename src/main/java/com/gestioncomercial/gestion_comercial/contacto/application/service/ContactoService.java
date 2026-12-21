@@ -13,11 +13,11 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.in.Conta
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.CrearContactoUseCase;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.DatosContacto;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
-import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ClienteDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
 
 // implementa los 4 casos de uso. SIN @Service: el núcleo no conoce Spring
@@ -25,47 +25,47 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
         BorrarContactoUseCase {
 
     private final ContactoRepositoryPort contactoRepository;
-    private final EmpresaDeContactoPort empresas;
+    private final ClienteDeContactoPort clientes;
     private final ProyectosDeContactoPort proyectos;
 
-    public ContactoService(ContactoRepositoryPort contactoRepository, EmpresaDeContactoPort empresas,
+    public ContactoService(ContactoRepositoryPort contactoRepository, ClienteDeContactoPort clientes,
             ProyectosDeContactoPort proyectos) {
         this.contactoRepository = contactoRepository;
-        this.empresas = empresas;
+        this.clientes = clientes;
         this.proyectos = proyectos;
     }
 
     @Override
     public ContactoDetalle crear(DatosContacto datos) {
         Contacto contacto = Contacto.nuevo(datos.nombre(), datos.apellidos(), datos.cargo(), datos.email(),
-                datos.telefono(), datos.empresaId()); // valida → 400
-        String empresaNombre = nombreEmpresa(datos.empresaId()); // 404 si la empresa no existe
-        return new ContactoDetalle(contactoRepository.guardar(contacto), empresaNombre);
+                datos.telefono(), datos.clienteId()); // valida → 400
+        String clienteNombre = nombreCliente(datos.clienteId()); // 404 si el cliente no existe
+        return new ContactoDetalle(contactoRepository.guardar(contacto), clienteNombre);
     }
 
     // campos por los que se puede ordenar (si no, la BD daría error 500 con un campo inventado)
     private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "nombre", "apellidos", "cargo", "email",
-            "empresaId");
+            "clienteId");
 
     @Override
     public Pagina<ContactoDetalle> listar(int pagina, int tamano, String ordenarPor) {
         Pagina.validar(pagina, tamano, ordenarPor, CAMPOS_ORDENABLES); // 400 si algo no cuadra
         Pagina<Contacto> contactos = contactoRepository.buscarTodos(pagina, tamano, ordenarPor);
-        // solo se piden a empresa-service los nombres de ESTA página, no de todos
+        // solo se piden a cliente-service los nombres de ESTA página, no de todos
         return contactos.conContenido(conNombres(contactos.contenido()));
     }
 
     @Override
     public ContactoDetalle buscarPorId(Long id) {
         Contacto contacto = obtener(id);
-        return new ContactoDetalle(contacto, nombreEmpresa(contacto.getEmpresaId()));
+        return new ContactoDetalle(contacto, nombreCliente(contacto.getClienteId()));
     }
 
     @Override
-    public List<ContactoDetalle> listarPorEmpresa(Long empresaId) {
-        String empresaNombre = nombreEmpresa(empresaId); // 404 si la empresa no existe
-        return contactoRepository.buscarPorEmpresa(empresaId).stream()
-                .map(contacto -> new ContactoDetalle(contacto, empresaNombre))
+    public List<ContactoDetalle> listarPorCliente(Long clienteId) {
+        String clienteNombre = nombreCliente(clienteId); // 404 si el cliente no existe
+        return contactoRepository.buscarPorCliente(clienteId).stream()
+                .map(contacto -> new ContactoDetalle(contacto, clienteNombre))
                 .toList();
     }
 
@@ -73,9 +73,9 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
     public ContactoDetalle actualizar(Long id, DatosContacto datos) {
         Contacto contacto = obtener(id); // 404 si no existe
         contacto.actualizar(datos.nombre(), datos.apellidos(), datos.cargo(), datos.email(), datos.telefono(),
-                datos.empresaId()); // valida → 400
-        String empresaNombre = nombreEmpresa(datos.empresaId()); // 404 si la nueva empresa no existe
-        return new ContactoDetalle(contactoRepository.guardar(contacto), empresaNombre);
+                datos.clienteId()); // valida → 400
+        String clienteNombre = nombreCliente(datos.clienteId()); // 404 si el nuevo cliente no existe
+        return new ContactoDetalle(contactoRepository.guardar(contacto), clienteNombre);
     }
 
     @Override
@@ -92,17 +92,17 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
                 .orElseThrow(() -> new ContactoNoEncontradoException(id));
     }
 
-    // nombre de la empresa o 404 si no existe
-    private String nombreEmpresa(Long empresaId) {
-        return empresas.buscarNombre(empresaId)
-                .orElseThrow(() -> new EmpresaNoEncontradaException(empresaId));
+    // nombre del cliente o 404 si no existe
+    private String nombreCliente(Long clienteId) {
+        return clientes.buscarNombre(clienteId)
+                .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
     }
 
-    // añade el nombre de la empresa a cada contacto, preguntando UNA vez por empresa
+    // añade el nombre del cliente a cada contacto, preguntando UNA vez por cliente
     private List<ContactoDetalle> conNombres(List<Contacto> contactos) {
         Map<Long, String> nombres = new HashMap<>();
         return contactos.stream()
-                .map(c -> new ContactoDetalle(c, nombres.computeIfAbsent(c.getEmpresaId(), this::nombreEmpresa)))
+                .map(c -> new ContactoDetalle(c, nombres.computeIfAbsent(c.getClienteId(), this::nombreCliente)))
                 .toList();
     }
 }

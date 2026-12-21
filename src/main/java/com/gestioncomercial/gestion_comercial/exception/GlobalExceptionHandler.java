@@ -28,8 +28,8 @@ import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNo
 public class GlobalExceptionHandler {
 
     // no existe → 404
-    @ExceptionHandler(EmpresaNoEncontradaException.class)
-    public ResponseEntity<ErrorResponse> noEncontrada(EmpresaNoEncontradaException e) {
+    @ExceptionHandler(ClienteNoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> noEncontrada(ClienteNoEncontradoException e) {
         return construir(HttpStatus.NOT_FOUND, e.getMessage());
         // "Si se lanza un error de tipo X, ejecuta este método." Es como un catch para
         // toda la aplicación
@@ -115,7 +115,7 @@ public class GlobalExceptionHandler {
     }
 
     // un valor de la URL no es del tipo esperado
-    // (por ejemplo /api/empresas/abc o ?fase=INVENTADA) → 400
+    // (por ejemplo /api/clientes/abc o ?fase=INVENTADA) → 400
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return construir(HttpStatus.BAD_REQUEST,

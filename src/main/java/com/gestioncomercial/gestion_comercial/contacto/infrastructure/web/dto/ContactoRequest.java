@@ -14,10 +14,10 @@ public record ContactoRequest(
         @Size(max = 255) String cargo,
         @Email(message = "El email del contacto no es válido") @Size(max = 255) String email,
         @Size(max = 255) String telefono,
-        @NotNull(message = "La empresa del contacto es obligatoria") Long empresaId) {
+        @NotNull(message = "El cliente del contacto es obligatorio") Long clienteId) {
 
     // JSON → datos que entiende el caso de uso
     public DatosContacto aDatos() {
-        return new DatosContacto(nombre, apellidos, cargo, email, telefono, empresaId);
+        return new DatosContacto(nombre, apellidos, cargo, email, telefono, clienteId);
     }
 }

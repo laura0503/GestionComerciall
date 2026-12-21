@@ -31,7 +31,7 @@ public class ProyectoJpaAdapter implements ProyectoRepositoryPort {
     @Override
     public Proyecto guardar(Proyecto proyecto) {
         // referencia (sin SELECT) para rellenar la clave foránea del contacto.
-        // La empresa ya no la necesita: se guarda solo su id
+        // El cliente ya no la necesita: se guarda solo su id
         ContactoEntity contacto = proyecto.getContactoId() != null
                 ? contactoJpaRepository.getReferenceById(proyecto.getContactoId())
                 : null;
@@ -55,8 +55,8 @@ public class ProyectoJpaAdapter implements ProyectoRepositoryPort {
     }
 
     @Override
-    public List<Proyecto> buscarPorEmpresa(Long empresaId) {
-        return aDominio(jpaRepository.findByEmpresaId(empresaId));
+    public List<Proyecto> buscarPorCliente(Long clienteId) {
+        return aDominio(jpaRepository.findByClienteId(clienteId));
     }
 
     @Override

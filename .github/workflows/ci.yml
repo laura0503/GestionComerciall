@@ -24,8 +24,8 @@ jobs:
         include:
           - proyecto: monolito
             carpeta: .
-          - proyecto: empresa-service
-            carpeta: microservicios/empresa-service
+          - proyecto: cliente-service
+            carpeta: microservicios/cliente-service
           - proyecto: cita-service
             carpeta: microservicios/cita-service
           - proyecto: api-gateway
@@ -110,9 +110,9 @@ jobs:
           - proyecto: monolito
             contexto: .
             dockerfile: Dockerfile
-          - proyecto: empresa-service
+          - proyecto: cliente-service
             contexto: . # raíz, para que vea libs/auditoria
-            dockerfile: microservicios/empresa-service/Dockerfile
+            dockerfile: microservicios/cliente-service/Dockerfile
           - proyecto: cita-service
             contexto: .
             dockerfile: microservicios/cita-service/Dockerfile
@@ -165,14 +165,14 @@ jobs:
           tags: gestioncomercial/monolito:ci
           cache-from: type=gha,scope=monolito
 
-      - name: Imagen de empresa-service
+      - name: Imagen de cliente-service
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: microservicios/empresa-service/Dockerfile
+          file: microservicios/cliente-service/Dockerfile
           load: true
-          tags: gestioncomercial/empresa-service:ci
-          cache-from: type=gha,scope=empresa-service
+          tags: gestioncomercial/cliente-service:ci
+          cache-from: type=gha,scope=cliente-service
 
       - name: Imagen de cita-service
         uses: docker/build-push-action@v7
@@ -194,7 +194,7 @@ jobs:
 
       - name: Cargar las imágenes en kind
         run: |
-          for img in monolito empresa-service cita-service api-gateway; do
+          for img in monolito cliente-service cita-service api-gateway; do
             kind load docker-image gestioncomercial/$img:ci --name gestioncomercial
           done
 
@@ -217,7 +217,7 @@ jobs:
 
       - name: Esperar a que todo esté listo
         run: |
-          for d in postgres kafka empresa-service cita-service gestion-comercial api-gateway; do
+          for d in postgres kafka cliente-service cita-service gestion-comercial api-gateway; do
             if ! kubectl -n gestioncomercial rollout status deployment/$d --timeout=300s; then
               # si no arranca, aquí mismo: estado, eventos y logs (también los del contenedor anterior)
               kubectl -n gestioncomercial get pods
@@ -237,28 +237,28 @@ jobs:
           TOKEN=$(curl -sf -X POST localhost:8000/api/auth/login -H 'Content-Type: application/json' \
             -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r .token)
 
-          # crear una empresa y leerla
-          ID=$(curl -sf -X POST localhost:8000/api/empresas -H "Authorization: Bearer $TOKEN" \
+          # crear un cliente y leerla
+          ID=$(curl -sf -X POST localhost:8000/api/clientes -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' \
-            -d '{"nombre":"Empresa CI","sector":"Test","provincia":"Madrid","estado":"Cliente"}' | jq -r .id)
-          curl -sf localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
+            -d '{"nombre":"Cliente CI","sector":"Test","provincia":"Madrid","estado":"Cliente"}' | jq -r .id)
+          curl -sf localhost:8000/api/clientes/$ID -H "Authorization: Bearer $TOKEN"
           echo
 
-          # borrar el Pod de empresa-service y esperar al nuevo
-          kubectl -n gestioncomercial delete pod -l app=empresa-service
-          kubectl -n gestioncomercial wait --for=condition=ready pod -l app=empresa-service --timeout=180s
+          # borrar el Pod de cliente-service y esperar al nuevo
+          kubectl -n gestioncomercial delete pod -l app=cliente-service
+          kubectl -n gestioncomercial wait --for=condition=ready pod -l app=cliente-service --timeout=180s
 
-          # la empresa sigue ahí: el Pod es nuevo, pero los datos están en PostgreSQL.
+          # el cliente sigue ahí: el Pod es nuevo, pero los datos están en PostgreSQL.
           # Con reintentos: justo después del reinicio, la primera petición puede fallar
           curl -sS --fail-with-body --retry 10 --retry-delay 3 --retry-all-errors \
-            localhost:8000/api/empresas/$ID -H "Authorization: Bearer $TOKEN"
+            localhost:8000/api/clientes/$ID -H "Authorization: Bearer $TOKEN"
           echo
 
       - name: Estado y logs si algo falla
         if: failure()
         run: |
           kubectl -n gestioncomercial get pods
-          for d in postgres kafka empresa-service cita-service gestion-comercial api-gateway; do
+          for d in postgres kafka cliente-service cita-service gestion-comercial api-gateway; do
             echo "===== $d"
             kubectl -n gestioncomercial logs deployment/$d --tail=60 || true
           done

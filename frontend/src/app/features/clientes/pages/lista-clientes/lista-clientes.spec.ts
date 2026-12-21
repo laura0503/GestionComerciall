@@ -25,7 +25,7 @@ describe('ListaClientes', () => {
     fixture.detectChanges(); // lanza ngOnInit
 
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/empresas/buscar?nombre=&page=0&size=20').flush(paginaCon('Casa Lola'));
+    http.expectOne('/api/clientes/buscar?nombre=&page=0&size=20').flush(paginaCon('Casa Lola'));
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Casa Lola');
@@ -36,7 +36,7 @@ describe('ListaClientes', () => {
     fixture.detectChanges();
 
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/empresas/buscar?nombre=&page=0&size=20').flush(paginaCon('Casa Lola'));
+    http.expectOne('/api/clientes/buscar?nombre=&page=0&size=20').flush(paginaCon('Casa Lola'));
 
     const caja: HTMLInputElement = fixture.nativeElement.querySelector('input');
     for (const texto of ['b', 'ba', 'bar']) {
@@ -45,7 +45,7 @@ describe('ListaClientes', () => {
     }
     await new Promise((seguir) => setTimeout(seguir, 400)); // más que los 300 de espera
 
-    http.expectOne('/api/empresas/buscar?nombre=bar&page=0&size=20').flush(paginaCon('Bar Pepe'));
+    http.expectOne('/api/clientes/buscar?nombre=bar&page=0&size=20').flush(paginaCon('Bar Pepe'));
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('Bar Pepe');
@@ -58,7 +58,7 @@ describe('ListaClientes', () => {
 
     const http = TestBed.inject(HttpTestingController);
     http
-      .expectOne('/api/empresas/buscar?nombre=&page=0&size=20')
+      .expectOne('/api/clientes/buscar?nombre=&page=0&size=20')
       .flush({ ...paginaCon('Casa Lola'), totalPaginas: 2 });
     await fixture.whenStable();
 
@@ -67,7 +67,7 @@ describe('ListaClientes', () => {
     siguiente.click();
 
     http
-      .expectOne('/api/empresas/buscar?nombre=&page=1&size=20')
+      .expectOne('/api/clientes/buscar?nombre=&page=1&size=20')
       .flush({ ...paginaCon('Bar Pepe'), pagina: 1, totalPaginas: 2 });
     await fixture.whenStable();
 
@@ -79,7 +79,7 @@ describe('ListaClientes', () => {
     caja.dispatchEvent(new Event('input'));
     await new Promise((seguir) => setTimeout(seguir, 400));
 
-    http.expectOne('/api/empresas/buscar?nombre=lola&page=0&size=20');
+    http.expectOne('/api/clientes/buscar?nombre=lola&page=0&size=20');
     http.verify();
   });
 });

@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EmpresaDeProyectoPort;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.jayway.jsonpath.JsonPath;
 
 // tests de integración de proyectos: la cadena entera con la BD de test
@@ -40,30 +40,30 @@ class ProyectoControllerIntegrationTest {
         @Autowired
         private ContactoJpaRepository contactoRepository;
 
-        // sustituye al adaptador HTTP: los tests no llaman a empresa-service (8081) de verdad
+        // sustituye al adaptador HTTP: los tests no llaman a cliente-service (8081) de verdad
         @MockitoBean
-        private EmpresaDeProyectoPort empresas;
+        private ClienteDeProyectoPort clientes;
 
-        // ids inventados: las empresas viven en empresa-service, aquí no hay tabla donde guardarlas
-        private long siguienteEmpresaId = 1000;
+        // ids inventados: los clientes viven en cliente-service, aquí no hay tabla donde guardarlas
+        private long siguienteClienteId = 1000;
 
-        // "da de alta" una empresa en el 8081 simulado y devuelve su id
-        private Long guardarEmpresa(String nombre) {
-                Long empresaId = siguienteEmpresaId++;
-                // "si te preguntan por esta empresa, responde con su nombre" (como haría el 8081)
-                when(empresas.buscarNombre(empresaId)).thenReturn(Optional.of(nombre));
-                return empresaId;
+        // "da de alta" un cliente en el 8081 simulado y devuelve su id
+        private Long guardarCliente(String nombre) {
+                Long clienteId = siguienteClienteId++;
+                // "si te preguntan por este cliente, responde con su nombre" (como haría el 8081)
+                when(clientes.buscarNombre(clienteId)).thenReturn(Optional.of(nombre));
+                return clienteId;
         }
 
-        private ContactoEntity guardarContacto(String nombre, Long empresaId) {
-                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, empresaId));
+        private ContactoEntity guardarContacto(String nombre, Long clienteId) {
+                return contactoRepository.save(new ContactoEntity(null, nombre, null, null, null, null, clienteId));
         }
 
         // crea un proyecto por la API y devuelve su id
-        private Integer crearProyecto(String titulo, Long empresaId, Long contactoId) throws Exception {
+        private Integer crearProyecto(String titulo, Long clienteId, Long contactoId) throws Exception {
                 String json = """
-                                { "titulo": "%s", "presupuesto": 1000, "empresaId": %d, "contactoId": %s }
-                                """.formatted(titulo, empresaId, contactoId);
+                                { "titulo": "%s", "presupuesto": 1000, "clienteId": %d, "contactoId": %s }
+                                """.formatted(titulo, clienteId, contactoId);
                 String respuesta = mockMvc.perform(post("/api/proyectos")
                                 .contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isCreated())
@@ -72,43 +72,43 @@ class ProyectoControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("POST creal proyecto en IDEA con los nombres de empresa y contacto")
+        @DisplayName("POST creal proyecto en IDEA con los nombres de cliente y contacto")
         void crearProyecto() throws Exception {
-                Long acme = guardarEmpresa("Acme");
+                Long acme = guardarCliente("Acme");
                 ContactoEntity ana = guardarContacto("Ana", acme);
                 String json = """
-                                { "titulo": "50 licencias", "presupuesto": 12000.50, "empresaId": %d, "contactoId": %d }
+                                { "titulo": "50 licencias", "presupuesto": 12000.50, "clienteId": %d, "contactoId": %d }
                                 """.formatted(acme, ana.getId());
 
                 mockMvc.perform(post("/api/proyectos").contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isCreated())
                                 .andExpect(jsonPath("$.fase").value("IDEA"))
-                                .andExpect(jsonPath("$.empresaNombre").value("Acme"))
+                                .andExpect(jsonPath("$.clienteNombre").value("Acme"))
                                 .andExpect(jsonPath("$.contactoId").value(ana.getId()))
                                 .andExpect(jsonPath("$.contactoNombre").value("Ana"));
         }
 
         @Test
-        @DisplayName("POST con un contacto de otra empresa responde 400")
-        void crearConContactoDeOtraEmpresa() throws Exception {
-                Long acme = guardarEmpresa("Acme");
-                Long pepe = guardarEmpresa("Bar Pepe");
+        @DisplayName("POST con un contacto de otro cliente responde 400")
+        void crearConContactoDeOtraCliente() throws Exception {
+                Long acme = guardarCliente("Acme");
+                Long pepe = guardarCliente("Bar Pepe");
                 ContactoEntity luis = guardarContacto("Luis", pepe);
                 String json = """
-                                { "titulo": "50 licencias", "presupuesto": 100, "empresaId": %d, "contactoId": %d }
+                                { "titulo": "50 licencias", "presupuesto": 100, "clienteId": %d, "contactoId": %d }
                                 """.formatted(acme, luis.getId());
 
                 mockMvc.perform(post("/api/proyectos").contentType(MediaType.APPLICATION_JSON).content(json))
                                 .andExpect(status().isBadRequest())
                                 .andExpect(jsonPath("$.mensaje")
-                                                .value("El contacto " + luis.getId() + " no pertenece a la empresa "
+                                                .value("El contacto " + luis.getId() + " no pertenece al cliente "
                                                                 + acme));
         }
 
         @Test
         @DisplayName("PATCH /fase mueve el proyecto y GET ?fase= lo encuentra")
         void cambiarFaseYFiltrar() throws Exception {
-                Long acme = guardarEmpresa("Acme");
+                Long acme = guardarCliente("Acme");
                 Integer id = crearProyecto("50 licencias", acme, null);
                 crearProyecto("Otra", acme, null); // se queda en IDEA
 
@@ -130,7 +130,7 @@ class ProyectoControllerIntegrationTest {
         @Test
         @DisplayName("DELETE de un contacto que está en un proyecto responde 409")
         void borrarContactoConProyecto() throws Exception {
-                Long acme = guardarEmpresa("Acme");
+                Long acme = guardarCliente("Acme");
                 ContactoEntity ana = guardarContacto("Ana", acme);
                 crearProyecto("50 licencias", acme, ana.getId());
 
@@ -144,9 +144,9 @@ class ProyectoControllerIntegrationTest {
         @Test
         @DisplayName("POST con una fase que no existe responde 400 con nuestro formato de error")
         void crearConFaseInexistente() throws Exception {
-                Long acme = guardarEmpresa("Acme");
+                Long acme = guardarCliente("Acme");
                 String json = """
-                                { "titulo": "50 licencias", "presupuesto": 100, "fase": "INVENTADA", "empresaId": %d }
+                                { "titulo": "50 licencias", "presupuesto": 100, "fase": "INVENTADA", "clienteId": %d }
                                 """.formatted(acme);
 
                 mockMvc.perform(post("/api/proyectos").contentType(MediaType.APPLICATION_JSON).content(json))
@@ -168,7 +168,7 @@ class ProyectoControllerIntegrationTest {
         @Test
         @DisplayName("DELETE borral proyecto y después responde 404")
         void borrarProyecto() throws Exception {
-                Long acme = guardarEmpresa("Acme");
+                Long acme = guardarCliente("Acme");
                 Integer id = crearProyecto("50 licencias", acme, null);
 
                 mockMvc.perform(delete("/api/proyectos/" + id))

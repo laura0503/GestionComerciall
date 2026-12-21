@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // estado del servicio: abierto
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll() // también liveness y readiness
-                        // endpoints internos (solo lectura, true/false): los usa empresa-service,
+                        // endpoints internos (solo lectura, true/false): los usa cliente-service,
                         // que no tiene token
                         .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()
                         // documentación OpenAPI (la lee el Swagger del gateway): abierta, como en el

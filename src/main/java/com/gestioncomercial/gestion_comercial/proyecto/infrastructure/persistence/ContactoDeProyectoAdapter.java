@@ -8,7 +8,7 @@ import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistenc
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
 
-// responde "¿quién es el contacto X y de qué empresa es?" (vacío si no existe)
+// responde "¿quién es el contacto X y de qué cliente es?" (vacío si no existe)
 @Component
 public class ContactoDeProyectoAdapter implements ContactoDeProyectoPort {
 
@@ -21,6 +21,6 @@ public class ContactoDeProyectoAdapter implements ContactoDeProyectoPort {
     @Override
     public Optional<ContactoResumen> buscar(Long contactoId) {
         return contactoJpaRepository.findById(contactoId)
-                .map(c -> new ContactoResumen(c.getId(), c.getNombre(), c.getEmpresaId()));
+                .map(c -> new ContactoResumen(c.getId(), c.getNombre(), c.getClienteId()));
     }
 }

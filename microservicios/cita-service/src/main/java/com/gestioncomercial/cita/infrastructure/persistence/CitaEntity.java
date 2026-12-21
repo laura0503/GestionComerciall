@@ -36,23 +36,23 @@ public class CitaEntity extends EntidadAuditada { // + quién/cuándo se creó y
 
     private boolean completada;
 
-    // solo el id, sin @ManyToOne: el módulo no se ata a la entidad Empresas
-    @Column(name = "empresa_id", nullable = false)
-    private Long empresaId;
+    // solo el id, sin @ManyToOne: el módulo no se ata a la entidad Clientes
+    @Column(name = "cliente_id", nullable = false)
+    private Long clienteId;
 
     // JPA necesita un constructor vacío
     protected CitaEntity() {
     }
 
     public CitaEntity(Long id, TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            boolean completada, Long empresaId) {
+            boolean completada, Long clienteId) {
         this.id = id;
         this.tipo = tipo;
         this.asunto = asunto;
         this.descripcion = descripcion;
         this.fecha = fecha;
         this.completada = completada;
-        this.empresaId = empresaId;
+        this.clienteId = clienteId;
     }
 
     public Long getId() {
@@ -79,7 +79,7 @@ public class CitaEntity extends EntidadAuditada { // + quién/cuándo se creó y
         return completada;
     }
 
-    public Long getEmpresaId() {
-        return empresaId;
+    public Long getClienteId() {
+        return clienteId;
     }
 }

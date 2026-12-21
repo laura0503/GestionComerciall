@@ -10,8 +10,8 @@ services:
       - "5433:5432" # 5433 en Windows, porque el 5432 lo usa el PostgreSQL instalado en Windows
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # crea empresadb (la BD de empresa-service) la PRIMERA vez que arranca PostgreSQL
-      - ./docker/init-empresadb.sql:/docker-entrypoint-initdb.d/init-empresadb.sql:ro
+      # crea clientedb (la BD de cliente-service) la PRIMERA vez que arranca PostgreSQL
+      - ./docker/init-clientedb.sql:/docker-entrypoint-initdb.d/init-clientedb.sql:ro
       # crea citadb (la BD de cita-service), también solo la primera vez
       - ./docker/init-citadb.sql:/docker-entrypoint-initdb.d/init-citadb.sql:ro
     # Docker pregunta cada 5 s "¿PostgreSQL ya acepta conexiones?"
@@ -87,8 +87,8 @@ services:
       JWT_MINUTOS_VALIDEZ: ${JWT_MINUTOS_VALIDEZ:-15}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # Kafka: escucha los eventos de empresas por la puerta INTERNA.
-      # El monolito ya NO llama a empresa-service: usa su copia local (copia_empresas)
+      # Kafka: escucha los eventos de clientes por la puerta INTERNA.
+      # El monolito ya NO llama a cliente-service: usa su copia local (copia_clientes)
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
     # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
@@ -102,26 +102,26 @@ services:
     depends_on:
       postgres:
         condition: service_healthy # espera a que PostgreSQL esté listo de verdad
-      # escucha los eventos de empresas: Kafka tiene que estar listo antes
+      # escucha los eventos de clientes: Kafka tiene que estar listo antes
       kafka:
         condition: service_healthy
 
-  # el microservicio de empresas. Arranca con el mismo comando que el monolito (perfil "app")
-  empresa-service:
+  # el microservicio de clientes. Arranca con el mismo comando que el monolito (perfil "app")
+  cliente-service:
     build:
       context: . # raíz, para que vea libs/auditoria
-      dockerfile: microservicios/empresa-service/Dockerfile
-    container_name: gestionComercial-empresa-service
+      dockerfile: microservicios/cliente-service/Dockerfile
+    container_name: gestionComercial-cliente-service
     profiles: ["app"]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/empresadb
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clientedb
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
       SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
       # gestion-comercial.url como variable de entorno: el monolito, por su nombre de servicio
       GESTIONCOMERCIAL_URL: http://app:8080
-      # cita-service.url: antes de borrar una empresa le pregunta si tiene citas
+      # cita-service.url: antes de borrar un cliente le pregunta si tiene citas
       CITASERVICE_URL: http://cita-service:8082
       # Kafka: dentro de Docker se llama "kafka" y se entra por la puerta INTERNA (29092)
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -154,8 +154,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
       SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
-      # Kafka: escucha los eventos de empresas por la puerta INTERNA.
-      # Ya NO pregunta a empresa-service si una empresa existe: usa su copia local (copia_empresas)
+      # Kafka: escucha los eventos de clientes por la puerta INTERNA.
+      # Ya NO pregunta a cliente-service si un cliente existe: usa su copia local (copia_clientes)
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
     # (el gateway y los otros servicios). Así nadie puede saltarse el gateway
@@ -169,7 +169,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      # escucha los eventos de empresas: Kafka tiene que estar listo antes
+      # escucha los eventos de clientes: Kafka tiene que estar listo antes
       kafka:
         condition: service_healthy
 
@@ -182,7 +182,7 @@ services:
     environment:
       # las direcciones de su application.yml, pero con los NOMBRES de los servicios de Docker
       GESTIONCOMERCIAL_URL: http://app:8080
-      EMPRESASERVICE_URL: http://empresa-service:8081
+      CLIENTESERVICE_URL: http://cliente-service:8081
       CITASERVICE_URL: http://cita-service:8082
     ports:
       - "8000:8000" # el ÚNICO puerto de las aplicaciones abierto en tu PC
@@ -196,7 +196,7 @@ services:
     depends_on:
       app:
         condition: service_healthy
-      empresa-service:
+      cliente-service:
         condition: service_healthy
       cita-service:
         condition: service_healthy

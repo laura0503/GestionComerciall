@@ -26,7 +26,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.Datos
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ProyectoDetalle;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EmpresaDeProyectoPort;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ProyectoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.service.ProyectoService;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Fase;
@@ -39,7 +39,7 @@ class ProyectoServiceTest {
     private ProyectoRepositoryPort proyectoRepository;
 
     @Mock
-    private EmpresaDeProyectoPort empresas;
+    private ClienteDeProyectoPort clientes;
 
     @Mock
     private ContactoDeProyectoPort contactos;
@@ -47,7 +47,7 @@ class ProyectoServiceTest {
     @InjectMocks
     private ProyectoService proyectoService;
 
-    // recibe la fase, así cada test creal proyecto en la fase que necesita (empresa 1, sin contacto)
+    // recibe la fase, así cada test creal proyecto en la fase que necesita (cliente 1, sin contacto)
     private Proyecto licencias(Fase fase) {
         return new Proyecto(1L, "50 licencias", new BigDecimal("12000.50"), fase, null, 1L, null);
     }
@@ -57,7 +57,7 @@ class ProyectoServiceTest {
         when(proyectoRepository.guardar(any(Proyecto.class))).thenAnswer(invocacion -> {
             Proyecto o = invocacion.getArgument(0);
             return new Proyecto(1L, o.getTitulo(), o.getImporte(), o.getFase(), o.getFechaEntrega(),
-                    o.getEmpresaId(), o.getContactoId());
+                    o.getClienteId(), o.getContactoId());
         });
     }
 
@@ -67,27 +67,27 @@ class ProyectoServiceTest {
         // fase = null y contactoId = null
         DatosProyecto datos = new DatosProyecto("50 licencias", new BigDecimal("12000.50"), null, null, 1L,
                 null);
-        when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
+        when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
         guardarDevuelveConId();
 
         ProyectoDetalle resultado = proyectoService.crear(datos);
 
         assertEquals(Fase.IDEA, resultado.proyecto().getFase()); // fase por defecto
-        assertEquals("Acme", resultado.empresaNombre());
+        assertEquals("Acme", resultado.clienteNombre());
         assertNull(resultado.proyecto().getContactoId()); // no tiene contacto
     }
 
     @Test
-    @DisplayName("Un contacto de otra empresa lanza 400 y no guarda")
-    void crearConContactoDeOtraEmpresa() {
+    @DisplayName("Un contacto de otro cliente lanza 400 y no guarda")
+    void crearConContactoDeOtraCliente() {
         // proyecto para Acme (1) con Pepe (5), que es de Bar Pepe (2)
         DatosProyecto datos = new DatosProyecto("50 licencias", new BigDecimal("100"), null, null, 1L, 5L);
-        when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
+        when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
         when(contactos.buscar(5L)).thenReturn(Optional.of(new ContactoResumen(5L, "Pepe", 2L)));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> proyectoService.crear(datos));
-        assertEquals("El contacto 5 no pertenece a la empresa 1", error.getMessage());
+        assertEquals("El contacto 5 no pertenece al cliente 1", error.getMessage());
         verify(proyectoRepository, never()).guardar(any());
     }
 
@@ -104,7 +104,7 @@ class ProyectoServiceTest {
     @DisplayName("Cambiar de fase solo cambia la fase")
     void cambiarFase() {
         when(proyectoRepository.buscarPorId(1L)).thenReturn(Optional.of(licencias(Fase.IDEA)));
-        when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
+        when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
         guardarDevuelveConId();
 
         ProyectoDetalle resultado = proyectoService.cambiarFase(1L, Fase.OBRA);
@@ -129,13 +129,13 @@ class ProyectoServiceTest {
     void listarPorFase() {
         when(proyectoRepository.buscarPorFase(Fase.DISENO, 0, 20, "id"))
                 .thenReturn(new Pagina<>(List.of(licencias(Fase.DISENO)), 0, 20, 1, 1));
-        when(empresas.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
+        when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));
 
         Pagina<ProyectoDetalle> resultado = proyectoService.listar(Fase.DISENO, 0, 20, "id");
 
         assertEquals(1, resultado.contenido().size());
         assertEquals(Fase.DISENO, resultado.contenido().get(0).proyecto().getFase());
-        assertEquals("Acme", resultado.contenido().get(0).empresaNombre());
+        assertEquals("Acme", resultado.contenido().get(0).clienteNombre());
         verify(proyectoRepository, never()).buscarTodos(anyInt(), anyInt(), anyString()); // no ha traído todos
     }
 }

@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
-import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ClienteDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.service.ContactoService;
 
@@ -14,7 +14,7 @@ public class ContactoConfig {
 
     @Bean
     public ContactoService contactoService(ContactoRepositoryPort contactoRepository,
-            EmpresaDeContactoPort empresas, ProyectosDeContactoPort proyectos) {
-        return new ContactoService(contactoRepository, empresas, proyectos);
+            ClienteDeContactoPort clientes, ProyectosDeContactoPort proyectos) {
+        return new ContactoService(contactoRepository, clientes, proyectos);
     }
 }

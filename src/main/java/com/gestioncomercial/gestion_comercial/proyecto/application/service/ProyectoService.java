@@ -7,7 +7,7 @@ import java.util.Set;
 
 import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ActualizarProyectoUseCase;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.BorrarProyectoUseCase;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.CambiarFaseUseCase;
@@ -17,7 +17,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.Datos
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ProyectoDetalle;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EmpresaDeProyectoPort;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ProyectoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Fase;
@@ -28,28 +28,28 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
         ActualizarProyectoUseCase, CambiarFaseUseCase, BorrarProyectoUseCase {
 
     private final ProyectoRepositoryPort proyectoRepository;
-    private final EmpresaDeProyectoPort empresas;
+    private final ClienteDeProyectoPort clientes;
     private final ContactoDeProyectoPort contactos;
 
-    public ProyectoService(ProyectoRepositoryPort proyectoRepository, EmpresaDeProyectoPort empresas,
+    public ProyectoService(ProyectoRepositoryPort proyectoRepository, ClienteDeProyectoPort clientes,
             ContactoDeProyectoPort contactos) {
         this.proyectoRepository = proyectoRepository;
-        this.empresas = empresas;
+        this.clientes = clientes;
         this.contactos = contactos;
     }
 
     @Override
     public ProyectoDetalle crear(DatosProyecto datos) {
         Proyecto proyecto = Proyecto.nuevo(datos.titulo(), datos.presupuesto(), datos.fase(),
-                datos.fechaEntrega(), datos.empresaId(), datos.contactoId()); // valida → 400
-        String empresaNombre = nombreEmpresa(datos.empresaId()); // 404
-        String contactoNombre = nombreContactoDeEmpresa(datos.contactoId(), datos.empresaId()); // 404 / 400
-        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), empresaNombre, contactoNombre);
+                datos.fechaEntrega(), datos.clienteId(), datos.contactoId()); // valida → 400
+        String clienteNombre = nombreCliente(datos.clienteId()); // 404
+        String contactoNombre = nombreContactoDeCliente(datos.contactoId(), datos.clienteId()); // 404 / 400
+        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre);
     }
 
     // campos por los que se puede ordenar (si no, la BD daría error 500 con un campo inventado)
     private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "titulo", "presupuesto", "fase",
-            "fechaEntrega", "empresaId");
+            "fechaEntrega", "clienteId");
 
     @Override
     public Pagina<ProyectoDetalle> listar(Fase fase, int pagina, int tamano, String ordenarPor) {
@@ -57,7 +57,7 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
         Pagina<Proyecto> proyectos = fase == null
                 ? proyectoRepository.buscarTodos(pagina, tamano, ordenarPor)
                 : proyectoRepository.buscarPorFase(fase, pagina, tamano, ordenarPor);
-        // solo se piden los nombres (empresa y contacto) de ESTA página, no de todas
+        // solo se piden los nombres (cliente y contacto) de ESTA página, no de todas
         return proyectos.conContenido(conNombres(proyectos.contenido()));
     }
 
@@ -67,19 +67,19 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
     }
 
     @Override
-    public List<ProyectoDetalle> listarPorEmpresa(Long empresaId) {
-        nombreEmpresa(empresaId); // 404 si la empresa no existe
-        return conNombres(proyectoRepository.buscarPorEmpresa(empresaId));
+    public List<ProyectoDetalle> listarPorCliente(Long clienteId) {
+        nombreCliente(clienteId); // 404 si el cliente no existe
+        return conNombres(proyectoRepository.buscarPorCliente(clienteId));
     }
 
     @Override
     public ProyectoDetalle actualizar(Long id, DatosProyecto datos) {
         Proyecto proyecto = obtener(id); // 404
         proyecto.actualizar(datos.titulo(), datos.presupuesto(), datos.fase(), datos.fechaEntrega(),
-                datos.empresaId(), datos.contactoId()); // valida → 400
-        String empresaNombre = nombreEmpresa(datos.empresaId());
-        String contactoNombre = nombreContactoDeEmpresa(datos.contactoId(), datos.empresaId());
-        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), empresaNombre, contactoNombre);
+                datos.clienteId(), datos.contactoId()); // valida → 400
+        String clienteNombre = nombreCliente(datos.clienteId());
+        String contactoNombre = nombreContactoDeCliente(datos.contactoId(), datos.clienteId());
+        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre);
     }
 
     @Override
@@ -100,32 +100,32 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
                 .orElseThrow(() -> new ProyectoNoEncontradoException(id));
     }
 
-    private String nombreEmpresa(Long empresaId) {
-        return empresas.buscarNombre(empresaId)
-                .orElseThrow(() -> new EmpresaNoEncontradaException(empresaId));
+    private String nombreCliente(Long clienteId) {
+        return clientes.buscarNombre(clienteId)
+                .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
     }
 
-    // el contacto es opcional; si viene, tiene que existir y ser de la misma empresa
-    private String nombreContactoDeEmpresa(Long contactoId, Long empresaId) {
+    // el contacto es opcional; si viene, tiene que existir y ser de el mismo cliente
+    private String nombreContactoDeCliente(Long contactoId, Long clienteId) {
         if (contactoId == null) {
             return null;
         }
         ContactoResumen contacto = contactos.buscar(contactoId)
                 .orElseThrow(() -> new ContactoNoEncontradoException(contactoId));
-        if (!contacto.perteneceA(empresaId)) {
-            throw new IllegalArgumentException("El contacto " + contactoId + " no pertenece a la empresa "
-                    + empresaId);
+        if (!contacto.perteneceA(clienteId)) {
+            throw new IllegalArgumentException("El contacto " + contactoId + " no pertenece al cliente "
+                    + clienteId);
         }
         return contacto.nombre();
     }
 
-    // añade los nombres de empresa y contacto, preguntando UNA vez por cada id
+    // añade los nombres de cliente y contacto, preguntando UNA vez por cada id
     private List<ProyectoDetalle> conNombres(List<Proyecto> proyectos) {
-        Map<Long, String> nombresEmpresa = new HashMap<>();
+        Map<Long, String> nombresCliente = new HashMap<>();
         Map<Long, String> nombresContacto = new HashMap<>();
         return proyectos.stream()
                 .map(o -> new ProyectoDetalle(o,
-                        nombresEmpresa.computeIfAbsent(o.getEmpresaId(), this::nombreEmpresa),
+                        nombresCliente.computeIfAbsent(o.getClienteId(), this::nombreCliente),
                         o.getContactoId() == null ? null
                                 : nombresContacto.computeIfAbsent(o.getContactoId(),
                                         id -> contactos.buscar(id).map(ContactoResumen::nombre).orElse(null))))
