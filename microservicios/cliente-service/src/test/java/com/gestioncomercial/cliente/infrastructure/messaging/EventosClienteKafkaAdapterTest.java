@@ -54,15 +54,17 @@ class EventosClienteKafkaAdapterTest {
     @Test
     @DisplayName("ClienteCreado llega al topic con la clave = id y el JSON completo")
     void publicaClienteCreado() {
-        eventos.clienteCreado(new Cliente(42L, "Acme", "Tecnología", "Madrid", "Cliente"));
+        eventos.clienteCreado(new Cliente(42L, "Acme", "600111222", "acme@email.com", "Madrid"));
 
-        ConsumerRecord<String, String> mensaje = leerMensajesDeLaCliente("42", 1).get(0);
+        ConsumerRecord<String, String> mensaje = leerMensajesDelCliente("42", 1).get(0);
         String json = mensaje.value();
 
         assertEquals("42", mensaje.key());
         assertEquals("ClienteCreado", JsonPath.read(json, "$.tipo"));
         assertEquals(42, (Integer) JsonPath.read(json, "$.clienteId"));
         assertEquals("Acme", JsonPath.read(json, "$.nombre"));
+        assertEquals("600111222", JsonPath.read(json, "$.telefono"));
+        assertEquals("acme@email.com", JsonPath.read(json, "$.email"));
         assertEquals("Madrid", JsonPath.read(json, "$.provincia"));
         // sin cabeceras con el nombre de la clase Java: los otros servicios no la tienen
         assertNull(mensaje.headers().lastHeader("__TypeId__"));
@@ -71,12 +73,12 @@ class EventosClienteKafkaAdapterTest {
     @Test
     @DisplayName("Los eventos de un mismo cliente van a la MISMA partición, en orden")
     void mismaClienteMismaParticionEnOrden() {
-        Cliente beta = new Cliente(77L, "Beta", "Retail", "Sevilla", "Cliente");
+        Cliente beta = new Cliente(77L, "Beta", null, null, "Sevilla");
         eventos.clienteCreado(beta);
         eventos.clienteActualizado(beta);
         eventos.clienteBorrado(77L);
 
-        List<ConsumerRecord<String, String>> mensajes = leerMensajesDeLaCliente("77", 3);
+        List<ConsumerRecord<String, String>> mensajes = leerMensajesDelCliente("77", 3);
 
         assertEquals(List.of("ClienteCreado", "ClienteActualizado", "ClienteBorrado"),
                 mensajes.stream().map(m -> (String) JsonPath.read(m.value(), "$.tipo")).toList());
@@ -86,7 +88,7 @@ class EventosClienteKafkaAdapterTest {
     @Test
     @DisplayName("El topic 'clientes' se crea compactado y con 3 particiones")
     void topicCompactado() throws Exception {
-        eventos.clienteCreado(new Cliente(1L, "Uno", "Retail", "Madrid", "Cliente")); // asegura que existe
+        eventos.clienteCreado(new Cliente(1L, "Uno", null, null, "Madrid")); // asegura que existe
 
         try (AdminClient admin = AdminClient.create(Map.of("bootstrap.servers", kafka.getBootstrapServers()))) {
             ConfigResource topic = new ConfigResource(ConfigResource.Type.TOPIC, "clientes");
@@ -99,7 +101,7 @@ class EventosClienteKafkaAdapterTest {
 
     // lee el topic desde el principio (con un grupo nuevo cada vez) hasta encontrar
     // los mensajes de ese cliente. Espera como mucho 20 s: la publicación es asíncrona
-    private List<ConsumerRecord<String, String>> leerMensajesDeLaCliente(String clave, int cuantos) {
+    private List<ConsumerRecord<String, String>> leerMensajesDelCliente(String clave, int cuantos) {
         Map<String, Object> config = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "test-" + UUID.randomUUID(),

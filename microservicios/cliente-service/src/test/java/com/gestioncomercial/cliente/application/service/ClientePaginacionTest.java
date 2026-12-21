@@ -44,8 +44,8 @@ class ClientePaginacionTest {
     private Pagina<Cliente> paginaDeEjemplo() {
         // página 1 (la segunda) de tamaño 2, con 5 clientes en total → 3 páginas
         return new Pagina<>(List.of(
-                new Cliente(3L, "Cesa", "Tecnología", "Madrid", "Cliente"),
-                new Cliente(4L, "Dalia", "Retail", "Sevilla", "Potencial")),
+                new Cliente(3L, "Cesa", null, null, "Madrid"),
+                new Cliente(4L, "Dalia", null, null, "Sevilla")),
                 1, 2, 5, 3);
     }
 
@@ -64,10 +64,10 @@ class ClientePaginacionTest {
     @Test
     @DisplayName("Buscar con filtros pasa los filtros Y la paginación al repositorio")
     void buscarCorrecto() {
-        when(clienteRepository.buscarConFiltros(null, null, "Madrid", null, 1, 2, "provincia"))
+        when(clienteRepository.buscarConFiltros(null, "Madrid", 1, 2, "provincia"))
                 .thenReturn(paginaDeEjemplo());
 
-        Pagina<Cliente> resultado = clienteService.buscar(null, null, "Madrid", null, 1, 2, "provincia");
+        Pagina<Cliente> resultado = clienteService.buscar(null, "Madrid", 1, 2, "provincia");
 
         assertEquals(1, resultado.pagina());
     }
@@ -93,7 +93,7 @@ class ClientePaginacionTest {
     @DisplayName("Buscar también valida la paginación")
     void buscarInvalido() {
         assertThrows(IllegalArgumentException.class,
-                () -> clienteService.buscar("Acme", null, null, null, 0, 500, "nombre"));
+                () -> clienteService.buscar("Acme", null, 0, 500, "nombre"));
     }
 
     @Test

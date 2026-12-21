@@ -2,16 +2,16 @@ package com.gestioncomercial.cliente.infrastructure.web.dto;
 
 import com.gestioncomercial.cliente.domain.model.Cliente;
 
-// datos que devuelve la API al cliente
-public record ClienteResponse(Long id, String nombre, String sector, String provincia, String estado) {
+// datos que devuelve la API
+public record ClienteResponse(Long id, String nombre, String telefono, String email, String provincia) {
 
     // dominio → DTO
     public static ClienteResponse desde(Cliente cliente) {
         return new ClienteResponse(
                 cliente.getId(),
                 cliente.getNombre(),
-                cliente.getSector(),
-                cliente.getProvincia(),
-                cliente.getEstado());
+                cliente.getTelefono(),
+                cliente.getEmail(),
+                cliente.getProvincia());
     }
 }

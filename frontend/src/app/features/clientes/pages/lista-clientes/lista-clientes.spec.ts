@@ -8,7 +8,7 @@ import { ListaClientes } from './lista-clientes';
 // respuesta falsa del backend con un solo cliente
 function paginaCon(nombre: string) {
   return {
-    contenido: [{ id: 1, nombre, sector: 'Hostelería', provincia: 'Málaga', estado: 'ACTIVA' }],
+    contenido: [{ id: 1, nombre, telefono: '600111222', email: null, provincia: 'Málaga' }],
     pagina: 0, tamano: 20, totalElementos: 1, totalPaginas: 1,
   };
 }

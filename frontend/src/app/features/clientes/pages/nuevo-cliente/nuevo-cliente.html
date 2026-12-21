@@ -8,24 +8,21 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline">
-    <mat-label>Sector</mat-label>
-    <input matInput formControlName="sector" maxlength="255" />
-    <mat-error>{{ mensajeDe('sector') }}</mat-error>
+    <mat-label>Teléfono</mat-label>
+    <input matInput type="tel" formControlName="telefono" maxlength="20" />
+    <mat-error>{{ mensajeDe('telefono') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Email</mat-label>
+    <input matInput type="email" formControlName="email" maxlength="255" />
+    <mat-error>{{ mensajeDe('email') }}</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline">
     <mat-label>Provincia</mat-label>
     <input matInput formControlName="provincia" maxlength="255" />
     <mat-error>{{ mensajeDe('provincia') }}</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Estado</mat-label>
-    <select matNativeControl formControlName="estado">
-      <option>Potencial</option>
-      <option>Cliente</option>
-    </select>
-    <mat-error>{{ mensajeDe('estado') }}</mat-error>
   </mat-form-field>
 
   @if (error()) {

@@ -11,13 +11,13 @@ public class ClienteMapper {
 
     // dominio → tabla (para guardar)
     public static ClienteEntity aEntity(Cliente cliente) {
-        return new ClienteEntity(cliente.getId(), cliente.getNombre(), cliente.getSector(),
-                cliente.getProvincia(), cliente.getEstado());
+        return new ClienteEntity(cliente.getId(), cliente.getNombre(), cliente.getTelefono(),
+                cliente.getEmail(), cliente.getProvincia());
     }
 
     // tabla → dominio (al leer)
     public static Cliente aDominio(ClienteEntity entity) {
-        return new Cliente(entity.getId(), entity.getNombre(), entity.getSector(),
-                entity.getProvincia(), entity.getEstado());
+        return new Cliente(entity.getId(), entity.getNombre(), entity.getTelefono(),
+                entity.getEmail(), entity.getProvincia());
     }
 }

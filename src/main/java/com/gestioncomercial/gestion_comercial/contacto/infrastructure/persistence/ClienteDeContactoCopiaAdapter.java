@@ -8,7 +8,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Clie
 import com.gestioncomercial.gestion_comercial.copiacliente.infrastructure.persistence.CopiaClienteEntity;
 import com.gestioncomercial.gestion_comercial.copiacliente.infrastructure.persistence.CopiaClienteJpaRepository;
 
-// responde "¿cómo se llamal cliente X?" mirando la COPIA LOCAL (tabla copia_clientes),
+// responde "¿cómo se llama el cliente X?" mirando la COPIA LOCAL (tabla copia_clientes),
 // que mantienen al día los eventos de Kafka. Ya NO pregunta a cliente-service por HTTP:
 // si cliente-service está caído, los contactos siguen funcionando
 @Component

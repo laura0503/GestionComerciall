@@ -30,7 +30,7 @@ class ClienteEventoListenerTest {
     private ClienteConsultaPort clientes;
 
     private ClienteEvento evento(String tipo, Long id) {
-        return new ClienteEvento(tipo, id, "Acme", "Tecnología", "Madrid", "Cliente", Instant.now());
+        return new ClienteEvento(tipo, id, "Acme", "600111222", "acme@email.com", "Madrid", Instant.now());
     }
 
     @Test

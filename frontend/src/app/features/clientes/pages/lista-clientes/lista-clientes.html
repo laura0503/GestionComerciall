@@ -22,11 +22,10 @@
                     <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
                     <div class="datos">
                         <strong>{{ cliente.nombre }}</strong>
-                        <span>{{ cliente.sector }}</span>
+                        <span>{{ cliente.telefono || 'Sin teléfono' }}</span>
                     </div>
 
                     <span class="provincia">{{ cliente.provincia }}</span>
-                    <span class="estado">{{ cliente.estado }}</span>
                 </a>
             </li>
         }

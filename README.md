@@ -222,7 +222,7 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 | Servicio | Base de datos | Migraciones |
 | --- | --- | --- |
 | Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
-| `cliente-service` | `clientedb` | `V1`: `empresas` · `V2`: auditoría en `empresas` · `V3`: `empresas` pasa a llamarse `clientes` |
+| `cliente-service` | `clientedb` | `V1`: `empresas` · `V2`: auditoría en `empresas` · `V3`: `empresas` pasa a llamarse `clientes` · `V4`: fuera `sector` y `estado`, dentro `telefono` y `email` |
 | `cita-service` | `citadb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` · `V4`: `actividades` pasa a llamarse `citas` (tipos nuevos) · `V5`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
 
 Cada `V1` reproduce el esquema que había creado Hibernate antes de usar Flyway. Las bases de datos que ya existían se marcaron como versión 1 sin ejecutar nada (`spring.flyway.baseline-on-migrate=true`), así que sus datos no se tocaron. En una base de datos vacía (un volumen nuevo o los tests), la `V1` se ejecuta desde cero.
@@ -596,13 +596,13 @@ En todos los módulos, el `id` lo asigna la base de datos: si el cliente lo incl
 | Campo | Tipo | Obligatorio | Descripción |
 | --- | --- | --- | --- |
 | `id` | `Long` | Autogenerado | Identificador único |
-| `nombre` | `String` | Sí | Razón social o nombre comercial |
-| `sector` | `String` | Sí | Sector de cita |
-| `provincia` | `String` | Sí | Provincia de la sede |
-| `estado` | `String` | Sí | Situación comercial (p. ej. `Cliente`, `Potencial`, `Inactiva`) |
+| `nombre` | `String` | Sí | Nombre del cliente (una persona o una familia) |
+| `telefono` | `String` | No | Hasta 20 caracteres |
+| `email` | `String` | No | Tiene que tener formato de email |
+| `provincia` | `String` | Sí | Provincia donde está la casa |
 
 ```json
-{ "id": 1, "nombre": "Acme S.L.", "sector": "Tecnología", "provincia": "Madrid", "estado": "Cliente" }
+{ "id": 1, "nombre": "Marta Llano", "telefono": "600555101", "email": "marta@email.com", "provincia": "Valladolid" }
 ```
 
 ### Contacto
@@ -720,7 +720,7 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito.
 | --- | --- | --- | --- |
 | `GET` | `/api/clientes` | Listar clientes ([paginado](#paginación)) | `200` |
 | `GET` | `/api/clientes/{id}` | Obtener un cliente | `200` |
-| `GET` | `/api/clientes/buscar` | Búsqueda con filtros combinables (`nombre`, `sector`, `provincia`, `estado`), paginada | `200` |
+| `GET` | `/api/clientes/buscar` | Búsqueda con filtros combinables (`nombre`, `provincia`), paginada | `200` |
 | `POST` | `/api/clientes` | Registrar un cliente | `201` |
 | `POST` | `/api/clientes/lote` | Registrar varias clientes en una única operación | `201` |
 | `PUT` | `/api/clientes/{id}` | Actualizar un cliente | `200` |
@@ -794,8 +794,8 @@ Todos van al gateway (`localhost:8000`). Los ejemplos omiten la cabecera del tok
 curl -X POST http://localhost:8000/api/clientes/lote \
   -H "Content-Type: application/json" \
   -d '[
-        {"nombre":"Acme S.L.","sector":"Tecnología","provincia":"Madrid","estado":"Cliente"},
-        {"nombre":"Bar Pepe","sector":"Hostelería","provincia":"Sevilla","estado":"Potencial"}
+        {"nombre":"Marta Llano","telefono":"600555101","provincia":"Valladolid"},
+        {"nombre":"Familia Ortega","email":"ortega@email.com","provincia":"Sevilla"}
       ]'
 ```
 
@@ -806,7 +806,7 @@ curl -X POST http://localhost:8000/api/clientes/lote \
 Todos los parámetros son opcionales y se combinan entre sí (condición `AND`). El filtro `nombre` busca coincidencias parciales sin distinguir mayúsculas.
 
 ```bash
-curl "http://localhost:8000/api/clientes/buscar?provincia=Madrid&sector=Tecnología"
+curl "http://localhost:8000/api/clientes/buscar?provincia=Valladolid&nombre=marta"
 ```
 
 **Registrar un contacto**
@@ -859,7 +859,8 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 
 | Condición | Código | Mensaje |
 | --- | --- | --- |
-| `nombre`, `sector`, `provincia` o `estado` nulos o vacíos | `400` | `El <campo> del cliente es obligatorio` |
+| `nombre` o `provincia` nulos o vacíos | `400` | `El nombre del cliente es obligatorio` / `La provincia del cliente es obligatoria` |
+| `email` sin formato de email | `400` | `El email no tiene un formato válido` |
 | Lote nulo o vacío | `400` | `La lista de clientes no puede estar vacía` |
 | Identificador inexistente | `404` | `Cliente no encontrado con id {id}` |
 | Borrar un cliente con contactos | `409` | `No se puede borrar el cliente {id} porque tiene contactos` |
@@ -939,7 +940,7 @@ El proyecto cuenta con **156 tests automatizados**: 78 en el monolito, 34 en `cl
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `ProyectoControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesClienteControllerIntegrationTest`, `ClienteIntegrationTest` (en `cliente-service`) y `CitaControllerIntegrationTest` (en `cita-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `cliente-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto, también las rutas de las probes de Kubernetes (`/liveness` y `/readiness`) |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/clientes/{id}/...` que no son de `cliente-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
-| **Eventos (Kafka)** | `EventosClienteKafkaAdapterTest` (en `cliente-service`) y `ClienteEventoListenerTest` (en el monolito y en `cita-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `clientes` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borral cliente en su copia local, también si llega repetido |
+| **Eventos (Kafka)** | `EventosClienteKafkaAdapterTest` (en `cliente-service`) y `ClienteEventoListenerTest` (en el monolito y en `cita-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `clientes` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra el cliente en su copia local, también si llega repetido |
 | **Auditoría** | `AuditoriaTest` (en `libs/auditoria`) | Con una aplicación mínima de prueba y PostgreSQL real: al crear se guarda el usuario, al modificar otro usuario cambia `modificado_por` pero no `creado_por`, y sin usuario se guarda `sistema`. También comprueba que la auto-configuración se carga sola |
 
 Los tests de integración usan un **PostgreSQL de verdad** (la misma imagen `postgres:17` que Docker Compose) gracias a **Testcontainers**: al empezar, arranca un contenedor vacío, Flyway ejecuta las migraciones sobre él y, al terminar, el contenedor se borra. Así los tests comprueban también que las migraciones SQL funcionan y coinciden con las entidades. Cada test deshace sus cambios al terminar (`@Transactional`).

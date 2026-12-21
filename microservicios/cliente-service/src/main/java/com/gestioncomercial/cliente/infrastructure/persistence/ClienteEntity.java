@@ -15,14 +15,14 @@ public class ClienteEntity extends EntidadAuditada { // + quién/cuándo se cre�
     @Id // clave primaria
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String nombre, sector, provincia, estado;
+    private String nombre, telefono, email, provincia;
 
-    public ClienteEntity(Long id, String nombre, String sector, String provincia, String estado) {
+    public ClienteEntity(Long id, String nombre, String telefono, String email, String provincia) {
         this.id = id;
         this.nombre = nombre;
-        this.sector = sector;
+        this.telefono = telefono;
+        this.email = email;
         this.provincia = provincia;
-        this.estado = estado;
     }
 
     // JPA necesita un constructor vacío
@@ -45,12 +45,20 @@ public class ClienteEntity extends EntidadAuditada { // + quién/cuándo se cre�
         this.nombre = nombre;
     }
 
-    public String getSector() {
-        return sector;
+    public String getTelefono() {
+        return telefono;
     }
 
-    public void setSector(String sector) {
-        this.sector = sector;
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getProvincia() {
@@ -59,13 +67,5 @@ public class ClienteEntity extends EntidadAuditada { // + quién/cuándo se cre�
 
     public void setProvincia(String provincia) {
         this.provincia = provincia;
-    }
-
-    public String getEstado() {
-        return estado;
-    }
-
-    public void setEstado(String estado) {
-        this.estado = estado;
     }
 }

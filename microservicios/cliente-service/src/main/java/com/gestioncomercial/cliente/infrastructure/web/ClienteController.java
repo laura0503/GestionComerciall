@@ -88,7 +88,7 @@ public class ClienteController {
 
     @Operation(summary = "Registrar varios clientes", description = "Todos o ninguno: si uno no es válido, no se guarda ninguno")
     @ApiResponse(responseCode = "201", description = "Clientes creados")
-    @ApiResponse(responseCode = "400", description = "Lista vacía o algun cliente no válida")
+    @ApiResponse(responseCode = "400", description = "Lista vacía o algún cliente no válida")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @PostMapping("/lote")
     @ResponseStatus(HttpStatus.CREATED)
@@ -127,20 +127,18 @@ public class ClienteController {
 
     // GET /api/clientes/buscar?provincia=Madrid&page=0&size=20&sort=nombre
     @Operation(summary = "Buscar clientes (paginado)", description = "Filtros opcionales y combinables: nombre (contiene, sin distinguir mayúsculas), "
-            + "sector, provincia y estado. Paginación: page, size y sort")
+            + "y provincia. Paginación: page, size y sort")
     @ApiResponse(responseCode = "200", description = "Página de clientes que cumplen los filtros")
     @ApiResponse(responseCode = "400", description = "page, size o sort no válidos")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @GetMapping("/buscar")
     public Pagina<ClienteResponse> buscar(
             @RequestParam(required = false) String nombre,
-            @RequestParam(required = false) String sector,
             @RequestParam(required = false) String provincia,
-            @RequestParam(required = false) String estado,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "nombre") String sort) {
-        return consultarUseCase.buscar(nombre, sector, provincia, estado, page, size, sort)
+        return consultarUseCase.buscar(nombre, provincia, page, size, sort)
                 .map(ClienteResponse::desde);
     }
 

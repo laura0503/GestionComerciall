@@ -8,8 +8,8 @@ public record ClienteEvento(
         String tipo,
         Long clienteId,
         String nombre,
-        String sector,
+        String telefono,
+        String email,
         String provincia,
-        String estado,
         Instant fecha) {
 }

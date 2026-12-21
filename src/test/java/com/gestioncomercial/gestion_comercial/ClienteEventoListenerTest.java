@@ -29,11 +29,11 @@ class ClienteEventoListenerTest {
     private CopiaClienteJpaRepository copias;
 
     private ClienteEvento evento(String tipo, Long id, String nombre) {
-        return new ClienteEvento(tipo, id, nombre, "Tecnología", "Madrid", "Cliente", Instant.now());
+        return new ClienteEvento(tipo, id, nombre, "600111222", "acme@email.com", "Madrid", Instant.now());
     }
 
     @Test
-    @DisplayName("ClienteCreado guardal cliente en la copia local")
+    @DisplayName("ClienteCreado guarda el cliente en la copia local")
     void creado() {
         listener.recibir(evento("ClienteCreado", 500L, "Acme"));
 
@@ -51,7 +51,7 @@ class ClienteEventoListenerTest {
     }
 
     @Test
-    @DisplayName("ClienteBorrado quital cliente de la copia")
+    @DisplayName("ClienteBorrado quita el cliente de la copia")
     void borrado() {
         listener.recibir(evento("ClienteCreado", 502L, "Acme"));
         listener.recibir(new ClienteEvento("ClienteBorrado", 502L, null, null, null, null, Instant.now()));
