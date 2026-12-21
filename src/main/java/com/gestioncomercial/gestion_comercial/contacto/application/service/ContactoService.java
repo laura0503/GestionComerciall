@@ -14,7 +14,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.in.Crear
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.DatosContacto;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
-import com.gestioncomercial.gestion_comercial.contacto.application.port.out.OportunidadesDeContactoPort;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
 import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
@@ -26,13 +26,13 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
 
     private final ContactoRepositoryPort contactoRepository;
     private final EmpresaDeContactoPort empresas;
-    private final OportunidadesDeContactoPort oportunidades;
+    private final ProyectosDeContactoPort proyectos;
 
     public ContactoService(ContactoRepositoryPort contactoRepository, EmpresaDeContactoPort empresas,
-            OportunidadesDeContactoPort oportunidades) {
+            ProyectosDeContactoPort proyectos) {
         this.contactoRepository = contactoRepository;
         this.empresas = empresas;
-        this.oportunidades = oportunidades;
+        this.proyectos = proyectos;
     }
 
     @Override
@@ -81,8 +81,8 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
     @Override
     public void borrar(Long id) {
         obtener(id); // 404 si no existe
-        if (oportunidades.tieneOportunidades(id)) {
-            throw new ConflictoException("No se puede borrar el contacto " + id + " porque tiene oportunidades");
+        if (proyectos.tieneProyectos(id)) {
+            throw new ConflictoException("No se puede borrar el contacto " + id + " porque tiene proyectos");
         }
         contactoRepository.borrar(id);
     }

@@ -120,7 +120,7 @@ class EmpresaServiceTest {
     void borrarConActividades() {
         when(empresaRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
         when(datosRelacionados.tieneContactos(1L)).thenReturn(false);
-        when(datosRelacionados.tieneOportunidades(1L)).thenReturn(false);
+        when(datosRelacionados.tieneProyectos(1L)).thenReturn(false);
         when(datosRelacionados.tieneActividades(1L)).thenReturn(true);
 
         ConflictoException error = assertThrows(ConflictoException.class, () -> empresaService.borrar(1L));
@@ -129,11 +129,11 @@ class EmpresaServiceTest {
     }
 
     @Test
-    @DisplayName("Borrar una empresa sin contactos, oportunidades ni actividades la borra")
+    @DisplayName("Borrar una empresa sin contactos, proyectos ni actividades la borra")
     void borrarSinDatosRelacionados() {
         when(empresaRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
         when(datosRelacionados.tieneContactos(1L)).thenReturn(false);
-        when(datosRelacionados.tieneOportunidades(1L)).thenReturn(false);
+        when(datosRelacionados.tieneProyectos(1L)).thenReturn(false);
         when(datosRelacionados.tieneActividades(1L)).thenReturn(false);
 
         empresaService.borrar(1L);

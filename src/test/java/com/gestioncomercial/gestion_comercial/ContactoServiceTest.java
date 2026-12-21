@@ -20,7 +20,7 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.in.Conta
 import com.gestioncomercial.gestion_comercial.contacto.application.port.in.DatosContacto;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ContactoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.EmpresaDeContactoPort;
-import com.gestioncomercial.gestion_comercial.contacto.application.port.out.OportunidadesDeContactoPort;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.service.ContactoService;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
 import com.gestioncomercial.gestion_comercial.exception.EmpresaNoEncontradaException;
@@ -37,7 +37,7 @@ class ContactoServiceTest {
     private EmpresaDeContactoPort empresas;
 
     @Mock
-    private OportunidadesDeContactoPort oportunidades;
+    private ProyectosDeContactoPort proyectos;
 
     @InjectMocks
     private ContactoService contactoService; // el de verdad, con los mocks dentro
@@ -100,20 +100,20 @@ class ContactoServiceTest {
     }
 
     @Test
-    @DisplayName("Borrar un contacto con oportunidades lanza 409 y no lo borra")
-    void borrarConOportunidades() {
+    @DisplayName("Borrar un contacto con proyectos lanza 409 y no lo borra")
+    void borrarConProyectos() {
         when(contactoRepository.buscarPorId(1L)).thenReturn(Optional.of(ana()));
-        when(oportunidades.tieneOportunidades(1L)).thenReturn(true);
+        when(proyectos.tieneProyectos(1L)).thenReturn(true);
 
         assertThrows(ConflictoException.class, () -> contactoService.borrar(1L));
         verify(contactoRepository, never()).borrar(any());
     }
 
     @Test
-    @DisplayName("Borrar un contacto sin oportunidades lo borra")
-    void borrarSinOportunidades() {
+    @DisplayName("Borrar un contacto sin proyectos lo borra")
+    void borrarSinProyectos() {
         when(contactoRepository.buscarPorId(1L)).thenReturn(Optional.of(ana()));
-        when(oportunidades.tieneOportunidades(1L)).thenReturn(false);
+        when(proyectos.tieneProyectos(1L)).thenReturn(false);
 
         contactoService.borrar(1L);
 

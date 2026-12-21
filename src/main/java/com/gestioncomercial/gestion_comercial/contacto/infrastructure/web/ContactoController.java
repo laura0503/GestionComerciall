@@ -105,12 +105,12 @@ public class ContactoController {
     }
 
     @Operation(summary = "Eliminar un contacto",
-            description = "Solo ADMIN. No se puede si aparece en alguna oportunidad")
+            description = "Solo ADMIN. No se puede si aparece en algun proyecto")
     @ApiResponse(responseCode = "204", description = "Contacto eliminado")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
     @ApiResponse(responseCode = "404", description = "No existe el contacto")
-    @ApiResponse(responseCode = "409", description = "El contacto tiene oportunidades")
+    @ApiResponse(responseCode = "409", description = "El contacto tiene proyectos")
     @DeleteMapping("/contactos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void borrar(@PathVariable Long id) {

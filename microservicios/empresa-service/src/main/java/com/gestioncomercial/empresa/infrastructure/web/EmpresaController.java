@@ -112,7 +112,7 @@ public class EmpresaController {
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
     @ApiResponse(responseCode = "404", description = "No existe la empresa")
-    @ApiResponse(responseCode = "409", description = "Tiene contactos, oportunidades o actividades")
+    @ApiResponse(responseCode = "409", description = "Tiene contactos, proyectos o actividades")
     @ApiResponse(responseCode = "503", description = "Otro servicio no responde")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

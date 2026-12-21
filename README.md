@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/laura0503/GestionComerciall/actions/workflows/ci.yml/badge.svg)
 
-Backend de un **CRM (Customer Relationship Management)** desarrollado con **Spring Boot** y **arquitectura hexagonal**, orientado a la gestión de la cartera comercial de una empresa: clientes y potenciales clientes, sus personas de contacto, las oportunidades de venta abiertas con cada uno y las actividades comerciales (llamadas, reuniones, correos y tareas).
+Backend de un **CRM (Customer Relationship Management)** desarrollado con **Spring Boot** y **arquitectura hexagonal**, orientado a la gestión de la cartera comercial de una empresa: clientes y potenciales clientes, sus personas de contacto, los proyectos de venta abiertas con cada uno y las actividades comerciales (llamadas, reuniones, correos y tareas).
 
-La versión actual implementa cuatro módulos de negocio relacionados entre sí (**Empresas**, **Contactos**, **Oportunidades de venta** y **Actividades**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
+La versión actual implementa cuatro módulos de negocio relacionados entre sí (**Empresas**, **Contactos**, **Proyectos** y **Actividades**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
 
-El proyecto está en plena **migración a microservicios**: **Empresas** (`empresa-service`, puerto 8081) y **Actividades** (`actividad-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y oportunidades siguen en el monolito (puerto 8080). Delante de todos hay un **API Gateway** (puerto 8000), la única puerta de entrada para el cliente. Ver [Microservicios](#microservicios).
+El proyecto está en plena **migración a microservicios**: **Empresas** (`empresa-service`, puerto 8081) y **Actividades** (`actividad-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y proyectos siguen en el monolito (puerto 8080). Delante de todos hay un **API Gateway** (puerto 8000), la única puerta de entrada para el cliente. Ver [Microservicios](#microservicios).
 
 > **Estado:** en desarrollo activo. Consulta la [hoja de ruta](#hoja-de-ruta) para ver las funcionalidades previstas.
 
@@ -120,7 +120,7 @@ PostgreSQL crea las tres bases de datos solo, la primera vez que arranca: `gesti
 | Servicio | URL | Qué contiene |
 | --- | --- | --- |
 | **`api-gateway`** | **`http://localhost:8000`** | **La entrada para el cliente**: reenvía cada petición al servicio que toca |
-| Monolito | `http://localhost:8080` | Usuarios (login), contactos y oportunidades |
+| Monolito | `http://localhost:8080` | Usuarios (login), contactos y proyectos |
 | `empresa-service` | `http://localhost:8081` | Empresas |
 | `actividad-service` | `http://localhost:8082` | Actividades |
 
@@ -174,7 +174,7 @@ Arriba a la derecha, el desplegable **Select a definition** cambia de servicio:
 
 | Definición | Especificación OpenAPI (JSON) | La genera |
 | --- | --- | --- |
-| Monolito (login, contactos, oportunidades) | `http://localhost:8000/v3/api-docs` | El monolito |
+| Monolito (login, contactos, proyectos) | `http://localhost:8000/v3/api-docs` | El monolito |
 | `empresa-service` | `http://localhost:8000/docs/empresa-service` | `empresa-service` (`/v3/api-docs`), a través del gateway |
 | `actividad-service` | `http://localhost:8000/docs/actividad-service` | `actividad-service` (`/v3/api-docs`), a través del gateway |
 
@@ -221,7 +221,7 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 
 | Servicio | Base de datos | Migraciones |
 | --- | --- | --- |
-| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` |
+| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) |
 | `empresa-service` | `empresadb` | `V1`: `empresas` · `V2`: auditoría en `empresas` |
 | `actividad-service` | `actividaddb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` |
 
@@ -303,7 +303,7 @@ Estas reglas son **las mismas en los tres servicios**. El login solo existe en e
 
 ## Auditoría
 
-Cada fila de `empresas`, `contacto`, `oportunidad` y `actividades` guarda **quién la creó, quién la modificó por última vez y cuándo**. Los valores los rellena Spring Data JPA al guardar; el usuario es el email del token JWT, o `sistema` si no hay usuario (por ejemplo, al procesar un evento de Kafka).
+Cada fila de `empresas`, `contacto`, `proyecto` y `actividades` guarda **quién la creó, quién la modificó por última vez y cuándo**. Los valores los rellena Spring Data JPA al guardar; el usuario es el email del token JWT, o `sistema` si no hay usuario (por ejemplo, al procesar un evento de Kafka).
 
 | Columna | Valor |
 | --- | --- |
@@ -327,7 +327,7 @@ Las columnas de auditoría no se devuelven en la API; se consultan en la base de
 
 Los módulos de empresas y de actividades se han separado del monolito y son **aplicaciones independientes**, en `microservicios/empresa-service` y `microservicios/actividad-service`, cada una con su propio `pom.xml`, su propia clase `main`, su propio puerto y su propia base de datos.
 
-Contactos y oportunidades siguen juntos en el monolito a propósito: una oportunidad apunta a un contacto (clave foránea), y separarlos obligaría a comprobar esa relación por HTTP en cada operación. Las actividades, en cambio, solo dependen de la empresa, así que eran las más fáciles de sacar.
+Contactos y proyectos siguen juntos en el monolito a propósito: un proyecto apunta a un contacto (clave foránea), y separarlos obligaría a comprobar esa relación por HTTP en cada operación. Las actividades, en cambio, solo dependen de la empresa, así que eran las más fáciles de sacar.
 
 ```
                                  Cliente
@@ -339,14 +339,14 @@ Contactos y oportunidades siguen juntos en el monolito a propósito: una oportun
           Monolito (8080)    empresa-service (8081)   actividad-service (8082)
           ├── usuario        └── empresa              └── actividad
           ├── contacto              │                        │
-          └── oportunidad       empresadb               actividaddb
+          └── proyecto       empresadb               actividaddb
                 │
             gestiondb
 
 Quién llama           A quién               Para qué
 Monolito          ──► empresa-service       ¿existe la empresa?  (reenvía el token)
 actividad-service ──► empresa-service       ¿existe la empresa?  (reenvía el token)
-empresa-service   ──► Monolito              ¿tiene contactos / oportunidades?  (/internal, sin token)
+empresa-service   ──► Monolito              ¿tiene contactos / proyectos?  (/internal, sin token)
 empresa-service   ──► actividad-service     ¿tiene actividades?                (/internal, sin token)
 ```
 
@@ -359,10 +359,10 @@ El gateway prueba las rutas **en orden** y usa la primera que encaja, así que l
 | Orden | URL | Servicio |
 | --- | --- | --- |
 | 1 | `/api/empresas/*/actividades` | `actividad-service` |
-| 2 | `/api/empresas/*/contactos`, `/api/empresas/*/oportunidades` | Monolito |
+| 2 | `/api/empresas/*/contactos`, `/api/empresas/*/proyectos` | Monolito |
 | 3 | `/api/empresas`, `/api/empresas/**` | `empresa-service` |
 | 4 | `/api/actividades`, `/api/actividades/**` | `actividad-service` |
-| 5 | `/api/auth/**`, `/api/contactos/**`, `/api/oportunidades/**`, Swagger | Monolito |
+| 5 | `/api/auth/**`, `/api/contactos/**`, `/api/proyectos/**`, Swagger | Monolito |
 | 6 | `/docs/empresa-service`, `/docs/actividad-service` | El `/v3/api-docs` de cada microservicio |
 
 - **No toca la seguridad.** Reenvía la cabecera `Authorization` tal cual; cada servicio sigue comprobando el token. El gateway no conoce `JWT_SECRETO`.
@@ -379,7 +379,7 @@ Los servicios se comunican de dos formas: con **eventos de Kafka** cuando solo n
 | --- | --- | --- | --- |
 | `empresas` (3 particiones, **compactado**) | `empresa-service` | `EmpresaCreada`, `EmpresaActualizada`, `EmpresaBorrada` (clave: el id de la empresa, para que los de una misma empresa lleguen en orden) Monolito (grupo `gestion-comercial`) y `actividad-service` (grupo `actividad-service`): cada uno mantiene su **copia local** de las empresas (tabla `copia_empresas`, id y nombre, en su propia base de datos) |
 
-El monolito y `actividad-service` ya **no preguntan a `empresa-service`** si una empresa existe o cómo se llama: miran su copia. Por eso los contactos, las oportunidades y las actividades **siguen funcionando aunque `empresa-service` esté caído**. Como cada servicio es un **grupo** distinto, los dos reciben todos los eventos, cada uno a su ritmo. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
+El monolito y `actividad-service` ya **no preguntan a `empresa-service`** si una empresa existe o cómo se llama: miran su copia. Por eso los contactos, los proyectos y las actividades **siguen funcionando aunque `empresa-service` esté caído**. Como cada servicio es un **grupo** distinto, los dos reciben todos los eventos, cada uno a su ritmo. A cambio, la copia puede ir unos milisegundos por detrás (*consistencia eventual*).
 
 - **Carga inicial:** `POST /api/empresas/republicar` (solo ADMIN) vuelve a publicar todas las empresas como `EmpresaActualizada`, página a página. Se usó una vez para las empresas creadas antes de Kafka. `actividad-service` ya no la necesitó: al ser un consumidor nuevo, leyó el topic compactado desde el principio y rellenó su copia solo.
 - **Topic compactado:** Kafka guarda para siempre el último evento de cada empresa, así que un consumidor nuevo puede reconstruir todas las empresas leyendo el topic desde el principio.
@@ -391,14 +391,14 @@ El monolito y `actividad-service` ya **no preguntan a `empresa-service`** si una
 
 | Quién pregunta | Qué necesita | Cómo |
 | --- | --- | --- |
-| `empresa-service` | Antes de borrar: si la empresa tiene contactos u oportunidades | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-oportunidades` (responden `true` o `false`) |
+| `empresa-service` | Antes de borrar: si la empresa tiene contactos o proyectos | `GET 8080/internal/empresas/{id}/tiene-contactos` y `tiene-proyectos` (responden `true` o `false`) |
 | `empresa-service` | Antes de borrar: si la empresa tiene actividades | `GET 8082/internal/empresas/{id}/tiene-actividades` |
 
-Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado. Lo mismo pasó al cambiar HTTP por la copia local en el monolito: `ContactoService` y `OportunidadService` siguen usando el mismo puerto (`EmpresaDeContactoPort`, `EmpresaDeOportunidadPort`), y solo se cambió el adaptador HTTP por uno que lee `copia_empresas`.
+Las llamadas se hacen con `RestClient` dentro de **adaptadores HTTP** (`infrastructure/http`). Gracias a la arquitectura hexagonal, la migración **solo ha cambiado adaptadores**: los servicios, los puertos y el dominio no se han tocado. Lo mismo pasó al cambiar HTTP por la copia local en el monolito: `ContactoService` y `ProyectoService` siguen usando el mismo puerto (`EmpresaDeContactoPort`, `EmpresaDeProyectoPort`), y solo se cambió el adaptador HTTP por uno que lee `copia_empresas`.
 
 ### Decisiones
 
-- **Una base de datos por servicio.** Entre dos bases de datos no puede haber claves foráneas, así que contactos, oportunidades y actividades guardan solo el `empresaId`. La existencia de la empresa la comprueba la aplicación, preguntando a `empresa-service`.
+- **Una base de datos por servicio.** Entre dos bases de datos no puede haber claves foráneas, así que contactos, proyectos y actividades guardan solo el `empresaId`. La existencia de la empresa la comprueba la aplicación, preguntando a `empresa-service`.
 - **Endpoints internos sin llamada de vuelta.** Los `/internal/**` consultan directamente `existsByEmpresaId`. Si usaran los servicios (por ejemplo, `ContactoService.listarPorEmpresa`), el monolito volvería a preguntar a `empresa-service`, y se formaría un círculo. Lo mismo hace `actividad-service`.
 - **Si un servicio está caído, la operación falla (500).** Por ejemplo, si el monolito o `actividad-service` no responden, `empresa-service` **no borra** la empresa: es más seguro no borrar que dejar contactos apuntando a una empresa que ya no existe.
 - **Tests sin depender del otro servicio.** Los tests sustituyen los puertos HTTP por mocks (`@MockitoBean`), así que no necesitan otros servicios arrancados.
@@ -410,7 +410,7 @@ Se siguió el **patrón estrangulador** (*strangler fig*): el microservicio fue 
 | Paso | Qué se hizo |
 | --- | --- |
 | 1 | Crear `empresa-service` con su base de datos `empresadb` y copiar las empresas |
-| 2 | Contacto, oportunidad y actividad dejan de leer la tabla `empresas` y preguntan por HTTP |
+| 2 | Contacto, proyecto y actividad dejan de leer la tabla `empresas` y preguntan por HTTP |
 | 3 | Sustituir `@ManyToOne EmpresaEntity` por `Long empresaId` y borrar las claves foráneas en PostgreSQL |
 | 4 | `empresa-service` pregunta al monolito antes de borrar una empresa |
 | 5 | Proteger `empresa-service` con JWT y borrar el módulo `empresa` del monolito |
@@ -509,7 +509,7 @@ GestionComerciall/
 │   │       ├── persistence/    Entidad JPA, repositorio, mapper y adaptadores de salida
 │   │       ├── http/           Adaptadores que preguntan a empresa-service
 │   │       └── config/         Registro del servicio como bean de Spring
-│   ├── oportunidad/            (misma estructura)
+│   ├── proyecto/            (misma estructura)
 │   ├── usuario/                (misma estructura + infrastructure/security: BCrypt y JWT)
 │   ├── interno/                Endpoints /internal para empresa-service
 │   ├── exception/              Gestión común de errores (GlobalExceptionHandler)
@@ -558,7 +558,7 @@ GestionComerciall/
 
 | Capa | Pieza | Responsabilidad |
 | --- | --- | --- |
-| **Dominio** | `Empresa`, `Contacto`, `Oportunidad`, `Actividad` | Datos y reglas de negocio. Se crean con métodos de fábrica (`nueva()`) que validan, y solo cambian a través de métodos que aplican las reglas (`actualizar()`, `cambiarFase()`, `completar()`) |
+| **Dominio** | `Empresa`, `Contacto`, `Proyecto`, `Actividad` | Datos y reglas de negocio. Se crean con métodos de fábrica (`nueva()`) que validan, y solo cambian a través de métodos que aplican las reglas (`actualizar()`, `cambiarFase()`, `completar()`) |
 | **Aplicación** | Puertos `in` (`CrearEmpresaUseCase`, `CambiarFaseUseCase`…) | Contratos de entrada: una interfaz por acción de negocio |
 | | Puertos `out` (`EmpresaRepositoryPort`, `DatosRelacionadosPort`…) | Contratos de salida: lo que el núcleo necesita, sin saber cómo se obtiene |
 | | `*Service` | Coordina el dominio y los puertos. No lleva anotaciones de Spring |
@@ -569,8 +569,8 @@ GestionComerciall/
 
 ### Decisiones de diseño
 
-- **Relaciones por identificador en el dominio.** El modelo de dominio guarda solo el `id` de las entidades relacionadas (`empresaId`, `contactoId`). La relación oportunidad → contacto usa `@ManyToOne` en la entidad JPA, porque los dos viven en la misma base de datos. Las relaciones con empresa son solo un `Long empresaId`, sin clave foránea, porque las empresas viven en otro servicio.
-- **Módulos desacoplados.** Cuando un módulo necesita información de otro, lo pide a través de un puerto propio y mínimo (por ejemplo, `EmpresaDeContactoPort.buscarNombre()` o `ContactoResumen` en oportunidades), nunca usando directamente el dominio del otro módulo.
+- **Relaciones por identificador en el dominio.** El modelo de dominio guarda solo el `id` de las entidades relacionadas (`empresaId`, `contactoId`). La relación proyecto → contacto usa `@ManyToOne` en la entidad JPA, porque los dos viven en la misma base de datos. Las relaciones con empresa son solo un `Long empresaId`, sin clave foránea, porque las empresas viven en otro servicio.
+- **Módulos desacoplados.** Cuando un módulo necesita información de otro, lo pide a través de un puerto propio y mínimo (por ejemplo, `EmpresaDeContactoPort.buscarNombre()` o `ContactoResumen` en proyectos), nunca usando directamente el dominio del otro módulo.
 - **La API nunca expone el dominio ni las entidades JPA.** Los controladores reciben un `*Request` y devuelven un `*Response`.
 
 ---
@@ -583,11 +583,11 @@ GestionComerciall/
 EMPRESAS 1 ────┼──────────── * CONTACTO
                │                   1
                │                   │ (opcional)
-               └──── * OPORTUNIDAD *
+               └──── * PROYECTO *
 ```
 
-- Una **empresa** tiene muchos **contactos**, **oportunidades** y **actividades**. Las empresas están en `empresadb` y el resto en `gestiondb`: la relación se guarda solo con el `empresaId`.
-- Cada **oportunidad** pertenece a una empresa y puede tener un **contacto principal**, que debe ser de esa misma empresa.
+- Una **empresa** tiene muchos **contactos**, **proyectos** y **actividades**. Las empresas están en `empresadb` y el resto en `gestiondb`: la relación se guarda solo con el `empresaId`.
+- Cada **proyecto** pertenece a una empresa y puede tener un **contacto principal**, que debe ser de esa misma empresa.
 
 En todos los módulos, el `id` lo asigna la base de datos: si el cliente lo incluye en el cuerpo de un `POST` o `PUT`, se ignora.
 
@@ -626,15 +626,15 @@ La respuesta incluye además `empresaNombre`:
 }
 ```
 
-### Oportunidad
+### Proyecto
 
 | Campo | Tipo | Obligatorio | Descripción |
 | --- | --- | --- | --- |
 | `id` | `Long` | Autogenerado | Identificador único |
 | `titulo` | `String` | Sí | Descripción breve de la venta |
-| `importe` | `BigDecimal` | Sí | Importe estimado (no negativo, 2 decimales) |
-| `fase` | `Fase` | No | Fase del embudo. Por defecto, `PROSPECCION` |
-| `fechaCierrePrevista` | `LocalDate` | No | Formato `AAAA-MM-DD` |
+| `presupuesto` | `BigDecimal` | Sí | Presupuesto del proyecto (no negativo, 2 decimales) |
+| `fase` | `Fase` | No | Fase del proyecto. Por defecto, `IDEA` |
+| `fechaEntrega` | `LocalDate` | No | Formato `AAAA-MM-DD` |
 | `empresaId` | `Long` | Sí | Empresa a la que se vende |
 | `contactoId` | `Long` | No | Contacto principal (de la misma empresa) |
 
@@ -642,22 +642,22 @@ La respuesta incluye además `empresaNombre` y `contactoNombre`:
 
 ```json
 {
-  "id": 1, "titulo": "Renovación de 50 licencias", "importe": 12000.50, "fase": "PROPUESTA",
-  "fechaCierrePrevista": "2026-12-15", "empresaId": 1, "empresaNombre": "Acme S.L.",
+  "id": 1, "titulo": "El salón de Marta", "presupuesto": 12000.50, "fase": "DISENO",
+  "fechaEntrega": "2026-12-15", "empresaId": 1, "empresaNombre": "Acme S.L.",
   "contactoId": 1, "contactoNombre": "Ana"
 }
 ```
 
-#### Embudo de ventas
+#### Fases del proyecto
 
 | Fase | Significado |
 | --- | --- |
-| `PROSPECCION` | Se ha detectado una posible venta |
-| `CUALIFICACION` | Hay interés real y presupuesto |
-| `PROPUESTA` | Se ha enviado presupuesto |
-| `NEGOCIACION` | Ajuste de precio y condiciones |
-| `GANADA` | Venta cerrada |
-| `PERDIDA` | Venta descartada |
+| `IDEA` | El cliente ha pedido algo y se está pensando |
+| `DISENO` | Eligiendo colores y muebles, haciendo presupuesto |
+| `COMPRAS` | Pidiendo muebles y materiales |
+| `OBRA` | Montaje en la casa |
+| `ENTREGADO` | Terminado |
+| `CANCELADO` | El cliente no siguió adelante |
 
 ### Actividad
 
@@ -690,13 +690,13 @@ Todos los endpoints se usan a través del **API Gateway**: `http://localhost:800
 
 ### Paginación
 
-Los listados generales (`/api/empresas`, `/api/empresas/buscar`, `/api/contactos` y `/api/oportunidades`) devuelven **una página** de resultados, no todos. Admiten tres parámetros opcionales:
+Los listados generales (`/api/empresas`, `/api/empresas/buscar`, `/api/contactos` y `/api/proyectos`) devuelven **una página** de resultados, no todos. Admiten tres parámetros opcionales:
 
 | Parámetro | Por defecto | Significado |
 | --- | --- | --- |
 | `page` | `0` | Número de página (la primera es la 0) |
 | `size` | `20` | Elementos por página (entre 1 y 100) |
-| `sort` | `nombre` (`id` en oportunidades) | Campo por el que se ordena |
+| `sort` | `nombre` (`id` en proyectos) | Campo por el que se ordena |
 
 ```json
 GET /api/contactos?page=1&size=2&sort=apellidos
@@ -724,7 +724,7 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito.
 | `POST` | `/api/empresas` | Registrar una empresa | `201` |
 | `POST` | `/api/empresas/lote` | Registrar varias empresas en una única operación | `201` |
 | `PUT` | `/api/empresas/{id}` | Actualizar una empresa | `200` |
-| `DELETE` | `/api/empresas/{id}` | Eliminar una empresa (sin contactos, oportunidades ni actividades) | `204` |
+| `DELETE` | `/api/empresas/{id}` | Eliminar una empresa (sin contactos, proyectos ni actividades) | `204` |
 
 ### Usuarios (monolito, puerto 8080)
 
@@ -747,19 +747,19 @@ Un usuario desactivado no puede hacer login: aunque su contraseña sea correcta,
 | `GET` | `/api/empresas/{empresaId}/contactos` | Contactos de una empresa | `200` |
 | `POST` | `/api/contactos` | Registrar un contacto | `201` |
 | `PUT` | `/api/contactos/{id}` | Actualizar un contacto (puede cambiar de empresa) | `200` |
-| `DELETE` | `/api/contactos/{id}` | Eliminar un contacto (sin oportunidades) | `204` |
+| `DELETE` | `/api/contactos/{id}` | Eliminar un contacto (sin proyectos) | `204` |
 
-### Oportunidades (monolito, puerto 8080)
+### Proyectos (monolito, puerto 8080)
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
-| `GET` | `/api/oportunidades` | Listar oportunidades ([paginado](#paginación)); admite `?fase=PROPUESTA` | `200` |
-| `GET` | `/api/oportunidades/{id}` | Obtener una oportunidad | `200` |
-| `GET` | `/api/empresas/{empresaId}/oportunidades` | Oportunidades de una empresa | `200` |
-| `POST` | `/api/oportunidades` | Registrar una oportunidad | `201` |
-| `PUT` | `/api/oportunidades/{id}` | Actualizar una oportunidad | `200` |
-| `PATCH` | `/api/oportunidades/{id}/fase` | Mover la oportunidad a otra fase | `200` |
-| `DELETE` | `/api/oportunidades/{id}` | Eliminar una oportunidad | `204` |
+| `GET` | `/api/proyectos` | Listar proyectos ([paginado](#paginación)); admite `?fase=DISENO` | `200` |
+| `GET` | `/api/proyectos/{id}` | Obtener un proyecto | `200` |
+| `GET` | `/api/empresas/{empresaId}/proyectos` | Proyectos de una empresa | `200` |
+| `POST` | `/api/proyectos` | Registrar un proyecto | `201` |
+| `PUT` | `/api/proyectos/{id}` | Actualizar un proyecto | `200` |
+| `PATCH` | `/api/proyectos/{id}/fase` | Mover el proyecto a otra fase | `200` |
+| `DELETE` | `/api/proyectos/{id}` | Eliminar un proyecto | `204` |
 
 ### Actividades (`actividad-service`, puerto 8082)
 
@@ -781,7 +781,7 @@ Los usa `empresa-service` antes de borrar una empresa, llamando **directamente**
 | Servicio | Método | Endpoint | Respuesta |
 | --- | --- | --- | --- |
 | Monolito (8080) | `GET` | `/internal/empresas/{id}/tiene-contactos` | `200` + `true` / `false` |
-| Monolito (8080) | `GET` | `/internal/empresas/{id}/tiene-oportunidades` | `200` + `true` / `false` |
+| Monolito (8080) | `GET` | `/internal/empresas/{id}/tiene-proyectos` | `200` + `true` / `false` |
 | `actividad-service` (8082) | `GET` | `/internal/empresas/{id}/tiene-actividades` | `200` + `true` / `false` |
 
 ### Ejemplos de uso
@@ -817,16 +817,16 @@ curl -X POST http://localhost:8000/api/contactos \
   -d '{"nombre":"Ana","apellidos":"López García","cargo":"Directora de compras","email":"ana@acme.com","empresaId":1}'
 ```
 
-**Registrar una oportunidad y avanzarla en el embudo**
+**Registrar un proyecto y moverlo de fase**
 
 ```bash
-curl -X POST http://localhost:8000/api/oportunidades \
+curl -X POST http://localhost:8000/api/proyectos \
   -H "Content-Type: application/json" \
-  -d '{"titulo":"Renovación de 50 licencias","importe":12000.50,"fechaCierrePrevista":"2026-12-15","empresaId":1,"contactoId":1}'
+  -d '{"titulo":"El salón de Marta","presupuesto":12000.50,"fechaEntrega":"2026-12-15","empresaId":1,"contactoId":1}'
 
-curl -X PATCH http://localhost:8000/api/oportunidades/1/fase \
+curl -X PATCH http://localhost:8000/api/proyectos/1/fase \
   -H "Content-Type: application/json" \
-  -d '{"fase":"NEGOCIACION"}'
+  -d '{"fase":"OBRA"}'
 ```
 
 **Registrar y completar una actividad**
@@ -843,9 +843,9 @@ curl -X PATCH http://localhost:8000/api/actividades/1/completar
 
 ```bash
 curl http://localhost:8000/api/empresas/1/contactos
-curl http://localhost:8000/api/empresas/1/oportunidades
+curl http://localhost:8000/api/empresas/1/proyectos
 curl http://localhost:8000/api/empresas/1/actividades
-curl "http://localhost:8000/api/oportunidades?fase=PROPUESTA"
+curl "http://localhost:8000/api/proyectos?fase=DISENO"
 curl http://localhost:8000/api/actividades/vencidas
 ```
 
@@ -863,7 +863,7 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 | Lote nulo o vacío | `400` | `La lista de empresas no puede estar vacía` |
 | Identificador inexistente | `404` | `Empresa no encontrada con id {id}` |
 | Borrar una empresa con contactos | `409` | `No se puede borrar la empresa {id} porque tiene contactos` |
-| Borrar una empresa con oportunidades | `409` | `No se puede borrar la empresa {id} porque tiene oportunidades` |
+| Borrar una empresa con proyectos | `409` | `No se puede borrar la empresa {id} porque tiene proyectos` |
 | Borrar una empresa con actividades | `409` | `No se puede borrar la empresa {id} porque tiene actividades` |
 | Borrar una empresa con el monolito caído | `500` | No se borra: no se puede comprobar si tiene datos relacionados |
 
@@ -876,20 +876,20 @@ Las reglas de negocio se aplican en el **modelo de dominio** y en los **servicio
 | `email` sin `@` | `400` | `El email del contacto no es válido` |
 | Contacto inexistente | `404` | `Contacto no encontrado con id {id}` |
 | Empresa inexistente | `404` | `Empresa no encontrada con id {id}` |
-| Borrar un contacto con oportunidades | `409` | `No se puede borrar el contacto {id} porque tiene oportunidades` |
-| `empresa-service` caído (en contactos y oportunidades) | `500` | No se puede comprobar la empresa |
+| Borrar un contacto con proyectos | `409` | `No se puede borrar el contacto {id} porque tiene proyectos` |
+| `empresa-service` caído (en contactos y proyectos) | `500` | No se puede comprobar la empresa |
 
-### Oportunidades
+### Proyectos
 
 | Condición | Código | Mensaje |
 | --- | --- | --- |
-| `titulo` nulo o vacío | `400` | `El título de la oportunidad es obligatorio` |
-| `importe` nulo | `400` | `El importe de la oportunidad es obligatorio` |
-| `importe` negativo | `400` | `El importe no puede ser negativo` |
-| `empresaId` nulo | `400` | `La empresa de la oportunidad es obligatoria` |
+| `titulo` nulo o vacío | `400` | `El título del proyecto es obligatorio` |
+| `presupuesto` nulo | `400` | `El presupuesto del proyecto es obligatorio` |
+| `presupuesto` negativo | `400` | `El presupuesto no puede ser negativo` |
+| `empresaId` nulo | `400` | `La empresa del proyecto es obligatoria` |
 | Contacto de otra empresa | `400` | `El contacto {id} no pertenece a la empresa {id}` |
 | `fase` nula en el `PATCH` | `400` | `La fase es obligatoria` |
-| Oportunidad, empresa o contacto inexistentes | `404` | `… no encontrad… con id {id}` |
+| Proyecto, empresa o contacto inexistentes | `404` | `… no encontrad… con id {id}` |
 
 ### Actividades (`actividad-service`)
 
@@ -935,8 +935,8 @@ El proyecto cuenta con **156 tests automatizados**: 78 en el monolito, 34 en `em
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |
-| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `OportunidadServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
-| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `OportunidadControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
+| **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `ProyectoServiceTest`, `UsuarioServiceTest`, `EmpresaServiceTest` y `EmpresaPaginacionTest` (en `empresa-service`) y `ActividadServiceTest` (en `actividad-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
+| **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `ProyectoControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesEmpresaControllerIntegrationTest`, `EmpresaIntegrationTest` (en `empresa-service`) y `ActividadControllerIntegrationTest` (en `actividad-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `empresa-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
 | **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto, también las rutas de las probes de Kubernetes (`/liveness` y `/readiness`) |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/empresas/{id}/...` que no son de `empresa-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
 | **Eventos (Kafka)** | `EventosEmpresaKafkaAdapterTest` (en `empresa-service`) y `EmpresaEventoListenerTest` (en el monolito y en `actividad-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `empresas` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra la empresa en su copia local, también si llega repetido |
@@ -995,7 +995,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 1 | DTOs de entrada y salida | Completado |
 | 1 | Gestión centralizada de errores con respuestas 400 / 404 / 409 | Completado |
 | 2 | Gestión de **contactos** asociados a cada empresa | Completado |
-| 2 | Gestión de **oportunidades de venta** y embudo comercial | Completado |
+| 2 | Gestión de **proyectos** y sus fases | Completado |
 | 2 | Registro de **actividades** (llamadas, reuniones, correos, tareas) | Completado |
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
@@ -1025,7 +1025,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 ## Limitaciones conocidas
 
 - Un token (JWT) ya emitido no se puede anular: sigue valiendo hasta que caduca, como mucho 15 minutos (por ejemplo, después de desactivar a un usuario). Lo que sí se anula es la sesión (el *refresh token*).
-- Contactos, oportunidades y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
-- Si `empresa-service` está caído, los contactos, las oportunidades y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
+- Contactos, proyectos y actividades guardan la empresa solo por su identificador (sin clave foránea, porque las empresas están en otra base de datos). La existencia de la empresa se comprueba en la aplicación, preguntando a `empresa-service`.
+- Si `empresa-service` está caído, los contactos, los proyectos y las actividades siguen funcionando con su copia local; solo fallan las operaciones sobre las propias empresas. Si el monolito o `actividad-service` están caídos, no se pueden borrar empresas (esa comprobación sigue siendo por HTTP, porque necesita la respuesta en el momento).
 - Si Kafka está caído al guardar una empresa, el evento se pierde y la copia del monolito no se entera (pendiente: patrón Outbox).
 - Los endpoints `/internal/**` no piden token. En Docker están protegidos por la red (sus puertos no se publican y el gateway no los expone), pero un servicio comprometido dentro de esa red podría llamarlos; la mejora sería un token propio de servicio.

@@ -6,8 +6,8 @@ import org.springframework.web.client.RestClient;
 
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 
-// responde "¿tiene contactos / oportunidades / actividades?" PREGUNTANDO por HTTP:
-//   - contactos y oportunidades → al monolito (8080)
+// responde "¿tiene contactos / proyectos / actividades?" PREGUNTANDO por HTTP:
+//   - contactos y proyectos → al monolito (8080)
 //   - actividades               → a actividad-service (8082)
 //
 // Si alguno de los dos está caído, RestClient lanza una excepción → la empresa NO se borra (500).
@@ -32,8 +32,8 @@ public class DatosRelacionadosHttpAdapter implements DatosRelacionadosPort {
     }
 
     @Override
-    public boolean tieneOportunidades(Long empresaId) {
-        return preguntar(gestionComercialClient, "/internal/empresas/{id}/tiene-oportunidades", empresaId);
+    public boolean tieneProyectos(Long empresaId) {
+        return preguntar(gestionComercialClient, "/internal/empresas/{id}/tiene-proyectos", empresaId);
     }
 
     @Override

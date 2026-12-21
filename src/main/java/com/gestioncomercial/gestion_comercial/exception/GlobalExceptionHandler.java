@@ -16,7 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 // cada módulo tiene sus excepciones en su domain/exception
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.oportunidad.domain.exception.OportunidadNoEncontradaException;
+import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
@@ -65,9 +65,9 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.CONFLICT, "La operación no se puede realizar porque hay datos relacionados");
     }
 
-    // oportunidad no existe → 404
-    @ExceptionHandler(OportunidadNoEncontradaException.class)
-    public ResponseEntity<ErrorResponse> oportunidadNoEncontrada(OportunidadNoEncontradaException e) {
+    // proyecto no existe → 404
+    @ExceptionHandler(ProyectoNoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> proyectoNoEncontrada(ProyectoNoEncontradoException e) {
         return construir(HttpStatus.NOT_FOUND, e.getMessage());
     }
     /*
@@ -107,7 +107,7 @@ public class GlobalExceptionHandler {
     }
 
     // el JSON del body no se puede leer: mal escrito, o un valor que no encaja
-    // (por ejemplo "fase": "INVENTADA" o "importe": "mucho") → 400
+    // (por ejemplo "fase": "INVENTADA" o "presupuesto": "mucho") → 400
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> jsonInvalido(HttpMessageNotReadableException e) {
         return construir(HttpStatus.BAD_REQUEST,

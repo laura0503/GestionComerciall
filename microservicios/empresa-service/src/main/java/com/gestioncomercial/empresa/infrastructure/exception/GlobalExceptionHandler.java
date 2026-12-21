@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
     }
 
     // el JSON del body no se puede leer: mal escrito, o un valor que no encaja
-    // (por ejemplo "fase": "INVENTADA" o "importe": "mucho") → 400
+    // (por ejemplo "fase": "INVENTADA" o "presupuesto": "mucho") → 400
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> jsonInvalido(HttpMessageNotReadableException e) {
         return construir(HttpStatus.BAD_REQUEST,
