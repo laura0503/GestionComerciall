@@ -69,6 +69,33 @@ jobs:
       - name: Tests de ${{ matrix.proyecto }}
         run: ./mvnw -B -f ${{ matrix.carpeta }}/pom.xml test
 
+  # 0. FRONTEND: tests y compilación de Angular
+  frontend:
+    name: tests (frontend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend # todos los comandos, dentro de frontend/
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # instala Node 22, el mismo que tienes en tu ordenador
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm # guarda las librerías entre ejecuciones
+          cache-dependency-path: frontend/package-lock.json
+
+      # instala exactamente las versiones de package-lock.json
+      - run: npm ci
+
+      - name: Tests de Angular
+        run: npx ng test --watch=false
+
+      - name: Compilar
+        run: npx ng build
+
   # 2. IMÁGENES DE DOCKER: comprueba que los 4 Dockerfile construyen.
   #    Solo si los tests han pasado (needs). Todavía NO se publican (eso será con Kubernetes)
   docker:
@@ -114,7 +141,7 @@ jobs:
   # 3. KUBERNETES: despliega todo en un clúster kind y prueba la API
   kubernetes:
     name: kubernetes (kind)
-    needs: tests
+    needs: [tests, docker] # espera a que "docker" guarde la caché de las imágenes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -124,12 +151,46 @@ jobs:
         with:
           cluster_name: gestioncomercial
 
-      - name: Construir las imágenes
-        run: |
-          docker build -t gestioncomercial/monolito:ci .
-          docker build -t gestioncomercial/empresa-service:ci -f microservicios/empresa-service/Dockerfile .
-          docker build -t gestioncomercial/actividad-service:ci -f microservicios/actividad-service/Dockerfile .
-          docker build -t gestioncomercial/api-gateway:ci microservicios/api-gateway
+      # Buildx: necesario para leer la caché que guarda el job "docker"
+      - uses: docker/setup-buildx-action@v4
+
+      # mismas imágenes que antes, pero con la caché (gha): no descarga nada de Maven Central.
+      # load: true las deja en el Docker local para que "kind load" las encuentre
+      - name: Imagen del monolito
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          tags: gestioncomercial/monolito:ci
+          cache-from: type=gha,scope=monolito
+
+      - name: Imagen de empresa-service
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: microservicios/empresa-service/Dockerfile
+          load: true
+          tags: gestioncomercial/empresa-service:ci
+          cache-from: type=gha,scope=empresa-service
+
+      - name: Imagen de actividad-service
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: microservicios/actividad-service/Dockerfile
+          load: true
+          tags: gestioncomercial/actividad-service:ci
+          cache-from: type=gha,scope=actividad-service
+
+      - name: Imagen de api-gateway
+        uses: docker/build-push-action@v7
+        with:
+          context: microservicios/api-gateway
+          file: microservicios/api-gateway/Dockerfile
+          load: true
+          tags: gestioncomercial/api-gateway:ci
+          cache-from: type=gha,scope=api-gateway
 
       - name: Cargar las imágenes en kind
         run: |
