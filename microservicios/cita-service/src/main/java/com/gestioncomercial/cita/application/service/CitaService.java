@@ -1,0 +1,78 @@
+package com.gestioncomercial.cita.application.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.gestioncomercial.cita.application.port.in.BorrarCitaUseCase;
+import com.gestioncomercial.cita.application.port.in.CompletarCitaUseCase;
+import com.gestioncomercial.cita.application.port.in.ConsultarCitasUseCase;
+import com.gestioncomercial.cita.application.port.in.RegistrarCitaUseCase;
+import com.gestioncomercial.cita.application.port.out.CitaRepositoryPort;
+import com.gestioncomercial.cita.application.port.out.EmpresaConsultaPort;
+import com.gestioncomercial.cita.domain.exception.CitaNoEncontradaException;
+import com.gestioncomercial.cita.domain.model.Cita;
+import com.gestioncomercial.cita.domain.model.TipoCita;
+
+// implementa los 4 casos de uso (puertos IN) y usa los 2 puertos OUT.
+// SIN @Service: el núcleo no conoce Spring
+public class CitaService implements RegistrarCitaUseCase, CompletarCitaUseCase,
+        ConsultarCitasUseCase, BorrarCitaUseCase {
+
+    // puertos OUT: interfaces, no sabe quién hay detrás
+    private final CitaRepositoryPort citaRepository;
+    private final EmpresaConsultaPort empresaConsulta;
+
+    public CitaService(CitaRepositoryPort citaRepository, EmpresaConsultaPort empresaConsulta) {
+        this.citaRepository = citaRepository;
+        this.empresaConsulta = empresaConsulta;
+    }
+
+    @Override
+    public Cita registrar(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
+            Long empresaId) {
+        Cita cita = Cita.nueva(tipo, asunto, descripcion, fecha, empresaId);
+
+        if (!empresaConsulta.existeEmpresa(empresaId)) {
+            throw new IllegalArgumentException("La empresa " + empresaId + " no existe");
+        }
+
+        return citaRepository.guardar(cita);
+    }
+
+    @Override
+    public Cita completar(Long id) {
+        Cita cita = obtener(id);
+        cita.completar();
+        return citaRepository.guardar(cita);
+    }
+
+    @Override
+    public Cita buscarPorId(Long id) {
+        return obtener(id);
+    }
+
+    @Override
+    public List<Cita> listarPorEmpresa(Long empresaId) {
+        return citaRepository.buscarPorEmpresa(empresaId);
+    }
+
+    @Override
+    public List<Cita> listarVencidas() {
+        LocalDateTime ahora = LocalDateTime.now();
+        return citaRepository.buscarPendientes().stream().filter(cita -> cita.estaVencida(ahora))
+                .toList();
+    }
+
+    @Override
+    public void borrar(Long id) {
+        obtener(id); // si no existe → 404 (no borramos "a ciegas")
+        citaRepository.borrar(id);
+    }
+
+    // método de ayuda: busca o lanza 404
+    private Cita obtener(Long id) {
+        return citaRepository.buscarPorId(id)
+                .orElseThrow(() -> new CitaNoEncontradaException(id));
+    }
+
+}

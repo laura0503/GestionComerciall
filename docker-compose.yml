@@ -12,8 +12,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       # crea empresadb (la BD de empresa-service) la PRIMERA vez que arranca PostgreSQL
       - ./docker/init-empresadb.sql:/docker-entrypoint-initdb.d/init-empresadb.sql:ro
-      # crea actividaddb (la BD de actividad-service), también solo la primera vez
-      - ./docker/init-actividaddb.sql:/docker-entrypoint-initdb.d/init-actividaddb.sql:ro
+      # crea citadb (la BD de cita-service), también solo la primera vez
+      - ./docker/init-citadb.sql:/docker-entrypoint-initdb.d/init-citadb.sql:ro
     # Docker pregunta cada 5 s "¿PostgreSQL ya acepta conexiones?"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d gestiondb"]
@@ -121,8 +121,8 @@ services:
       SPRING_PROFILES_ACTIVE: prod # en el contenedor, sin el SQL en el log
       # gestion-comercial.url como variable de entorno: el monolito, por su nombre de servicio
       GESTIONCOMERCIAL_URL: http://app:8080
-      # actividad-service.url: antes de borrar una empresa le pregunta si tiene actividades
-      ACTIVIDADSERVICE_URL: http://actividad-service:8082
+      # cita-service.url: antes de borrar una empresa le pregunta si tiene citas
+      CITASERVICE_URL: http://cita-service:8082
       # Kafka: dentro de Docker se llama "kafka" y se entra por la puerta INTERNA (29092)
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     # SIN "ports": no se abre en tu PC. Solo se llega a él desde dentro de Docker
@@ -141,15 +141,15 @@ services:
       kafka:
         condition: service_healthy
 
-  # el microservicio de actividades. También arranca con el perfil "app"
-  actividad-service:
+  # el microservicio de citas. También arranca con el perfil "app"
+  cita-service:
     build:
       context: . # raíz, para que vea libs/auditoria
-      dockerfile: microservicios/actividad-service/Dockerfile
-    container_name: gestionComercial-actividad-service
+      dockerfile: microservicios/cita-service/Dockerfile
+    container_name: gestionComercial-cita-service
     profiles: ["app"]
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/actividaddb
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/citadb
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRETO: ${JWT_SECRETO} # la MISMA clave que el monolito: así acepta sus tokens
@@ -183,7 +183,7 @@ services:
       # las direcciones de su application.yml, pero con los NOMBRES de los servicios de Docker
       GESTIONCOMERCIAL_URL: http://app:8080
       EMPRESASERVICE_URL: http://empresa-service:8081
-      ACTIVIDADSERVICE_URL: http://actividad-service:8082
+      CITASERVICE_URL: http://cita-service:8082
     ports:
       - "8000:8000" # el ÚNICO puerto de las aplicaciones abierto en tu PC
     healthcheck:
@@ -198,7 +198,7 @@ services:
         condition: service_healthy
       empresa-service:
         condition: service_healthy
-      actividad-service:
+      cita-service:
         condition: service_healthy
 
 volumes:

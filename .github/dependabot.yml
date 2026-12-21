@@ -8,7 +8,7 @@ updates:
     directories:
       - /
       - /microservicios/empresa-service
-      - /microservicios/actividad-service
+      - /microservicios/cita-service
       - /microservicios/api-gateway
       - /libs/auditoria
     schedule:
@@ -28,7 +28,7 @@ updates:
     directories:
       - /
       - /microservicios/empresa-service
-      - /microservicios/actividad-service
+      - /microservicios/cita-service
       - /microservicios/api-gateway
     schedule:
       interval: weekly

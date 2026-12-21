@@ -17,12 +17,12 @@ spring:
       server:
         webmvc:
           routes:
-            # 1. actividades de una empresa → actividad-service
+            # 1. citas de una empresa → cita-service
             #    (tiene que ir ANTES que /api/empresas/**)
-            - id: actividades-de-empresa
-              uri: ${actividad-service.url}
+            - id: citas-de-empresa
+              uri: ${cita-service.url}
               predicates:
-                - Path=/api/empresas/*/actividades
+                - Path=/api/empresas/*/citas
 
             # 2. contactos y proyectos de una empresa → monolito
             #    (también ANTES que /api/empresas/**)
@@ -37,11 +37,11 @@ spring:
               predicates:
                 - Path=/api/empresas,/api/empresas/**
 
-            # 4. actividades → actividad-service
-            - id: actividades
-              uri: ${actividad-service.url}
+            # 4. citas → cita-service
+            - id: citas
+              uri: ${cita-service.url}
               predicates:
-                - Path=/api/actividades,/api/actividades/**
+                - Path=/api/citas,/api/citas/**
 
             # 5. login, contactos, proyectos y Swagger → monolito
             - id: monolito
@@ -59,10 +59,10 @@ spring:
               filters:
                 - SetPath=/v3/api-docs
 
-            - id: docs-actividad-service
-              uri: ${actividad-service.url}
+            - id: docs-cita-service
+              uri: ${cita-service.url}
               predicates:
-                - Path=/docs/actividad-service
+                - Path=/docs/cita-service
               filters:
                 - SetPath=/v3/api-docs
 
@@ -87,5 +87,5 @@ gestion-comercial:
   url: http://localhost:8080
 empresa-service:
   url: http://localhost:8081
-actividad-service:
+cita-service:
   url: http://localhost:8082

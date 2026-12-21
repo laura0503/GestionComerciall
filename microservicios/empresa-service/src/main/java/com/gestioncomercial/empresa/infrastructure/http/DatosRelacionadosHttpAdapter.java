@@ -6,9 +6,9 @@ import org.springframework.web.client.RestClient;
 
 import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 
-// responde "¿tiene contactos / proyectos / actividades?" PREGUNTANDO por HTTP:
+// responde "¿tiene contactos / proyectos / citas?" PREGUNTANDO por HTTP:
 //   - contactos y proyectos → al monolito (8080)
-//   - actividades               → a actividad-service (8082)
+//   - citas               → a cita-service (8082)
 //
 // Si alguno de los dos está caído, RestClient lanza una excepción → la empresa NO se borra (500).
 // Es lo seguro: mejor no borrar que borrar una empresa que quizá tiene datos relacionados
@@ -16,14 +16,14 @@ import com.gestioncomercial.empresa.application.port.out.DatosRelacionadosPort;
 public class DatosRelacionadosHttpAdapter implements DatosRelacionadosPort {
 
     private final RestClient gestionComercialClient;
-    private final RestClient actividadServiceClient;
+    private final RestClient citaServiceClient;
 
     // hay dos RestClient: @Qualifier dice cuál va en cada parámetro
     public DatosRelacionadosHttpAdapter(
             @Qualifier("gestionComercialClient") RestClient gestionComercialClient,
-            @Qualifier("actividadServiceClient") RestClient actividadServiceClient) {
+            @Qualifier("citaServiceClient") RestClient citaServiceClient) {
         this.gestionComercialClient = gestionComercialClient;
-        this.actividadServiceClient = actividadServiceClient;
+        this.citaServiceClient = citaServiceClient;
     }
 
     @Override
@@ -37,8 +37,8 @@ public class DatosRelacionadosHttpAdapter implements DatosRelacionadosPort {
     }
 
     @Override
-    public boolean tieneActividades(Long empresaId) {
-        return preguntar(actividadServiceClient, "/internal/empresas/{id}/tiene-actividades", empresaId);
+    public boolean tieneCitas(Long empresaId) {
+        return preguntar(citaServiceClient, "/internal/empresas/{id}/tiene-citas", empresaId);
     }
 
     // las tres preguntas son iguales: GET a una URL que responde true o false.

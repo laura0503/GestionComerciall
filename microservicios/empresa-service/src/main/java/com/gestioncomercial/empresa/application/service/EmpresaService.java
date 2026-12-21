@@ -101,8 +101,8 @@ public class EmpresaService implements CrearEmpresaUseCase, ConsultarEmpresasUse
         if (datosRelacionados.tieneProyectos(id)) {
             throw new ConflictoException("No se puede borrar la empresa " + id + " porque tiene proyectos");
         }
-        if (datosRelacionados.tieneActividades(id)) {
-            throw new ConflictoException("No se puede borrar la empresa " + id + " porque tiene actividades");
+        if (datosRelacionados.tieneCitas(id)) {
+            throw new ConflictoException("No se puede borrar la empresa " + id + " porque tiene citas");
         }
         empresaRepository.borrar(id);
         eventos.empresaBorrada(id); // después de borrar: avisa a los demás servicios

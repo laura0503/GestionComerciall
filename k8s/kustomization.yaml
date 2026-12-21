@@ -11,5 +11,5 @@ resources:
   - infra/kafka.yaml
   - servicios/empresa-service.yaml
   - servicios/gestion-comercial.yaml
-  - servicios/actividad-service.yaml
+  - servicios/cita-service.yaml
   - servicios/api-gateway.yaml

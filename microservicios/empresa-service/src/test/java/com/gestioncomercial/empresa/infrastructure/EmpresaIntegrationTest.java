@@ -60,7 +60,7 @@ class EmpresaIntegrationTest {
     @Autowired
     private Flyway flyway;
 
-    // sustituye al adaptador HTTP: los tests no preguntan de verdad al monolito ni a actividad-service.
+    // sustituye al adaptador HTTP: los tests no preguntan de verdad al monolito ni a cita-service.
     // Si no se le dice nada, un mock devuelve false → "no tiene nada relacionado"
     @MockitoBean
     private DatosRelacionadosPort datosRelacionados;

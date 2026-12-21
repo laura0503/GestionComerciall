@@ -26,8 +26,8 @@ jobs:
             carpeta: .
           - proyecto: empresa-service
             carpeta: microservicios/empresa-service
-          - proyecto: actividad-service
-            carpeta: microservicios/actividad-service
+          - proyecto: cita-service
+            carpeta: microservicios/cita-service
           - proyecto: api-gateway
             carpeta: microservicios/api-gateway
           - proyecto: libreria-auditoria
@@ -113,9 +113,9 @@ jobs:
           - proyecto: empresa-service
             contexto: . # raíz, para que vea libs/auditoria
             dockerfile: microservicios/empresa-service/Dockerfile
-          - proyecto: actividad-service
+          - proyecto: cita-service
             contexto: .
-            dockerfile: microservicios/actividad-service/Dockerfile
+            dockerfile: microservicios/cita-service/Dockerfile
           - proyecto: api-gateway
             contexto: microservicios/api-gateway
             dockerfile: microservicios/api-gateway/Dockerfile
@@ -174,14 +174,14 @@ jobs:
           tags: gestioncomercial/empresa-service:ci
           cache-from: type=gha,scope=empresa-service
 
-      - name: Imagen de actividad-service
+      - name: Imagen de cita-service
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: microservicios/actividad-service/Dockerfile
+          file: microservicios/cita-service/Dockerfile
           load: true
-          tags: gestioncomercial/actividad-service:ci
-          cache-from: type=gha,scope=actividad-service
+          tags: gestioncomercial/cita-service:ci
+          cache-from: type=gha,scope=cita-service
 
       - name: Imagen de api-gateway
         uses: docker/build-push-action@v7
@@ -194,7 +194,7 @@ jobs:
 
       - name: Cargar las imágenes en kind
         run: |
-          for img in monolito empresa-service actividad-service api-gateway; do
+          for img in monolito empresa-service cita-service api-gateway; do
             kind load docker-image gestioncomercial/$img:ci --name gestioncomercial
           done
 
@@ -217,7 +217,7 @@ jobs:
 
       - name: Esperar a que todo esté listo
         run: |
-          for d in postgres kafka empresa-service actividad-service gestion-comercial api-gateway; do
+          for d in postgres kafka empresa-service cita-service gestion-comercial api-gateway; do
             if ! kubectl -n gestioncomercial rollout status deployment/$d --timeout=300s; then
               # si no arranca, aquí mismo: estado, eventos y logs (también los del contenedor anterior)
               kubectl -n gestioncomercial get pods
@@ -258,7 +258,7 @@ jobs:
         if: failure()
         run: |
           kubectl -n gestioncomercial get pods
-          for d in postgres kafka empresa-service actividad-service gestion-comercial api-gateway; do
+          for d in postgres kafka empresa-service cita-service gestion-comercial api-gateway; do
             echo "===== $d"
             kubectl -n gestioncomercial logs deployment/$d --tail=60 || true
           done

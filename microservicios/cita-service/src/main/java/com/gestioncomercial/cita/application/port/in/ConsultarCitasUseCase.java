@@ -1,0 +1,14 @@
+package com.gestioncomercial.cita.application.port.in;
+
+import java.util.List;
+
+import com.gestioncomercial.cita.domain.model.Cita;
+
+// caso de uso: leer citas (no modifica nada)
+public interface ConsultarCitasUseCase {
+    Cita buscarPorId(Long id);
+
+    List<Cita> listarPorEmpresa(Long empresaId);
+
+    List<Cita> listarVencidas(); // pendientes con fecha ya pasada
+}

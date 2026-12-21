@@ -25,7 +25,7 @@ public class OpenApiConfig {
                         .title("GestionComercial-LA")
                         .version("1.0")
                         .description("API REST del monolito del CRM: usuarios (login), contactos y proyectos. "
-                                + "Empresas y actividades están en sus microservicios"))
+                                + "Empresas y citas están en sus microservicios"))
 
                 // "Try it out" envía las peticiones a la MISMA dirección desde la que se abrió
                 // Swagger (el gateway, 8000), igual que en los microservicios
