@@ -32,7 +32,7 @@ import com.jayway.jsonpath.JsonPath;
 
 // el adaptador que PUBLICA los eventos, contra un Kafka DE VERDAD (Testcontainers):
 // comprueba que llegan al topic "empresas", con la clave y el JSON que esperan los demás servicios.
-// Ese JSON es el "contrato": si alguien lo rompe, el monolito y actividad-service dejarían de entenderlo
+// Ese JSON es el "contrato": si alguien lo rompe, el monolito y cita-service dejarían de entenderlo
 @SpringBootTest(properties = "jwt.secreto=clave-de-tests-con-al-menos-32-caracteres")
 @Testcontainers
 class EventosEmpresaKafkaAdapterTest {

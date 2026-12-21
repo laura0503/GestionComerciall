@@ -106,13 +106,13 @@ public class EmpresaController {
         return EmpresaResponse.desde(actualizarUseCase.actualizar(id, empresa.aDatos()));
     }
 
-    @Operation(summary = "Eliminar una empresa", description = "Solo ADMIN. Antes pregunta al monolito y a actividad-service si tiene datos "
+    @Operation(summary = "Eliminar una empresa", description = "Solo ADMIN. Antes pregunta al monolito y a cita-service si tiene datos "
             + "relacionados")
     @ApiResponse(responseCode = "204", description = "Empresa eliminada")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
     @ApiResponse(responseCode = "404", description = "No existe la empresa")
-    @ApiResponse(responseCode = "409", description = "Tiene contactos, proyectos o actividades")
+    @ApiResponse(responseCode = "409", description = "Tiene contactos, proyectos o citas")
     @ApiResponse(responseCode = "503", description = "Otro servicio no responde")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

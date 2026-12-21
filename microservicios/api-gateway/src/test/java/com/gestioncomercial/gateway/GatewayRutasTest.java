@@ -24,7 +24,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import com.sun.net.httpserver.HttpServer;
 
 // comprueba que cada URL llega al servicio que le toca.
-// Sobre todo las "trampas": /api/empresas/{id}/actividades empieza por /api/empresas
+// Sobre todo las "trampas": /api/empresas/{id}/citas empieza por /api/empresas
 // pero NO es de empresa-service. Si alguien cambia el orden de las rutas, este test falla.
 //
 // No hace falta arrancar los servicios de verdad: se crean 3 servidores falsos
@@ -34,14 +34,14 @@ class GatewayRutasTest {
 
     private static final HttpServer MONOLITO = servidorFalso("monolito");
     private static final HttpServer EMPRESA_SERVICE = servidorFalso("empresa-service");
-    private static final HttpServer ACTIVIDAD_SERVICE = servidorFalso("actividad-service");
+    private static final HttpServer CITA_SERVICE = servidorFalso("cita-service");
 
     // el gateway del test apunta a los servidores falsos, no a localhost:8080...
     @DynamicPropertySource
     static void direcciones(DynamicPropertyRegistry propiedades) {
         propiedades.add("gestion-comercial.url", () -> url(MONOLITO));
         propiedades.add("empresa-service.url", () -> url(EMPRESA_SERVICE));
-        propiedades.add("actividad-service.url", () -> url(ACTIVIDAD_SERVICE));
+        propiedades.add("cita-service.url", () -> url(CITA_SERVICE));
     }
 
     @Value("${local.server.port}")
@@ -51,7 +51,7 @@ class GatewayRutasTest {
     @DisplayName("Cada URL va al servicio que le toca")
     @CsvSource({
             // las trampas: empiezan por /api/empresas pero NO son de empresa-service
-            "GET,    /api/empresas/7/actividades,     actividad-service",
+            "GET,    /api/empresas/7/citas,     cita-service",
             "GET,    /api/empresas/7/contactos,       monolito",
             "GET,    /api/empresas/7/proyectos,   monolito",
             // empresas
@@ -60,9 +60,9 @@ class GatewayRutasTest {
             "GET,    /api/empresas/buscar,            empresa-service",
             "POST,   /api/empresas/lote,              empresa-service",
             "DELETE, /api/empresas/7,                 empresa-service",
-            // actividades
-            "GET,    /api/actividades/vencidas,       actividad-service",
-            "PATCH,  /api/actividades/3/completar,    actividad-service",
+            // citas
+            "GET,    /api/citas/vencidas,       cita-service",
+            "PATCH,  /api/citas/3/completar,    cita-service",
             // monolito
             "POST,   /api/auth/login,                 monolito",
             "GET,    /api/usuarios,                   monolito",
@@ -82,7 +82,7 @@ class GatewayRutasTest {
     @DisplayName("La documentación de cada microservicio llega a su /v3/api-docs (filtro SetPath)")
     @CsvSource({
             "/docs/empresa-service,   empresa-service,   /v3/api-docs",
-            "/docs/actividad-service, actividad-service, /v3/api-docs"
+            "/docs/cita-service, cita-service, /v3/api-docs"
     })
     void documentacionDeLosMicroservicios(String ruta, String servicioEsperado, String rutaRecibida)
             throws Exception {
@@ -97,7 +97,7 @@ class GatewayRutasTest {
     @DisplayName("Los endpoints /internal no son accesibles desde el gateway")
     @CsvSource({
             "/internal/empresas/7/tiene-contactos",
-            "/internal/empresas/7/tiene-actividades"
+            "/internal/empresas/7/tiene-citas"
     })
     void internosNoAccesibles(String ruta) throws Exception {
         assertEquals(404, pedir("GET", ruta).statusCode());
@@ -118,7 +118,7 @@ class GatewayRutasTest {
     static void pararServidoresFalsos() {
         MONOLITO.stop(0);
         EMPRESA_SERVICE.stop(0);
-        ACTIVIDAD_SERVICE.stop(0);
+        CITA_SERVICE.stop(0);
     }
 
     // ---------- ayudas ----------

@@ -10,7 +10,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.infrastructure.persistenc
 
 // endpoints INTERNOS: no son para personas ni para el frontend, sino para OTROS SERVICIOS.
 // empresa-service (8081) los usa para saber si puede borrar una empresa.
-// ("¿tiene actividades?" ya no se pregunta aquí: las actividades viven en actividad-service, 8082)
+// ("¿tiene citas?" ya no se pregunta aquí: las citas viven en cita-service, 8082)
 //
 // - Responden solo true/false: no exponen datos de contactos ni proyectos.
 // - No piden token (ver SecurityConfig): empresa-service no tiene uno.

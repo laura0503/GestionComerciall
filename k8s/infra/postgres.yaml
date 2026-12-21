@@ -1,4 +1,4 @@
-# PostgreSQL con las tres bases de datos (gestiondb, empresadb y actividaddb)
+# PostgreSQL con las tres bases de datos (gestiondb, empresadb y citadb)
 
 # Se ejecuta solo la primera vez, con el disco vacío
 apiVersion: v1
@@ -8,7 +8,7 @@ metadata:
 data:
   init.sql: |
     CREATE DATABASE empresadb;
-    CREATE DATABASE actividaddb;
+    CREATE DATABASE citadb;
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

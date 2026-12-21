@@ -80,7 +80,7 @@ public class GlobalExceptionHandler {
      * Pone el JSON
      */
 
-    // (los errores de actividades ya los gestiona actividad-service)
+    // (los errores de citas ya los gestiona cita-service)
 
     // login incorrecto → 401
     // no existe un usuario con ese id → 404
