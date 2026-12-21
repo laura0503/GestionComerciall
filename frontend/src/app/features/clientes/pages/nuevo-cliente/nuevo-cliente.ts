@@ -21,9 +21,9 @@ export class NuevoCliente {
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group({
     nombre: ['', Validators.required],
-    sector: ['', Validators.required],
+    telefono: '',
+    email: ['', Validators.email],
     provincia: ['', Validators.required],
-    estado: 'Potencial',
   });
 
   protected readonly error = signal<string | null>(null);
@@ -45,7 +45,10 @@ export class NuevoCliente {
 
   // el mensaje que sale debajo de cada campo
   protected mensajeDe(campo: keyof DatosCliente): string {
-    return this.formulario.controls[campo].getError('servidor') ?? 'Este campo es obligatorio';
+    const control = this.formulario.controls[campo];
+    if (control.hasError('servidor')) return control.getError('servidor');
+    if (control.hasError('email')) return 'El email no tiene un formato válido';
+    return 'Este campo es obligatorio';
   }
 
   // el backend dice qué campos están mal: { errores: { nombre: '...' } }

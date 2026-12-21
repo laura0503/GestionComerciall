@@ -5,9 +5,11 @@
     <span class="letra">{{ cliente.nombre.charAt(0) }}</span>
     <div>
       <h1>{{ cliente.nombre }}</h1>
-      <p>{{ cliente.sector }} · {{ cliente.provincia }}</p>
+      <p>{{ cliente.provincia }}</p>
+      @if (cliente.telefono || cliente.email) {
+        <p>{{ cliente.telefono }}@if (cliente.telefono && cliente.email) { · }{{ cliente.email }}</p>
+      }
     </div>
-    <span class="estado">{{ cliente.estado }}</span>
   </header>
 } @else if (error()) {
   <p>{{ error() }}</p>

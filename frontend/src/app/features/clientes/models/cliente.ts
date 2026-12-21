@@ -2,9 +2,9 @@
 export interface Cliente {
   id: number;
   nombre: string;
-  sector: string;
+  telefono: string | null; // opcional
+  email: string | null; // opcional
   provincia: string;
-  estado: string;
 }
 
 // lo que se envía al crear: igual, pero sin id

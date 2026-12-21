@@ -81,7 +81,7 @@ class CitaServiceTest {
     }
 
     @Test
-    @DisplayName("Registrar sin asunto lanza 400 y ni siquiera consultal cliente")
+    @DisplayName("Registrar sin asunto lanza 400 y ni siquiera consulta el cliente")
     void registrarSinAsunto() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> citaService.registrar(TipoCita.LLAMADA, "  ", null, MANANA, 1L));

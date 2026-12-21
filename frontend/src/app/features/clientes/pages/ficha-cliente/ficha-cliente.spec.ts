@@ -26,11 +26,13 @@ describe('FichaCliente', () => {
     await harness.navigateByUrl('/clientes/7');
 
     http.expectOne('/api/clientes/7').flush({
-      id: 7, nombre: 'Casa Lola', sector: 'Hostelería', provincia: 'Málaga', estado: 'Cliente',
+      id: 7, nombre: 'Casa Lola', telefono: '600111222', email: 'lola@email.com', provincia: 'Málaga',
     });
     harness.detectChanges();
 
-    expect(harness.routeNativeElement?.textContent).toContain('Casa Lola');
+    const texto = harness.routeNativeElement?.textContent;
+    expect(texto).toContain('Casa Lola');
+    expect(texto).toContain('600111222 · lola@email.com');
   });
 
   it('avisa si el cliente no existe', async () => {

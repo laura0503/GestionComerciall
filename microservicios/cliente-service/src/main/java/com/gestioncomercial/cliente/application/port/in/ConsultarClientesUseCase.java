@@ -10,8 +10,7 @@ public interface ConsultarClientesUseCase {
 
     Cliente buscarPorId(Long id);
 
-    // filtros opcionales (provincia, sector...) + paginación. Sustituye a los
-    // antiguos /provincia/{p} y /sector/{s}, que no estaban paginados
-    Pagina<Cliente> buscar(String nombre, String sector, String provincia, String estado,
+    // filtros opcionales (nombre, provincia) + paginación
+    Pagina<Cliente> buscar(String nombre, String provincia,
             int pagina, int tamano, String ordenarPor);
 }

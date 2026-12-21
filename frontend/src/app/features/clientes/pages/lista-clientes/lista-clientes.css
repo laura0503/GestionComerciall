@@ -45,15 +45,6 @@ li {
   flex: 1;
 }
 
-.estado {
-  min-width: 80px; /* todas iguales, para que las columnas cuadren */
-  padding: 6px 14px;
-  border-radius: 16px;
-  background: var(--azulito);
-  font-size: 15px;
-  text-align: center;
-}
-
 input {
   width: 100%;
   max-width: 420px;
@@ -151,12 +142,6 @@ li:has(.fila):hover {
 
   .provincia {
     display: none;
-  }
-
-  .estado {
-    min-width: 0;
-    padding: 4px 10px;
-    font-size: 14px;
   }
 
   nav {

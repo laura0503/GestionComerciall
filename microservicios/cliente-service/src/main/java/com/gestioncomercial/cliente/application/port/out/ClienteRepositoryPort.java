@@ -18,7 +18,7 @@ public interface ClienteRepositoryPort {
     Pagina<Cliente> buscarTodos(int pagina, int tamano, String ordenarPor);
 
     // filtros opcionales: si llega null, ese filtro no se aplica
-    Pagina<Cliente> buscarConFiltros(String nombre, String sector, String provincia, String estado,
+    Pagina<Cliente> buscarConFiltros(String nombre, String provincia,
             int pagina, int tamano, String ordenarPor);
 
     void borrar(Long id);

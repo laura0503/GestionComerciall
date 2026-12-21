@@ -38,14 +38,14 @@ describe('NuevoCliente', () => {
   it('guarda el cliente y vuelve a la lista', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     escribir('nombre', 'Casa Lola');
-    escribir('sector', 'Hostelería');
+    escribir('telefono', '600111222');
     escribir('provincia', 'Málaga');
     guardar();
 
     const peticion = http.expectOne('/api/clientes');
     expect(peticion.request.method).toBe('POST');
     expect(peticion.request.body).toEqual({
-      nombre: 'Casa Lola', sector: 'Hostelería', provincia: 'Málaga', estado: 'Potencial',
+      nombre: 'Casa Lola', telefono: '600111222', email: '', provincia: 'Málaga',
     });
     peticion.flush({ id: 1 });
 
@@ -54,7 +54,6 @@ describe('NuevoCliente', () => {
 
   it('muestra en su campo el error que manda el backend', async () => {
     escribir('nombre', '   ');
-    escribir('sector', 'Hostelería');
     escribir('provincia', 'Málaga');
     guardar();
 
@@ -65,5 +64,14 @@ describe('NuevoCliente', () => {
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('El nombre del cliente es obligatorio');
+  });
+
+  it('con un email mal escrito no llama al backend', () => {
+    escribir('nombre', 'Casa Lola');
+    escribir('email', 'lola-sin-arroba');
+    escribir('provincia', 'Málaga');
+    guardar();
+
+    http.expectNone('/api/clientes');
   });
 });

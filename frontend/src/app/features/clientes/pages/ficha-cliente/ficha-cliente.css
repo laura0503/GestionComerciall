@@ -27,7 +27,7 @@ header {
 }
 
 header div {
-  flex: 1; /* empuja el estado a la derecha */
+  flex: 1;
   min-width: 0;
 }
 
@@ -37,13 +37,7 @@ header p {
   font-size: 18px;
 }
 
-.estado {
-  padding: 6px 14px;
-  border-radius: 16px;
-  background: var(--azulito);
-}
-
-/* en el móvil: más compacto; si no cabe, el estado baja de línea */
+/* en el móvil: más compacto */
 @media (max-width: 600px) {
   header {
     flex-wrap: wrap;

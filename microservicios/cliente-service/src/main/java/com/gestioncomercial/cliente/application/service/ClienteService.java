@@ -54,7 +54,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClientesUse
 
     // campos por los que se puede ordenar (si no, la BD daría error 500 con un
     // campo inventado)
-    private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "nombre", "sector", "provincia", "estado");
+    private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "nombre", "provincia");
     private static final int TAMANO_MAXIMO = 100;
 
     @Override
@@ -85,7 +85,7 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClientesUse
     @Override
     public Cliente actualizar(Long id, DatosCliente datos) {
         Cliente cliente = obtener(id); // 404 si no existe
-        cliente.actualizar(datos.nombre(), datos.sector(), datos.provincia(), datos.estado()); // valida
+        cliente.actualizar(datos.nombre(), datos.telefono(), datos.email(), datos.provincia()); // valida
         Cliente actualizado = clienteRepository.guardar(cliente);
         eventos.clienteActualizado(actualizado);
         return actualizado;
@@ -129,10 +129,10 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClientesUse
     }
 
     @Override
-    public Pagina<Cliente> buscar(String nombre, String sector, String provincia, String estado,
+    public Pagina<Cliente> buscar(String nombre, String provincia,
             int pagina, int tamano, String ordenarPor) {
         validarPaginacion(pagina, tamano, ordenarPor); // la MISMA validación que listar
-        return clienteRepository.buscarConFiltros(nombre, sector, provincia, estado, pagina, tamano, ordenarPor);
+        return clienteRepository.buscarConFiltros(nombre, provincia, pagina, tamano, ordenarPor);
     }
 
     // busca o lanza 404
@@ -143,6 +143,6 @@ public class ClienteService implements CrearClienteUseCase, ConsultarClientesUse
 
     // DatosCliente → Cliente nuevo (validado)
     private Cliente aNuevo(DatosCliente datos) {
-        return Cliente.nuevo(datos.nombre(), datos.sector(), datos.provincia(), datos.estado());
+        return Cliente.nuevo(datos.nombre(), datos.telefono(), datos.email(), datos.provincia());
     }
 }

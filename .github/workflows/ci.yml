@@ -240,7 +240,7 @@ jobs:
           # crear un cliente y leerla
           ID=$(curl -sf -X POST localhost:8000/api/clientes -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' \
-            -d '{"nombre":"Cliente CI","sector":"Test","provincia":"Madrid","estado":"Cliente"}' | jq -r .id)
+            -d '{"nombre":"Cliente CI","telefono":"600111222","provincia":"Madrid"}' | jq -r .id)
           curl -sf localhost:8000/api/clientes/$ID -H "Authorization: Bearer $TOKEN"
           echo
 

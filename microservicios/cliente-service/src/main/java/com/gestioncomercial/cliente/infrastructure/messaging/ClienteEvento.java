@@ -10,14 +10,14 @@ public record ClienteEvento(
         String tipo, // ClienteCreado, ClienteActualizado o ClienteBorrado
         Long clienteId,
         String nombre, // null en ClienteBorrado
-        String sector,
+        String telefono,
+        String email,
         String provincia,
-        String estado,
         Instant fecha) { // cuándo pasó
 
     public static ClienteEvento de(String tipo, Cliente cliente) {
-        return new ClienteEvento(tipo, cliente.getId(), cliente.getNombre(), cliente.getSector(),
-                cliente.getProvincia(), cliente.getEstado(), Instant.now());
+        return new ClienteEvento(tipo, cliente.getId(), cliente.getNombre(), cliente.getTelefono(),
+                cliente.getEmail(), cliente.getProvincia(), Instant.now());
     }
 
     public static ClienteEvento borrado(Long clienteId) {

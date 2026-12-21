@@ -17,17 +17,6 @@ public class ClienteSpecifications {
 
     }
 
-    // WHERE sector = ?
-    public static Specification<ClienteEntity> conSector(String sector) {
-        return (root, query, cb) -> {
-            if (sector == null || sector.isBlank()) {
-                return cb.conjunction();
-            }
-            return cb.equal(root.get("sector"), sector);
-
-        };
-    }
-
     // WHERE provincia = ?
 
     public static Specification<ClienteEntity> conProvincia(String provincia) {
@@ -39,15 +28,5 @@ public class ClienteSpecifications {
         };
     }
 
-    // WHERE estado = ?
-    public static Specification<ClienteEntity> conEstado(String estado) {
-        return (root, query, cb) -> { // esto hace que JPA se cinvierta en SQL
-            if (estado == null || estado.isBlank()) {
-                return cb.conjunction();
-            }
-            return cb.equal(root.get("estado"), estado);
-        };
-        // root.get("estado") --> la columna estado de la entidad
-    }
 
 }

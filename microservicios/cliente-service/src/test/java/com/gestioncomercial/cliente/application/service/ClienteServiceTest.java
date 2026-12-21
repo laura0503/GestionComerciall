@@ -45,20 +45,20 @@ class ClienteServiceTest {
     private ClienteService clienteService;
 
     private DatosCliente datosAcme() {
-        return new DatosCliente("Acme", "Tecnología", "Madrid", "Cliente");
+        return new DatosCliente("Acme", null, null, "Madrid");
     }
 
     private Cliente acme() {
-        return new Cliente(1L, "Acme", "Tecnología", "Madrid", "Cliente");
+        return new Cliente(1L, "Acme", null, null, "Madrid");
     }
 
     @Test
-    @DisplayName("Crear un cliente correcta la guarda y la devuelve con id")
+    @DisplayName("Crear un cliente correcto lo guarda y lo devuelve con id")
     void crearClienteCorrecta() {
         // la "BD" devuelve el cliente con id 1 (Cliente no tiene setId: se crea otra con el id)
         when(clienteRepository.guardar(any(Cliente.class))).thenAnswer(invocacion -> {
             Cliente e = invocacion.getArgument(0);
-            return new Cliente(1L, e.getNombre(), e.getSector(), e.getProvincia(), e.getEstado());
+            return new Cliente(1L, e.getNombre(), e.getTelefono(), e.getEmail(), e.getProvincia());
         });
 
         Cliente resultado = clienteService.crear(datosAcme());
@@ -69,13 +69,13 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Crear un cliente sin sector lanza 400 y no guarda")
-    void crearSinSector() {
-        DatosCliente datos = new DatosCliente("Acme", "", "Madrid", "Cliente");
+    @DisplayName("Crear un cliente sin provincia lanza 400 y no guarda")
+    void crearSinProvincia() {
+        DatosCliente datos = new DatosCliente("Acme", null, null, "");
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> clienteService.crear(datos));
-        assertEquals("El sector del cliente es obligatorio", error.getMessage());
+        assertEquals("La provincia del cliente es obligatoria", error.getMessage());
         verify(clienteRepository, never()).guardar(any());
     }
 
@@ -89,7 +89,7 @@ class ClienteServiceTest {
     @Test
     @DisplayName("Si un cliente del lote no es válida, no se guarda ninguna")
     void crearLoteConUnaInvalida() {
-        DatosCliente sinNombre = new DatosCliente("", "Hostelería", "Sevilla", "Potencial");
+        DatosCliente sinNombre = new DatosCliente("", null, null, "Sevilla");
         List<DatosCliente> lote = List.of(datosAcme(), sinNombre); // la segunda está mal
 
         assertThrows(IllegalArgumentException.class, () -> clienteService.crearLote(lote));
@@ -105,7 +105,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Borrar un cliente con contactos lanza 409 y no la borra")
+    @DisplayName("Borrar un cliente con contactos lanza 409 y no lo borra")
     void borrarConContactos() {
         when(clienteRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
         when(datosRelacionados.tieneContactos(1L)).thenReturn(true);
@@ -116,7 +116,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Borrar un cliente con citas lanza 409 y no la borra")
+    @DisplayName("Borrar un cliente con citas lanza 409 y no lo borra")
     void borrarConCitas() {
         when(clienteRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
         when(datosRelacionados.tieneContactos(1L)).thenReturn(false);
@@ -129,7 +129,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Borrar un cliente sin contactos, proyectos ni citas la borra")
+    @DisplayName("Borrar un cliente sin contactos, proyectos ni citas lo borra")
     void borrarSinDatosRelacionados() {
         when(clienteRepository.buscarPorId(1L)).thenReturn(Optional.of(acme()));
         when(datosRelacionados.tieneContactos(1L)).thenReturn(false);
@@ -154,19 +154,19 @@ class ClienteServiceTest {
     }
 
     @Test
-    @DisplayName("Crear un cliente inválida NO publica ningún evento")
-    void crearInvalidaNoPublica() {
-        DatosCliente sinSector = new DatosCliente("Acme", null, "Madrid", "Cliente");
+    @DisplayName("Crear un cliente inválido NO publica ningún evento")
+    void crearInvalidoNoPublica() {
+        DatosCliente sinProvincia = new DatosCliente("Acme", null, null, null);
 
-        assertThrows(IllegalArgumentException.class, () -> clienteService.crear(sinSector));
+        assertThrows(IllegalArgumentException.class, () -> clienteService.crear(sinProvincia));
         verifyNoInteractions(eventos);
     }
 
     @Test
     @DisplayName("Crear un lote publica un evento ClienteCreado por cada cliente")
     void crearLotePublicaUnEventoPorCliente() {
-        Cliente uno = new Cliente(1L, "Uno", "Retail", "Madrid", "Cliente");
-        Cliente dos = new Cliente(2L, "Dos", "Retail", "Sevilla", "Cliente");
+        Cliente uno = new Cliente(1L, "Uno", null, null, "Madrid");
+        Cliente dos = new Cliente(2L, "Dos", null, null, "Sevilla");
         when(clienteRepository.guardarTodos(anyList())).thenReturn(List.of(uno, dos));
 
         clienteService.crearLote(List.of(datosAcme(), datosAcme()));
@@ -182,7 +182,7 @@ class ClienteServiceTest {
         when(clienteRepository.guardar(any(Cliente.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         Cliente actualizado = clienteService.actualizar(1L,
-                new DatosCliente("Acme SL", "Tecnología", "Madrid", "Cliente"));
+                new DatosCliente("Acme SL", null, null, "Madrid"));
 
         verify(eventos).clienteActualizado(actualizado);
         assertEquals("Acme SL", actualizado.getNombre());
@@ -192,9 +192,9 @@ class ClienteServiceTest {
     @DisplayName("Republicar recorre TODAS las páginas y publica un evento por cada cliente")
     void republicarRecorreTodasLasPaginas() {
         // 3 clientes repartidas en 2 páginas (el repositorio simulado decide el reparto)
-        Cliente uno = new Cliente(1L, "Uno", "Retail", "Madrid", "Cliente");
-        Cliente dos = new Cliente(2L, "Dos", "Retail", "Sevilla", "Cliente");
-        Cliente tres = new Cliente(3L, "Tres", "Retail", "Bilbao", "Cliente");
+        Cliente uno = new Cliente(1L, "Uno", null, null, "Madrid");
+        Cliente dos = new Cliente(2L, "Dos", null, null, "Sevilla");
+        Cliente tres = new Cliente(3L, "Tres", null, null, "Bilbao");
         when(clienteRepository.buscarTodos(0, 100, "id")).thenReturn(new Pagina<>(List.of(uno, dos), 0, 100, 3, 2));
         when(clienteRepository.buscarTodos(1, 100, "id")).thenReturn(new Pagina<>(List.of(tres), 1, 100, 3, 2));
 

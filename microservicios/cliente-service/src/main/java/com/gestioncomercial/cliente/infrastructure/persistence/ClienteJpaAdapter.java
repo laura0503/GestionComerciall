@@ -60,13 +60,11 @@ public class ClienteJpaAdapter implements ClienteRepositoryPort {
     }
 
     @Override
-    public Pagina<Cliente> buscarConFiltros(String nombre, String sector, String provincia, String estado,
+    public Pagina<Cliente> buscarConFiltros(String nombre, String provincia,
             int pagina, int tamano, String ordenarPor) {
         // las Specifications son cosa de JPA: por eso viven aquí y no en el service
         Specification<ClienteEntity> spec = ClienteSpecifications.nombreContiene(nombre)
-                .and(ClienteSpecifications.conSector(sector))
-                .and(ClienteSpecifications.conProvincia(provincia))
-                .and(ClienteSpecifications.conEstado(estado));
+                .and(ClienteSpecifications.conProvincia(provincia));
         // findAll(filtros, página): WHERE ... ORDER BY ... LIMIT ... OFFSET ...
         return aPagina(jpaRepository.findAll(spec, PageRequest.of(pagina, tamano, Sort.by(ordenarPor))));
     }
