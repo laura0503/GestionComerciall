@@ -28,6 +28,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.Proye
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ProyectoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.service.ProyectoService;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Fase;
@@ -44,6 +45,9 @@ class ProyectoServiceTest {
 
     @Mock
     private ContactoDeProyectoPort contactos;
+
+    @Mock
+    private EspacioDeProyectoPort espacios; // sin configurar devuelve un mapa vacío: proyectos sin espacios
 
     @InjectMocks
     private ProyectoService proyectoService;

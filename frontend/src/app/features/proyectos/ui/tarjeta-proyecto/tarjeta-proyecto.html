@@ -1,11 +1,12 @@
 <a class="posit" [routerLink]="['/proyectos', proyecto().id]" [style.background]="paleta().papel">
-  <app-habitacion 
+  <app-habitacion
     class="dibujo"
-    [pared]="paleta().pared"
-    [suelo]="paleta().suelo"
-    [muebles]="paleta().muebles"
-    [detalles]="paleta().detalles"
-  ></app-habitacion>
+    [tipo]="dibujo().tipo"
+    [pared]="dibujo().pared"
+    [suelo]="dibujo().suelo"
+    [muebles]="dibujo().muebles"
+    [detalles]="dibujo().detalles"
+  />
     <div class ="texto">
         <h3>{{ proyecto().titulo }}</h3>
         <p>{{ proyecto().clienteNombre }}</p>

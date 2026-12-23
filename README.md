@@ -643,13 +643,14 @@ La respuesta incluye además `clienteNombre`:
 | `clienteId` | `Long` | Sí | Cliente a la que se vende |
 | `contactoId` | `Long` | No | Contacto principal (del mismo cliente) |
 
-La respuesta incluye además `clienteNombre` y `contactoNombre`:
+La respuesta incluye además `clienteNombre`, `contactoNombre` y `espacio`: el **primer espacio** del proyecto (tipo y colores, para dibujar su pósit) o `null` si aún no tiene. En los listados se obtienen los primeros espacios de toda la página con una sola consulta:
 
 ```json
 {
   "id": 1, "titulo": "El salón de Marta", "presupuesto": 12000.50, "fase": "DISENO",
   "fechaEntrega": "2026-12-15", "clienteId": 1, "clienteNombre": "Acme S.L.",
-  "contactoId": 1, "contactoNombre": "Ana"
+  "contactoId": 1, "contactoNombre": "Ana",
+  "espacio": { "tipo": "SALON", "pared": "#c9cdb4", "suelo": "#b98d62", "muebles": "#5f6b45", "detalles": "#d99a6c" }
 }
 ```
 

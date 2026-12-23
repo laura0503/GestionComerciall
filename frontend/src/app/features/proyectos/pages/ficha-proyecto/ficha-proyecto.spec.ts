@@ -16,6 +16,7 @@ const SALON: Proyecto = {
   clienteNombre: 'Marta',
   contactoId: null,
   contactoNombre: null,
+  espacio: null,
 };
 
 describe('FichaProyecto', () => {

@@ -25,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoEntity;
 import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
+import com.gestioncomercial.gestion_comercial.espacio.domain.model.TipoEspacio;
+import com.gestioncomercial.gestion_comercial.espacio.infrastructure.persistence.EspacioEntity;
+import com.gestioncomercial.gestion_comercial.espacio.infrastructure.persistence.EspacioJpaRepository;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.jayway.jsonpath.JsonPath;
 
@@ -40,6 +43,9 @@ class ProyectoControllerIntegrationTest {
 
         @Autowired
         private ContactoJpaRepository contactoRepository;
+
+        @Autowired
+        private EspacioJpaRepository espacioRepository;
 
         // sustituye al adaptador HTTP: los tests no llaman a cliente-service (8081) de verdad
         @MockitoBean
@@ -87,6 +93,28 @@ class ProyectoControllerIntegrationTest {
                                 .andExpect(jsonPath("$.clienteNombre").value("Acme"))
                                 .andExpect(jsonPath("$.contactoId").value(ana.getId()))
                                 .andExpect(jsonPath("$.contactoNombre").value("Ana"));
+        }
+
+        @Test
+        @DisplayName("Cada proyecto trae su PRIMER espacio (o null si no tiene), para dibujar el pósit")
+        void proyectoConSuPrimerEspacio() throws Exception {
+                Long acme = guardarCliente("Acme");
+                Integer piso = crearProyecto("Piso de Ana", acme, null);
+                Integer vacio = crearProyecto("Sin espacios", acme, null);
+                espacioRepository.save(new EspacioEntity(null, piso.longValue(), TipoEspacio.BANO, null,
+                                "#dce9f2", "#a87b55", "#3f5468", "#e9c27a"));
+                espacioRepository.save(new EspacioEntity(null, piso.longValue(), TipoEspacio.SALON, null,
+                                "#c9cdb4", "#b98d62", "#5f6b45", "#d99a6c"));
+
+                mockMvc.perform(get("/api/proyectos/{id}", piso))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.espacio.tipo").value("BANO")) // el primero que se añadió
+                                .andExpect(jsonPath("$.espacio.pared").value("#dce9f2"));
+                mockMvc.perform(get("/api/proyectos/{id}", vacio))
+                                .andExpect(jsonPath("$.espacio").doesNotExist());
+                // en el listado también, con una sola consulta para todos
+                mockMvc.perform(get("/api/clientes/{id}/proyectos", acme))
+                                .andExpect(jsonPath("$[?(@.titulo == 'Piso de Ana')].espacio.tipo").value("BANO"));
         }
 
         @Test
