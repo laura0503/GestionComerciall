@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -86,6 +87,20 @@ class ProyectoControllerIntegrationTest {
                                 .andExpect(jsonPath("$.clienteNombre").value("Acme"))
                                 .andExpect(jsonPath("$.contactoId").value(ana.getId()))
                                 .andExpect(jsonPath("$.contactoNombre").value("Ana"));
+        }
+
+        @Test
+        @DisplayName("POST con fecha de entrega pasada responde 400 con el error en fechaEntrega")
+        void crearConFechaPasada() throws Exception {
+                Long acme = guardarCliente("Acme");
+                String json = """
+                                { "titulo": "Salón", "presupuesto": 6000, "clienteId": %d, "fechaEntrega": "%s" }
+                                """.formatted(acme, LocalDate.now().minusDays(1));
+
+                mockMvc.perform(post("/api/proyectos").contentType(MediaType.APPLICATION_JSON).content(json))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errores.fechaEntrega")
+                                                .value("La fecha de entrega no puede ser anterior a hoy"));
         }
 
         @Test

@@ -1,0 +1,18 @@
+<a class="posit" [routerLink]="['/proyectos', proyecto().id]" [style.background]="paleta().papel">
+  <app-habitacion 
+    class="dibujo"
+    [pared]="paleta().pared"
+    [suelo]="paleta().suelo"
+    [muebles]="paleta().muebles"
+    [detalles]="paleta().detalles"
+  ></app-habitacion>
+    <div class ="texto">
+        <h3>{{ proyecto().titulo }}</h3>
+        <p>{{ proyecto().clienteNombre }}</p>
+        <strong>{{ proyecto().presupuesto | currency:'EUR': 'symbol': '1.0-0' }}</strong>
+        @if(proyecto().fechaEntrega) {
+          <p>Entrega: {{ proyecto().fechaEntrega | date:'dd/MM/yyyy' }}</p>
+        }
+          <span class="flecha" aria-hidden="true">→</span>
+  </div>
+</a>

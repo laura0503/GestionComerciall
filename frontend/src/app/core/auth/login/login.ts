@@ -33,7 +33,7 @@ export class Login {
     this.error.set(null);
 
     this.auth.login(this.formulario.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/inicio']),
+      next: () => this.router.navigate(['/proyectos']),
       error: (err: HttpErrorResponse) => {
         this.enviando.set(false);
         this.error.set(this.mensajeDe(err.status));

@@ -1,0 +1,52 @@
+<a class="volver" routerLink="/proyectos">‹ Proyectos</a>
+
+@if (proyecto(); as proyecto) {
+  <div class="ficha">
+    <!-- izquierda: el dibujo y con quién se trabaja -->
+    <div class="columna">
+      <app-habitacion
+        class="dibujo"
+        [pared]="paleta().pared"
+        [suelo]="paleta().suelo"
+        [muebles]="paleta().muebles"
+        [detalles]="paleta().detalles"
+      />
+
+      <section class="datos">
+        <div>
+          <h2>Cliente</h2>
+          <a [routerLink]="['/clientes', proyecto.clienteId]">{{ proyecto.clienteNombre }}</a>
+          @if (cliente(); as cliente) {
+            @if (cliente.telefono) {
+              <p>{{ cliente.telefono }}</p>
+            }
+            @if (cliente.email) {
+              <p>{{ cliente.email }}</p>
+            }
+          }
+        </div>
+        <div>
+          <h2>Contacto</h2>
+          <p>{{ proyecto.contactoNombre ?? 'Sin contacto' }}</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- derecha: el proyecto -->
+    <div class="columna">
+      <h1>{{ proyecto.titulo }}</h1>
+      <p class="fase">
+        {{ nombreFase[proyecto.fase] }}@if (proyecto.fechaEntrega) {, entrega el {{ proyecto.fechaEntrega | date: 'dd/MM/yyyy' }}}
+      </p>
+
+      <section class="tarjeta">
+        <h2>Presupuesto</h2>
+        <strong class="dinero">{{ proyecto.presupuesto | currency: 'EUR' : 'symbol' : '1.0-0' }}</strong>
+      </section>
+    </div>
+  </div>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else {
+  <p>Cargando proyecto…</p>
+}

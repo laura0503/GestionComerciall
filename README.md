@@ -636,7 +636,7 @@ La respuesta incluye además `clienteNombre`:
 | `fase` | `Fase` | No | Fase del proyecto. Por defecto, `IDEA` |
 | `fechaEntrega` | `LocalDate` | No | Formato `AAAA-MM-DD` |
 | `clienteId` | `Long` | Sí | Cliente a la que se vende |
-| `contactoId` | `Long` | No | Contacto principal (de el mismo cliente) |
+| `contactoId` | `Long` | No | Contacto principal (del mismo cliente) |
 
 La respuesta incluye además `clienteNombre` y `contactoNombre`:
 

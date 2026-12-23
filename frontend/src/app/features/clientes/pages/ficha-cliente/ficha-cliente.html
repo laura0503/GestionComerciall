@@ -11,6 +11,50 @@
       }
     </div>
   </header>
+
+  <section class="tarjeta">
+    <h2>Proyectos</h2>
+    @if (proyectos(); as proyectos) {
+      <!-- el mismo pósit del tablero: al pincharlo abre la ficha del proyecto -->
+      <div class="posits">
+        @for (proyecto of proyectos; track proyecto.id) {
+          <app-tarjeta-proyecto [proyecto]="proyecto" />
+        } @empty {
+          <p>Este cliente aún no tiene proyectos.</p>
+        }
+      </div>
+    } @else if (errorProyectos()) {
+      <p>No se han podido cargar los proyectos.</p>
+    } @else {
+      <p>Cargando proyectos…</p>
+    }
+  </section>
+
+  <section class="tarjeta">
+    <h2>Contactos</h2>
+    @if (contactos(); as contactos) {
+      <ul>
+        <!-- track: así Angular reconoce cada fila y no la vuelve a crear -->
+        @for (contacto of contactos; track contacto.id) {
+          <li>
+            <strong>{{ contacto.nombre }} {{ contacto.apellidos }}</strong>
+            @if (contacto.cargo) {
+              <span class="cargo">{{ contacto.cargo }}</span>
+            }
+            @if (contacto.telefono || contacto.email) {
+              <p>{{ contacto.telefono }}@if (contacto.telefono && contacto.email) { · }{{ contacto.email }}</p>
+            }
+          </li>
+        } @empty {
+          <p>Este cliente aún no tiene contactos.</p>
+        }
+      </ul>
+    } @else if (errorContactos()) {
+      <p>No se han podido cargar los contactos.</p>
+    } @else {
+      <p>Cargando contactos…</p>
+    }
+  </section>
 } @else if (error()) {
   <p>{{ error() }}</p>
 } @else {

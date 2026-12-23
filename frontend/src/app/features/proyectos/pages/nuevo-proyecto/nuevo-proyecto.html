@@ -1,0 +1,43 @@
+<h1>Nuevo proyecto</h1>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-form-field appearance="outline">
+    <mat-label>Título</mat-label>
+    <input matInput formControlName="titulo" maxlength="255" />
+    <mat-error>{{ mensajeDe('titulo') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Cliente</mat-label>
+    <mat-select formControlName="clienteId">
+      @for (cliente of clientes(); track cliente.id) {
+        <mat-option [value]="cliente.id">{{ cliente.nombre }}</mat-option>
+      }
+    </mat-select>
+    <mat-error>{{ mensajeDe('clienteId') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Presupuesto</mat-label>
+    <input matInput type="number" min="0" step="100" formControlName="presupuesto" />
+    <span matTextSuffix>€</span>
+    <mat-error>{{ mensajeDe('presupuesto') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Fecha de entrega (opcional)</mat-label>
+    <input matInput type="date" [min]="hoy" formControlName="fechaEntrega" />
+    <mat-error>{{ mensajeDe('fechaEntrega') }}</mat-error>
+  </mat-form-field>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <a mat-button routerLink="/proyectos">Cancelar</a>
+    <button mat-flat-button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

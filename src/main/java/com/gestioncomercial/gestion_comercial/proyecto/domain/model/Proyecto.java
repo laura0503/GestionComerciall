@@ -3,6 +3,8 @@ package com.gestioncomercial.gestion_comercial.proyecto.domain.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.CampoNoValidoException;
+
 // modelo de dominio: Java puro. Cliente y contacto solo por su id (sin @ManyToOne)
 public class Proyecto {
     private final Long id;
@@ -29,6 +31,10 @@ public class Proyecto {
     public static Proyecto nuevo(String titulo, BigDecimal presupuesto, Fase fase, LocalDate fechaEntrega,
             Long clienteId, Long contactoId) {
         validar(titulo, presupuesto, clienteId);
+        // solo al crear: uno ya entregado puede tener una fecha pasada
+        if (fechaEntrega != null && fechaEntrega.isBefore(LocalDate.now())) {
+            throw new CampoNoValidoException("fechaEntrega", "La fecha de entrega no puede ser anterior a hoy");
+        }
         Fase faseInicial = fase != null ? fase : Fase.IDEA; // la primera fase
         return new Proyecto(null, titulo, presupuesto, faseInicial, fechaEntrega, clienteId, contactoId);
     }
