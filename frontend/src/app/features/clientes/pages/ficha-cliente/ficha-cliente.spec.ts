@@ -43,4 +43,31 @@ describe('FichaCliente', () => {
 
     expect(harness.routeNativeElement?.textContent).toContain('Este cliente no existe');
   });
+
+  it('muestra los proyectos del cliente como pósits', async () => {
+    await harness.navigateByUrl('/clientes/7');
+    http.expectOne('/api/clientes/7').flush({ id: 7, nombre: 'Casa Lola', provincia: 'Málaga' });
+
+    http.expectOne('/api/clientes/7/proyectos').flush([
+      {
+        id: 3, titulo: 'Cocina de Lola', presupuesto: 9000, fase: 'OBRA', fechaEntrega: null,
+        clienteId: 7, clienteNombre: 'Casa Lola', contactoId: null, contactoNombre: null,
+      },
+    ]);
+    harness.detectChanges();
+
+    const posit: HTMLAnchorElement = harness.routeNativeElement!.querySelector('app-tarjeta-proyecto a')!;
+    expect(posit.textContent).toContain('Cocina de Lola');
+    expect(posit.getAttribute('href')).toBe('/proyectos/3');
+  });
+
+  it('avisa si el cliente aún no tiene proyectos', async () => {
+    await harness.navigateByUrl('/clientes/7');
+    http.expectOne('/api/clientes/7').flush({ id: 7, nombre: 'Casa Lola', provincia: 'Málaga' });
+
+    http.expectOne('/api/clientes/7/proyectos').flush([]);
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.textContent).toContain('Este cliente aún no tiene proyectos.');
+  });
 });

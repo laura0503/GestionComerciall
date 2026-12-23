@@ -68,6 +68,13 @@ header p {
 .cargo {
   margin-left: 8px;
 }
+/* los pósits en fila: caben los que quepan y bajan a la siguiente */
+.posits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
 /* en el móvil: más compacto */
 @media (max-width: 600px) {
   header {

@@ -26,5 +26,7 @@ export class ProyectosApi {
   cambiarFase(id: number, fase: Fase): Observable<Proyecto> {
     return this.http.patch<Proyecto>(`/api/proyectos/${id}/fase`, { fase });
   }
-
+  buscarPorId(id: number): Observable<Proyecto> {
+    return this.http.get<Proyecto>(`/api/proyectos/${id}`);
+  }
 }   

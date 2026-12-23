@@ -1,0 +1,94 @@
+.volver {
+  color: var(--burdeos);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* dos columnas, como en la maqueta: el dibujo un poco más ancho */
+.ficha {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 32px;
+  margin-top: 20px;
+  align-items: start;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.dibujo {
+  height: 320px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+h1 {
+  margin: 0;
+}
+
+.fase {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 18px;
+}
+
+.datos,
+.tarjeta {
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: white;
+}
+
+/* cliente y contacto, uno al lado del otro */
+.datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font: 600 16px 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.datos a {
+  color: var(--burdeos);
+  font-weight: 600;
+}
+
+.datos p {
+  margin: 4px 0 0;
+}
+
+.dinero {
+  font-size: 32px;
+}
+
+/* móvil y tablet: una columna, el dibujo arriba */
+@media (max-width: 900px) {
+  .ficha {
+    grid-template-columns: 1fr;
+  }
+
+  .dibujo {
+    height: 220px;
+  }
+}
+
+@media (max-width: 600px) {
+  .datos {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+  }
+
+  .tarjeta {
+    padding: 20px 16px;
+  }
+}

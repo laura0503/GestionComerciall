@@ -1,6 +1,16 @@
 // las mismas fases que el enum Fase del backend
 export type Fase = 'IDEA' | 'DISENO' | 'COMPRAS' | 'OBRA' | 'ENTREGADO' | 'CANCELADO';
 
+// cómo se escribe cada fase en pantalla
+export const NOMBRE_FASE: Record<Fase, string> = {
+  IDEA: 'Idea',
+  DISENO: 'Diseño',
+  COMPRAS: 'Compras',
+  OBRA: 'Obra',
+  ENTREGADO: 'Entregado',
+  CANCELADO: 'Cancelado',
+};
+
 // el proyecto tal como lo devuelve /api/proyectos
 export interface Proyecto {
   id: number;
