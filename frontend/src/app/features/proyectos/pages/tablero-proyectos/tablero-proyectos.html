@@ -1,0 +1,40 @@
+@if (proyectos()) {
+  <div class="cabecera">
+    <h1>{{ total() | currency: 'EUR' : 'symbol' : '1.0-0' }} en proyectos</h1>
+    <a mat-flat-button routerLink="/proyectos/nuevo">Nuevo proyecto</a>
+  </div>
+
+  @if (error()) {
+    <p class="error">No se ha podido mover el proyecto, inténtalo más tarde.</p>
+  }
+
+  <!-- cdkDropListGroup: se puede arrastrar de cualquier columna a cualquier otra -->
+  <div cdkDropListGroup>
+    <div class="columnas">
+      @for (columna of columnas(); track columna.fase) {
+        <section cdkDropList [cdkDropListData]="columna.fase" (cdkDropListDropped)="mover($event)">
+          <h2>{{ columna.titulo }}</h2>
+          <!-- track por id: si un proyecto cambia de fase, solo se mueve ese pósit -->
+          @for (proyecto of columna.proyectos; track proyecto.id) {
+            <app-tarjeta-proyecto cdkDrag [cdkDragData]="proyecto" [proyecto]="proyecto" />
+          }
+        </section>
+      }
+    </div>
+
+    <div class="cerrados">
+      @for (caja of cerrados(); track caja.fase) {
+        <section cdkDropList [cdkDropListData]="caja.fase" (cdkDropListDropped)="mover($event)">
+          <h2>{{ caja.titulo }}</h2>
+          @for (proyecto of caja.proyectos; track proyecto.id) {
+            <app-tarjeta-proyecto cdkDrag [cdkDragData]="proyecto" [proyecto]="proyecto" />
+          }
+        </section>
+      }
+    </div>
+  </div>
+} @else if (error()) {
+  <p>No se han podido cargar los proyectos, inténtalo más tarde.</p>
+} @else {
+  <p>Cargando proyectos…</p>
+}

@@ -11,6 +11,32 @@
       }
     </div>
   </header>
+
+  <section class="tarjeta">
+    <h2>Contactos</h2>
+    @if (contactos(); as contactos) {
+      <ul>
+        <!-- track: así Angular reconoce cada fila y no la vuelve a crear -->
+        @for (contacto of contactos; track contacto.id) {
+          <li>
+            <strong>{{ contacto.nombre }} {{ contacto.apellidos }}</strong>
+            @if (contacto.cargo) {
+              <span class="cargo">{{ contacto.cargo }}</span>
+            }
+            @if (contacto.telefono || contacto.email) {
+              <p>{{ contacto.telefono }}@if (contacto.telefono && contacto.email) { · }{{ contacto.email }}</p>
+            }
+          </li>
+        } @empty {
+          <p>Este cliente aún no tiene contactos.</p>
+        }
+      </ul>
+    } @else if (errorContactos()) {
+      <p>No se han podido cargar los contactos.</p>
+    } @else {
+      <p>Cargando contactos…</p>
+    }
+  </section>
 } @else if (error()) {
   <p>{{ error() }}</p>
 } @else {

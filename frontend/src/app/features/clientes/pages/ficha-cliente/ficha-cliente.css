@@ -36,7 +36,38 @@ header p {
   color: var(--texto-suave);
   font-size: 18px;
 }
+.tarjeta {
+  margin-top: 20px;
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: white;
+}
 
+.tarjeta h2 {
+  margin: 0 0 12px;
+  font: 600 24px 'Barlow Condensed', sans-serif;
+}
+
+.tarjeta ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta li {
+  padding: 12px 0;
+  border-top: 1px solid #eee;
+}
+
+.tarjeta li p,
+.cargo {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+}
+
+.cargo {
+  margin-left: 8px;
+}
 /* en el móvil: más compacto */
 @media (max-width: 600px) {
   header {
@@ -53,5 +84,9 @@ header p {
 
   header p {
     font-size: 16px;
+  }
+  
+  .tarjeta {
+    padding: 20px 16px;
   }
 }

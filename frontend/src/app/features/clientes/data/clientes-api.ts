@@ -20,4 +20,9 @@ export class ClientesApi {
     buscarPorId(id: number): Observable<Cliente> {
     return this.http.get<Cliente>(`/api/clientes/${id}`);
   }
+
+    // para el desplegable del formulario de proyecto (100 es el máximo del backend)
+  listar(): Observable<Pagina<Cliente>> {
+    return this.http.get<Pagina<Cliente>>('/api/clientes', { params: { size: 100 } });
+  }
 }
