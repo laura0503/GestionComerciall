@@ -16,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 // cada módulo tiene sus excepciones en su domain/exception
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.CampoNoValidoException;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
@@ -39,6 +40,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> datosInvalidos(IllegalArgumentException e) {
         return construir(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    // un campo concreto no es válido → 400 con el error en su campo, como @Valid:
+    // { "errores": { "fechaEntrega": "..." } }. Gana a IllegalArgumentException por ser más concreta
+    @ExceptionHandler(CampoNoValidoException.class)
+    public ResponseEntity<ErrorResponse> campoNoValido(CampoNoValidoException e) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(),
+                "Hay datos no válidos", LocalDateTime.now(), Map.of(e.getCampo(), e.getMessage())));
     }
 
     // crea la respuesta para no repetir el mismo código en cada método

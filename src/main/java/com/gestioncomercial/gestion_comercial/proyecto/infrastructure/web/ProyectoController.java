@@ -93,7 +93,7 @@ public class ProyectoController {
     }
 
     @Operation(summary = "Registrar un proyecto",
-            description = "El contacto, si se indica, tiene que ser de el mismo cliente")
+            description = "El contacto, si se indica, tiene que ser del mismo cliente")
     @ApiResponse(responseCode = "201", description = "Proyecto creado")
     @ApiResponse(responseCode = "400", description = "Datos no válidos o el contacto es de otro cliente")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")

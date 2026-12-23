@@ -105,7 +105,7 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
                 .orElseThrow(() -> new ClienteNoEncontradoException(clienteId));
     }
 
-    // el contacto es opcional; si viene, tiene que existir y ser de el mismo cliente
+    // el contacto es opcional; si viene, tiene que existir y ser del mismo cliente
     private String nombreContactoDeCliente(Long contactoId, Long clienteId) {
         if (contactoId == null) {
             return null;

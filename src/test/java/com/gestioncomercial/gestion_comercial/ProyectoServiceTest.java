@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -97,6 +98,18 @@ class ProyectoServiceTest {
         DatosProyecto datos = new DatosProyecto("50 licencias", new BigDecimal("-5"), null, null, 1L, null);
 
         assertThrows(IllegalArgumentException.class, () -> proyectoService.crear(datos));
+        verify(proyectoRepository, never()).guardar(any());
+    }
+
+    @Test
+    @DisplayName("Una fecha de entrega pasada lanza 400 y no guarda")
+    void crearConFechaPasada() {
+        DatosProyecto datos = new DatosProyecto("Salón", new BigDecimal("6000"), null,
+                LocalDate.now().minusDays(1), 1L, null);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> proyectoService.crear(datos));
+        assertEquals("La fecha de entrega no puede ser anterior a hoy", error.getMessage());
         verify(proyectoRepository, never()).guardar(any());
     }
 
