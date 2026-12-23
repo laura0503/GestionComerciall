@@ -18,9 +18,9 @@ public interface ProyectoJpaRepository extends JpaRepository<ProyectoEntity, Lon
     // (con Pageable, Spring Data añade solo la paginación y el COUNT)
     Page<ProyectoEntity> findByFase(Fase fase, Pageable pageable);
 
-    // ¿tiene el cliente algun proyecto? → true / false
+    // ¿tiene el cliente algún proyecto? → true / false
     boolean existsByClienteId(Long clienteId);
 
-    // ¿aparece el contacto en algun proyecto? → true / false
+    // ¿aparece el contacto en algún proyecto? → true / false
     boolean existsByContactoId(Long contactoId);
 }

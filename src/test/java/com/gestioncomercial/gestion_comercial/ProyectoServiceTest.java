@@ -52,7 +52,7 @@ class ProyectoServiceTest {
     @InjectMocks
     private ProyectoService proyectoService;
 
-    // recibe la fase, así cada test creal proyecto en la fase que necesita (cliente 1, sin contacto)
+    // recibe la fase, así cada test crea el proyecto en la fase que necesita (cliente 1, sin contacto)
     private Proyecto licencias(Fase fase) {
         return new Proyecto(1L, "50 licencias", new BigDecimal("12000.50"), fase, null, 1L, null);
     }
@@ -84,7 +84,7 @@ class ProyectoServiceTest {
 
     @Test
     @DisplayName("Un contacto de otro cliente lanza 400 y no guarda")
-    void crearConContactoDeOtraCliente() {
+    void crearConContactoDeOtroCliente() {
         // proyecto para Acme (1) con Pepe (5), que es de Bar Pepe (2)
         DatosProyecto datos = new DatosProyecto("50 licencias", new BigDecimal("100"), null, null, 1L, 5L);
         when(clientes.buscarNombre(1L)).thenReturn(Optional.of("Acme"));

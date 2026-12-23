@@ -105,7 +105,7 @@ public class ContactoController {
     }
 
     @Operation(summary = "Eliminar un contacto",
-            description = "Solo ADMIN. No se puede si aparece en algun proyecto")
+            description = "Solo ADMIN. No se puede si aparece en algún proyecto")
     @ApiResponse(responseCode = "204", description = "Contacto eliminado")
     @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
     @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")

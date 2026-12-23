@@ -2,9 +2,9 @@
 
 ![CI](https://github.com/laura0503/GestionComerciall/actions/workflows/ci.yml/badge.svg)
 
-Backend de un **CRM (Customer Relationship Management)** desarrollado con **Spring Boot** y **arquitectura hexagonal**, orientado a la gestión de la cartera comercial de un cliente: clientes y potenciales clientes, sus personas de contacto, los proyectos de venta abiertas con cada uno y las citas comerciales (llamadas, reuniones, correos y tareas).
+Aplicación de gestión para un **estudio de decoración e interiorismo**, con backend en **Spring Boot** y **arquitectura hexagonal**, y frontend en **Angular** (`frontend/`). Recoge los clientes del estudio, sus personas de contacto, los proyectos de decoración (con sus fases, presupuesto y fecha de entrega), los espacios que se decoran en cada proyecto (el salón, un dormitorio, un local entero...) con sus colores, y las citas (visitas, reuniones, llamadas y entregas).
 
-La versión actual implementa cuatro módulos de negocio relacionados entre sí (**Clientes**, **Contactos**, **Proyectos** y **Citas**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
+La versión actual implementa cinco módulos de negocio relacionados entre sí (**Clientes**, **Contactos**, **Proyectos**, **Espacios** y **Citas**) y un módulo de **Usuarios** que protege la API con **Spring Security y JWT**.
 
 El proyecto está en plena **migración a microservicios**: **Clientes** (`cliente-service`, puerto 8081) y **Citas** (`cita-service`, puerto 8082) ya son servicios independientes, cada uno con su propia base de datos. Usuarios, contactos y proyectos siguen en el monolito (puerto 8080). Delante de todos hay un **API Gateway** (puerto 8000), la única puerta de entrada para el cliente. Ver [Microservicios](#microservicios).
 
@@ -590,7 +590,7 @@ CLIENTES 1 ────┼──────────── * CONTACTO
                          * ESPACIO
 ```
 
-- Una **cliente** tiene muchos **contactos**, **proyectos** y **citas**. Los clientes están en `clientedb` y el resto en `gestiondb`: la relación se guarda solo con el `clienteId`.
+- Un **cliente** tiene muchos **contactos**, **proyectos** y **citas**. Los clientes están en `clientedb` y el resto en `gestiondb`: la relación se guarda solo con el `clienteId`.
 - Cada **proyecto** pertenece a un cliente y puede tener un **contacto principal**, que debe ser del mismo cliente.
 - Cada **proyecto** tiene de 0 a muchos **espacios** (lo que se decora: el salón, un dormitorio, el local entero...). Al borrar el proyecto se borran sus espacios.
 
@@ -620,7 +620,7 @@ En todos los módulos, el `id` lo asigna la base de datos: si el cliente lo incl
 | `cargo` | `String` | No | Puesto en el cliente |
 | `email` | `String` | No | Debe contener `@` si se indica |
 | `telefono` | `String` | No | Teléfono de contacto |
-| `clienteId` | `Long` | Sí | Cliente a la que pertenece |
+| `clienteId` | `Long` | Sí | Cliente al que pertenece |
 
 La respuesta incluye además `clienteNombre`:
 
@@ -636,11 +636,11 @@ La respuesta incluye además `clienteNombre`:
 | Campo | Tipo | Obligatorio | Descripción |
 | --- | --- | --- | --- |
 | `id` | `Long` | Autogenerado | Identificador único |
-| `titulo` | `String` | Sí | Descripción breve de la venta |
+| `titulo` | `String` | Sí | Nombre del proyecto ("Salón de Marta") |
 | `presupuesto` | `BigDecimal` | Sí | Presupuesto del proyecto (no negativo, 2 decimales) |
 | `fase` | `Fase` | No | Fase del proyecto. Por defecto, `IDEA` |
 | `fechaEntrega` | `LocalDate` | No | Formato `AAAA-MM-DD` |
-| `clienteId` | `Long` | Sí | Cliente a la que se vende |
+| `clienteId` | `Long` | Sí | Cliente del proyecto |
 | `contactoId` | `Long` | No | Contacto principal (del mismo cliente) |
 
 La respuesta incluye además `clienteNombre`, `contactoNombre` y `espacio`: el **primer espacio** del proyecto (tipo y colores, para dibujar su pósit) o `null` si aún no tiene. En los listados se obtienen los primeros espacios de toda la página con una sola consulta:
@@ -1035,7 +1035,7 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 1 | Gestión centralizada de errores con respuestas 400 / 404 / 409 | Completado |
 | 2 | Gestión de **contactos** asociados a cada cliente | Completado |
 | 2 | Gestión de **proyectos** y sus fases | Completado |
-| 2 | Registro de **citas** (llamadas, reuniones, correos, tareas) | Completado |
+| 2 | Registro de **citas** (visitas, reuniones, llamadas y entregas) | Completado |
 | 2 | Documentación interactiva de la API (OpenAPI / Swagger) | Completado |
 | 4 | Swagger de los tres servicios en una sola página, a través del gateway | Completado |
 | 4 | **Kafka**: eventos de clientes y copias locales en el monolito y en `cita-service` (ya no dependen de `cliente-service` por HTTP) | Completado |
@@ -1057,7 +1057,9 @@ Además, los endpoints se han verificado manualmente con **Postman** y **Swagger
 | 4 | Validación de los datos de entrada con `@Valid` (400 con todos los errores a la vez) | Completado |
 | 4 | **Auditoría** (quién y cuándo creó o modificó cada fila) en una librería común con auto-configuración | Completado |
 | 4 | **Kubernetes**: manifiestos de toda la aplicación, probados en el CI con kind | Completado |
-| 5 | Panel de métricas comerciales e informes | Pendiente |
+| 5 | **Frontend en Angular**: login, clientes, tablero de proyectos por fases con arrastrar y soltar, fichas de proyecto y de cliente | Completado |
+| 5 | **Espacios** de cada proyecto con sus colores y un dibujo por tipo | Completado |
+| 5 | Panel de métricas del estudio e informes | Pendiente |
 
 ---
 
