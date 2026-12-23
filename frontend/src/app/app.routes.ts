@@ -7,7 +7,7 @@ import { ListaClientes } from './features/clientes/pages/lista-clientes/lista-cl
 import { NuevoCliente } from './features/clientes/pages/nuevo-cliente/nuevo-cliente';
 import { FichaCliente } from './features/clientes/pages/ficha-cliente/ficha-cliente';
 import { TableroProyectos } from './features/proyectos/pages/tablero-proyectos/tablero-proyectos';
-import { NuevoProyecto } from './features/proyectos/pages/nuevo-proyecto/nuevo-proyecto';
+import { FormularioProyecto } from './features/proyectos/pages/formulario-proyecto/formulario-proyecto';
 import { FichaProyecto } from './features/proyectos/pages/ficha-proyecto/ficha-proyecto';
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -22,7 +22,8 @@ export const routes: Routes = [
       { path: 'clientes', component: ListaClientes },
       { path: 'clientes/nuevo', component: NuevoCliente },
       { path: 'clientes/:id', component: FichaCliente }, // después de 'nuevo'
-      { path: 'proyectos/nuevo', component: NuevoProyecto },
+      { path: 'proyectos/nuevo', component: FormularioProyecto },
+      { path: 'proyectos/:id/editar', component: FormularioProyecto }, // el mismo formulario, para editar
       { path: 'proyectos/:id', component: FichaProyecto }, // después de 'nuevo'
     ],
   },

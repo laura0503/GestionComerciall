@@ -39,4 +39,5 @@ export interface DatosProyecto {
   presupuesto: number;
   fechaEntrega: string | null;
   clienteId: number;
+  contactoId?: number | null; // opcional
 }

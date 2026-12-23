@@ -24,6 +24,14 @@ h1 {
   margin: 0;
 }
 
+/* título a la izquierda, "Editar" a la derecha */
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .fase {
   margin: 0;
   color: var(--texto-suave);
