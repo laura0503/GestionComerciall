@@ -1,0 +1,77 @@
+<app-habitacion
+  class="dibujo"
+  [pared]="colores().pared"
+  [suelo]="colores().suelo"
+  [muebles]="colores().muebles"
+  [detalles]="colores().detalles"
+  [tipo]="elegido()?.tipo ?? 'SALON'"
+/>
+
+<section class="tarjeta">
+  <h2>Espacios</h2>
+
+  @if (espacios(); as espacios) {
+    <!-- pestañas: una por espacio, la elegida resaltada -->
+    <div class="pestanas" role="group" aria-label="Espacios del proyecto">
+      @for (espacio of espacios; track espacio.id) {
+        <button
+          type="button"
+          class="pestana"
+          [class.elegida]="espacio.id === elegido()?.id"
+          [attr.aria-pressed]="espacio.id === elegido()?.id"
+          (click)="elegir(espacio)"
+        >
+          {{ titulo(espacio) }}
+        </button>
+      }
+      @if (!anadiendo()) {
+        <button type="button" class="pestana nueva" (click)="anadiendo.set(true)">+ Añadir espacio</button>
+      }
+    </div>
+
+    @if (anadiendo()) {
+      <form class="anadir" [formGroup]="formulario" (ngSubmit)="anadir()">
+        <mat-form-field appearance="outline">
+          <mat-label>Tipo</mat-label>
+          <mat-select formControlName="tipo">
+            @for (tipo of tipos; track tipo) {
+              <mat-option [value]="tipo">{{ nombreTipo[tipo] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre (opcional)</mat-label>
+          <input matInput formControlName="nombre" maxlength="255" placeholder="Dormitorio de los niños" />
+        </mat-form-field>
+        <div class="botones">
+          <button mat-button type="button" (click)="anadiendo.set(false)">Cancelar</button>
+          <button mat-flat-button type="submit">Añadir</button>
+        </div>
+      </form>
+    }
+
+    @if (elegido(); as espacio) {
+      <!-- colores del espacio elegido: el input de color abre el selector del navegador -->
+      <div class="colores">
+        @for (p of partes; track p.parte) {
+          <label class="muestra">
+            <input
+              type="color"
+              [value]="espacio[p.parte]"
+              (change)="pintar(espacio, p.parte, $event)"
+            />
+            <span>{{ p.nombre }}</span>
+          </label>
+        }
+      </div>
+    } @else if (!anadiendo()) {
+      <p class="vacio">Este proyecto aún no tiene espacios. Añade el primero: el salón, la cocina, el local…</p>
+    }
+  } @else if (!error()) {
+    <p>Cargando espacios…</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</section>

@@ -17,6 +17,8 @@ import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.Datos
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ProyectoDetalle;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioDeProyectoPort;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioPrincipal;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ProyectoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
@@ -30,12 +32,14 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
     private final ProyectoRepositoryPort proyectoRepository;
     private final ClienteDeProyectoPort clientes;
     private final ContactoDeProyectoPort contactos;
+    private final EspacioDeProyectoPort espacios;
 
     public ProyectoService(ProyectoRepositoryPort proyectoRepository, ClienteDeProyectoPort clientes,
-            ContactoDeProyectoPort contactos) {
+            ContactoDeProyectoPort contactos, EspacioDeProyectoPort espacios) {
         this.proyectoRepository = proyectoRepository;
         this.clientes = clientes;
         this.contactos = contactos;
+        this.espacios = espacios;
     }
 
     @Override
@@ -44,7 +48,8 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
                 datos.fechaEntrega(), datos.clienteId(), datos.contactoId()); // valida → 400
         String clienteNombre = nombreCliente(datos.clienteId()); // 404
         String contactoNombre = nombreContactoDeCliente(datos.contactoId(), datos.clienteId()); // 404 / 400
-        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre);
+        // recién creado: todavía no tiene espacios
+        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre, null);
     }
 
     // campos por los que se puede ordenar (si no, la BD daría error 500 con un campo inventado)
@@ -79,7 +84,8 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
                 datos.clienteId(), datos.contactoId()); // valida → 400
         String clienteNombre = nombreCliente(datos.clienteId());
         String contactoNombre = nombreContactoDeCliente(datos.contactoId(), datos.clienteId());
-        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre);
+        EspacioPrincipal espacio = espacios.primeros(List.of(id)).get(id);
+        return new ProyectoDetalle(proyectoRepository.guardar(proyecto), clienteNombre, contactoNombre, espacio);
     }
 
     @Override
@@ -119,16 +125,20 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
         return contacto.nombre();
     }
 
-    // añade los nombres de cliente y contacto, preguntando UNA vez por cada id
+    // añade los nombres de cliente y contacto, preguntando UNA vez por cada id,
+    // y el primer espacio de cada proyecto, todos en UNA consulta
     private List<ProyectoDetalle> conNombres(List<Proyecto> proyectos) {
         Map<Long, String> nombresCliente = new HashMap<>();
         Map<Long, String> nombresContacto = new HashMap<>();
+        Map<Long, EspacioPrincipal> primerosEspacios = espacios.primeros(
+                proyectos.stream().map(Proyecto::getId).toList());
         return proyectos.stream()
                 .map(o -> new ProyectoDetalle(o,
                         nombresCliente.computeIfAbsent(o.getClienteId(), this::nombreCliente),
                         o.getContactoId() == null ? null
                                 : nombresContacto.computeIfAbsent(o.getContactoId(),
-                                        id -> contactos.buscar(id).map(ContactoResumen::nombre).orElse(null))))
+                                        id -> contactos.buscar(id).map(ContactoResumen::nombre).orElse(null)),
+                        primerosEspacios.get(o.getId()))) // null si no tiene espacios
                 .toList();
     }
 }

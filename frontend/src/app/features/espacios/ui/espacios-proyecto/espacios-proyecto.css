@@ -1,0 +1,140 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dibujo {
+  height: 320px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.tarjeta {
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: white;
+}
+
+h2 {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font: 600 16px 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* pestañas: botones con forma de píldora que bajan de línea si no caben */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pestana {
+  min-height: 44px; /* fácil de pulsar con el dedo */
+  padding: 0 16px;
+  border: 2px solid var(--linea);
+  border-radius: 22px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestana.elegida {
+  border-color: var(--burdeos);
+  background: var(--burdeos);
+  color: white;
+}
+
+.pestana.nueva {
+  border-style: dashed;
+  color: var(--burdeos);
+}
+
+.anadir {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  margin-top: 16px;
+}
+
+.anadir .botones {
+  grid-column: 1 / -1; /* los botones ocupan toda la fila */
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* las 4 muestras de color */
+.colores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.muestra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* el input de color, como un círculo grande */
+.muestra input {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 2px solid var(--linea);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.muestra input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.muestra input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+.muestra input::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+.vacio {
+  margin: 16px 0 0;
+  color: var(--texto-suave);
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 900px) {
+  .dibujo {
+    height: 220px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tarjeta {
+    padding: 20px 16px;
+  }
+
+  .anadir {
+    grid-template-columns: 1fr;
+  }
+
+  .colores {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

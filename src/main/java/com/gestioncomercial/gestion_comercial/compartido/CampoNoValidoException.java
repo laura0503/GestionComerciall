@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial.proyecto.domain.exception;
+package com.gestioncomercial.gestion_comercial.compartido;
 
 // un campo concreto no es válido: la respuesta dice cuál, para que el formulario
 // pinte el error debajo de ese campo. Hereda de IllegalArgumentException: sigue siendo un 400

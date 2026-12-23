@@ -14,6 +14,9 @@ import { paletaDe } from '../paleta';
 export class TarjetaProyecto {
   readonly proyecto = input.required<Proyecto>();// input.required = obligatorio, si no se pasa el proyecto da error
 
-  // el mismo proyecto sale siempre con los mismos colores
+  // el mismo proyecto sale siempre con los mismos colores (el papel del pósit, sobre todo)
   protected readonly paleta = computed(() => paletaDe(this.proyecto().id));
+
+  // el dibujo: el de su primer espacio; sin espacios, un salón con los colores de ejemplo
+  protected readonly dibujo = computed(() => this.proyecto().espacio ?? { ...this.paleta(), tipo: 'SALON' });
 }
