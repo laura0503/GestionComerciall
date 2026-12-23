@@ -16,7 +16,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 // cada módulo tiene sus excepciones en su domain/exception
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.CampoNoValidoException;
+import com.gestioncomercial.gestion_comercial.espacio.domain.exception.EspacioNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.compartido.CampoNoValidoException;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.CredencialesInvalidasException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
@@ -79,6 +80,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> proyectoNoEncontrada(ProyectoNoEncontradoException e) {
         return construir(HttpStatus.NOT_FOUND, e.getMessage());
     }
+    // espacio no existe (o no es de ese proyecto) → 404
+    @ExceptionHandler(EspacioNoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> espacioNoEncontrado(EspacioNoEncontradoException e) {
+        return construir(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
     /*
      * HttpStatus.NOT_FOUND Una constante de Spring que representa el 404. Es más
      * legible que escribir 404

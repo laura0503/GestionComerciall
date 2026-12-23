@@ -221,7 +221,7 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 
 | Servicio | Base de datos | Migraciones |
 | --- | --- | --- |
-| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
+| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` · `V8`: `espacio` (clave foránea a `proyecto` con `ON DELETE CASCADE`) |
 | `cliente-service` | `clientedb` | `V1`: `empresas` · `V2`: auditoría en `empresas` · `V3`: `empresas` pasa a llamarse `clientes` · `V4`: fuera `sector` y `estado`, dentro `telefono` y `email` |
 | `cita-service` | `citadb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` · `V4`: `actividades` pasa a llamarse `citas` (tipos nuevos) · `V5`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
 
@@ -510,6 +510,7 @@ GestionComerciall/
 │   │       ├── http/           Adaptadores que preguntan a cliente-service
 │   │       └── config/         Registro del servicio como bean de Spring
 │   ├── proyecto/            (misma estructura)
+│   ├── espacio/             (misma estructura; habla con proyecto por ProyectoDeEspacioPort)
 │   ├── usuario/                (misma estructura + infrastructure/security: BCrypt y JWT)
 │   ├── interno/                Endpoints /internal para cliente-service
 │   ├── exception/              Gestión común de errores (GlobalExceptionHandler)
@@ -584,10 +585,14 @@ CLIENTES 1 ────┼──────────── * CONTACTO
                │                   1
                │                   │ (opcional)
                └──── * PROYECTO *
+                         1
+                         │
+                         * ESPACIO
 ```
 
 - Una **cliente** tiene muchos **contactos**, **proyectos** y **citas**. Los clientes están en `clientedb` y el resto en `gestiondb`: la relación se guarda solo con el `clienteId`.
-- Cada **proyecto** pertenece a un cliente y puede tener un **contacto principal**, que debe ser de esa mismo cliente.
+- Cada **proyecto** pertenece a un cliente y puede tener un **contacto principal**, que debe ser del mismo cliente.
+- Cada **proyecto** tiene de 0 a muchos **espacios** (lo que se decora: el salón, un dormitorio, el local entero...). Al borrar el proyecto se borran sus espacios.
 
 En todos los módulos, el `id` lo asigna la base de datos: si el cliente lo incluye en el cuerpo de un `POST` o `PUT`, se ignora.
 
@@ -658,6 +663,27 @@ La respuesta incluye además `clienteNombre` y `contactoNombre`:
 | `OBRA` | Montaje en la casa |
 | `ENTREGADO` | Terminado |
 | `CANCELADO` | El cliente no siguió adelante |
+
+### Espacio
+
+Lo que se decora dentro de un proyecto. Un proyecto puede tener uno solo (el salón) o muchos (un piso entero).
+
+| Campo | Tipo | Obligatorio | Descripción |
+| --- | --- | --- | --- |
+| `id` | `Long` | Autogenerado | Identificador único |
+| `proyectoId` | `Long` | En la URL | Proyecto al que pertenece |
+| `tipo` | `TipoEspacio` | Sí | `SALON`, `DORMITORIO`, `COCINA`, `BANO`, `COMEDOR`, `DESPACHO`, `TERRAZA`, `LOCAL` u `OTRO` |
+| `nombre` | `String` | No | Por ejemplo, "Dormitorio de los niños" |
+| `pared`, `suelo`, `muebles`, `detalles` | `String` | No | Colores con formato `#a1b2c3`: los 4 o ninguno. Sin ellos se ponen unos por defecto; al actualizar, se conservan los que tenía |
+
+```json
+{
+  "id": 3, "proyectoId": 1, "tipo": "DORMITORIO", "nombre": "Dormitorio de los niños",
+  "pared": "#dce9f2", "suelo": "#a87b55", "muebles": "#3f5468", "detalles": "#e9c27a"
+}
+```
+
+Un color mal escrito responde `400` con el error en su campo: `{ "errores": { "suelo": "El color tiene que tener el formato #a1b2c3" } }`.
 
 ### Cita
 
@@ -759,7 +785,18 @@ Un usuario desactivado no puede hacer login: aunque su contraseña sea correcta,
 | `POST` | `/api/proyectos` | Registrar un proyecto | `201` |
 | `PUT` | `/api/proyectos/{id}` | Actualizar un proyecto | `200` |
 | `PATCH` | `/api/proyectos/{id}/fase` | Mover el proyecto a otra fase | `200` |
-| `DELETE` | `/api/proyectos/{id}` | Eliminar un proyecto | `204` |
+| `DELETE` | `/api/proyectos/{id}` | Eliminar un proyecto (y sus espacios) | `204` |
+
+### Espacios de un proyecto (monolito, puerto 8080)
+
+Cuelgan de `/api/proyectos/**`, así que el gateway ya los envía al monolito. Si el espacio no es de ese proyecto, responde `404`.
+
+| Método | Endpoint | Descripción | Respuesta |
+| --- | --- | --- | --- |
+| `GET` | `/api/proyectos/{proyectoId}/espacios` | Espacios del proyecto, en el orden en que se añadieron | `200` |
+| `POST` | `/api/proyectos/{proyectoId}/espacios` | Añadir un espacio | `201` |
+| `PUT` | `/api/proyectos/{proyectoId}/espacios/{espacioId}` | Cambiar tipo, nombre o colores | `200` |
+| `DELETE` | `/api/proyectos/{proyectoId}/espacios/{espacioId}` | Quitar un espacio (solo ADMIN, como todos los `DELETE`) | `204` |
 
 ### Citas (`cita-service`, puerto 8082)
 

@@ -3,7 +3,7 @@ package com.gestioncomercial.gestion_comercial.proyecto.domain.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.CampoNoValidoException;
+import com.gestioncomercial.gestion_comercial.compartido.CampoNoValidoException;
 
 // modelo de dominio: Java puro. Cliente y contacto solo por su id (sin @ManyToOne)
 public class Proyecto {
