@@ -1,17 +1,16 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Habitacion } from '../../../../shared/habitacion/habitacion';
 import { ClientesApi } from '../../../clientes/data/clientes-api';
 import { Cliente } from '../../../clientes/models/cliente';
+import { EspaciosProyecto } from '../../../espacios/ui/espacios-proyecto/espacios-proyecto';
 import { ProyectosApi } from '../../data/proyectos-api';
 import { NOMBRE_FASE, Proyecto } from '../../models/proyecto';
-import { paletaDe } from '../../ui/paleta';
 
 @Component({
   selector: 'app-ficha-proyecto',
-  imports: [RouterLink, Habitacion, CurrencyPipe, DatePipe],
+  imports: [RouterLink, EspaciosProyecto, CurrencyPipe, DatePipe],
   templateUrl: './ficha-proyecto.html',
   styleUrl: './ficha-proyecto.css',
 })
@@ -23,9 +22,6 @@ export class FichaProyecto implements OnInit {
   protected readonly proyecto = signal<Proyecto | null>(null); // null = cargando
   protected readonly error = signal<string | null>(null);
   protected readonly cliente = signal<Cliente | null>(null); // para el teléfono y el email
-
-  // los mismos colores que su pósit del tablero
-  protected readonly paleta = computed(() => paletaDe(this.proyecto()?.id ?? 0));
   protected readonly nombreFase = NOMBRE_FASE;
 
   ngOnInit(): void {

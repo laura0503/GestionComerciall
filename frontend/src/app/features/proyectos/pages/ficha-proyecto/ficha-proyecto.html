@@ -2,15 +2,9 @@
 
 @if (proyecto(); as proyecto) {
   <div class="ficha">
-    <!-- izquierda: el dibujo y con quién se trabaja -->
+    <!-- izquierda: los espacios (dibujo, pestañas y colores) y con quién se trabaja -->
     <div class="columna">
-      <app-habitacion
-        class="dibujo"
-        [pared]="paleta().pared"
-        [suelo]="paleta().suelo"
-        [muebles]="paleta().muebles"
-        [detalles]="paleta().detalles"
-      />
+      <app-espacios-proyecto [proyectoId]="proyecto.id" />
 
       <section class="datos">
         <div>

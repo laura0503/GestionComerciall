@@ -1,42 +1,265 @@
 <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <!-- pared, luz y suelo -->
+  <!-- común a todos: pared, luz y suelo -->
   <rect width="600" height="400" [attr.fill]="pared()" />
-  <path d="M90 0H330L470 300H230z" fill="white" opacity=".16" />
+  @if (tipo() !== 'TERRAZA') {
+    <path d="M90 0H330L470 300H230z" fill="white" opacity=".16" />
+  }
   <rect y="296" width="600" height="104" [attr.fill]="suelo()" />
   <rect y="288" width="600" height="9" fill="white" opacity=".55" />
 
-  <!-- cuadro -->
-  <rect x="226" y="52" width="148" height="106" fill="white" />
-  <rect x="236" y="62" width="128" height="86" [attr.fill]="detalles()" />
-  <path d="M236 148V112C262 84 292 130 320 104S352 92 364 100V148z" [attr.fill]="muebles()" />
-  <circle cx="330" cy="84" r="11" fill="white" opacity=".85" />
+  <!-- lo que cambia: los muebles de cada tipo de espacio -->
+  @switch (tipo()) {
+    @case ('DORMITORIO') {
+      <!-- ventana con cortinas -->
+      <rect x="40" y="46" width="120" height="164" fill="white" />
+      <rect x="50" y="56" width="100" height="144" fill="#dcebf0" />
+      <path d="M50 160c30-26 60-8 100-24v64H50z" fill="#a9c2a4" />
+      <path d="M100 56v144M50 124h100" stroke="white" stroke-width="6" />
+      <path d="M22 36h44c4 70-6 130-14 192H22zM178 36h-40c-4 70 4 130 14 192h26z" [attr.fill]="detalles()" opacity=".9" />
+      <!-- lámpara de techo -->
+      <path d="M486 0V92" stroke="#33261f" stroke-width="3" />
+      <path d="M452 132a34 40 0 0 1 68 0z" [attr.fill]="detalles()" />
+      <path d="M452 132h68l34 116H418z" fill="#fff3c4" opacity=".25" />
+      <!-- cama -->
+      <ellipse cx="330" cy="362" rx="230" ry="26" fill="white" opacity=".45" />
+      <rect x="206" y="150" width="226" height="140" rx="24" [attr.fill]="muebles()" />
+      <path d="M262 154v90M319 152v90M376 154v90" stroke="black" stroke-opacity=".13" stroke-width="3" />
+      <path d="M212 330v24M426 330v24" stroke="#3a2a20" stroke-width="9" stroke-linecap="round" />
+      <rect x="196" y="244" width="246" height="92" rx="14" fill="#fbf8f2" />
+      <rect x="222" y="214" width="88" height="46" rx="16" fill="white" />
+      <rect x="328" y="214" width="88" height="46" rx="16" fill="#f1ece3" />
+      <rect x="282" y="226" width="74" height="40" rx="12" [attr.fill]="detalles()" />
+      <path d="M190 280c80-18 170 14 258-4v52a14 14 0 0 1-14 14H204a14 14 0 0 1-14-14z" [attr.fill]="muebles()" />
+      <path d="M190 280c80-18 170 14 258-4v16c-88 18-178-14-258 4z" fill="white" opacity=".35" />
+      <!-- mesilla con planta -->
+      <rect x="462" y="262" width="66" height="78" rx="5" fill="#a9794f" />
+      <path d="M462 300h66" stroke="black" stroke-opacity=".2" stroke-width="3" />
+      <path d="M484 262v-22h22v22z" fill="white" />
+      <path d="M495 240c-12-14-10-28 0-38c10 10 12 24 0 38z" fill="#4d6f48" />
+    }
 
-  <!-- alfombra -->
-  <ellipse cx="300" cy="354" rx="236" ry="32" fill="white" opacity=".5" />
-  <ellipse cx="300" cy="354" rx="206" ry="25" [attr.fill]="detalles()" opacity=".45" />
+    @case ('COCINA') {
+      <!-- baldas con tarros -->
+      <path d="M60 92h230M60 158h230" stroke="#a9794f" stroke-width="10" />
+      <path d="M78 87V60h26v27z" fill="white" />
+      <path d="M196 87c-16 0-18-22-18-22h48s-2 22-18 22z" fill="white" />
+      <circle cx="140" cy="70" r="17" [attr.fill]="detalles()" />
+      <path d="M250 87V50h20v37z" [attr.fill]="muebles()" />
+      <path d="M74 153v-26h20v26zM102 153v-34h20v34z" [attr.fill]="muebles()" />
+      <path d="M160 153c-14 0-16-18-16-18h44s-2 18-16 18z" [attr.fill]="detalles()" />
+      <path d="M224 153v-18h34v18z" fill="white" />
+      <path d="M241 135c-20-8-24-24-20-34c14 4 22 16 20 34zM241 135c16-8 22-20 20-32c-14 4-22 16-20 32z" fill="#4d6f48" />
+      <!-- ventana -->
+      <rect x="344" y="50" width="150" height="126" fill="white" />
+      <rect x="354" y="60" width="130" height="106" fill="#dcebf0" />
+      <path d="M354 138c40-24 80-4 130-20v48H354z" fill="#a9c2a4" />
+      <path d="M419 60v106" stroke="white" stroke-width="6" />
+      <!-- muebles bajos, encimera y grifo -->
+      <rect x="30" y="212" width="540" height="96" [attr.fill]="muebles()" />
+      <path d="M164 212v96M298 212v96M432 212v96" stroke="black" stroke-opacity=".16" stroke-width="3" />
+      <path d="M84 230h26M218 230h26M352 230h26M486 230h26" stroke="#f3dfae" stroke-width="5" stroke-linecap="round" />
+      <rect x="20" y="198" width="560" height="16" rx="3" fill="#f7f3ec" />
+      <path d="M412 198v-26c0-16 24-16 24 0" fill="none" stroke="#5b5a58" stroke-width="6" stroke-linecap="round" />
+      <!-- taburetes -->
+      <path d="M150 372l10-64M236 372l-10-64M380 372l10-64M466 372l-10-64" stroke="#5c3f2a" stroke-width="7" stroke-linecap="round" />
+      <rect x="142" y="292" width="102" height="18" rx="9" [attr.fill]="detalles()" />
+      <rect x="372" y="292" width="102" height="18" rx="9" [attr.fill]="detalles()" />
+    }
 
-  <!-- sofá -->
-  <path d="M170 322v20M430 322v20" stroke="#3a2a20" stroke-width="8" stroke-linecap="round" />
-  <rect x="158" y="186" width="284" height="120" rx="26" [attr.fill]="muebles()" />
-  <path d="M300 190V262" stroke="black" stroke-opacity=".14" stroke-width="3" />
-  <rect x="150" y="256" width="300" height="70" rx="16" [attr.fill]="muebles()" />
-  <rect x="150" y="256" width="300" height="70" rx="16" fill="black" opacity=".1" />
-  <rect x="128" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
-  <rect x="424" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
-  <rect x="424" y="226" width="48" height="104" rx="22" fill="black" opacity=".12" />
+    @case ('BANO') {
+      <!-- azulejos en la mitad de abajo de la pared -->
+      <rect y="150" width="600" height="140" fill="white" opacity=".35" />
+      <path d="M0 185H600M0 220H600M0 255H600M50 150V290M100 150V290M150 150V290M200 150V290M250 150V290M300 150V290M350 150V290M400 150V290M450 150V290M500 150V290M550 150V290" stroke="white" stroke-width="2" opacity=".7" />
+      <!-- barra y cortina de la ducha -->
+      <path d="M50 64H320" stroke="#8a8f94" stroke-width="5" stroke-linecap="round" />
+      <path d="M60 66h90v170c-14 4-28 4-42 0c-14 4-28 4-48 0z" [attr.fill]="muebles()" />
+      <path d="M84 70v160M114 70v160" stroke="black" stroke-opacity=".12" stroke-width="3" />
+      <!-- bañera -->
+      <rect x="50" y="220" width="280" height="84" rx="22" fill="white" />
+      <rect x="50" y="220" width="280" height="14" rx="7" fill="#eef2f4" />
+      <path d="M84 302v14M296 302v14" stroke="#8a8f94" stroke-width="8" stroke-linecap="round" />
+      <path d="M290 220v-34h18" fill="none" stroke="#8a8f94" stroke-width="5" stroke-linecap="round" />
+      <!-- espejo redondo -->
+      <ellipse cx="460" cy="120" rx="52" ry="60" fill="white" />
+      <ellipse cx="460" cy="120" rx="44" ry="52" fill="#dcebf0" />
+      <path d="M436 100l22-22M444 126l34-34" stroke="white" stroke-width="5" stroke-linecap="round" opacity=".8" />
+      <!-- lavabo sobre mueble -->
+      <rect x="386" y="214" width="148" height="16" rx="6" fill="white" />
+      <rect x="396" y="230" width="128" height="74" rx="4" [attr.fill]="muebles()" />
+      <path d="M460 230v74" stroke="black" stroke-opacity=".15" stroke-width="3" />
+      <path d="M440 250h10M470 250h10" stroke="#f3dfae" stroke-width="5" stroke-linecap="round" />
+      <path d="M452 214v-20h18" fill="none" stroke="#8a8f94" stroke-width="5" stroke-linecap="round" />
+      <!-- toalla colgada y alfombrilla -->
+      <path d="M548 150h30" stroke="#8a8f94" stroke-width="4" stroke-linecap="round" />
+      <rect x="552" y="150" width="22" height="70" rx="4" [attr.fill]="detalles()" />
+      <rect x="150" y="330" width="150" height="34" rx="14" [attr.fill]="detalles()" opacity=".85" />
+    }
 
-  <!-- cojines -->
-  <rect x="190" y="206" width="58" height="56" rx="10" [attr.fill]="detalles()" transform="rotate(-9 219 234)" />
-  <rect x="356" y="208" width="54" height="54" rx="10" fill="white" opacity=".88" transform="rotate(8 383 235)" />
+    @case ('COMEDOR') {
+      <!-- lámpara colgante sobre la mesa -->
+      <path d="M300 0V96" stroke="#33261f" stroke-width="3" />
+      <path d="M256 132c0-24 20-38 44-38s44 14 44 38z" [attr.fill]="detalles()" />
+      <path d="M256 132h88l40 100H216z" fill="#fff3c4" opacity=".25" />
+      <!-- cuadro -->
+      <rect x="64" y="70" width="110" height="80" fill="white" />
+      <rect x="72" y="78" width="94" height="64" [attr.fill]="muebles()" opacity=".75" />
+      <circle cx="140" cy="98" r="10" fill="white" opacity=".8" />
+      <!-- sillas del fondo -->
+      <rect x="200" y="166" width="64" height="74" rx="12" [attr.fill]="muebles()" />
+      <rect x="336" y="166" width="64" height="74" rx="12" [attr.fill]="muebles()" />
+      <!-- mesa -->
+      <ellipse cx="300" cy="350" rx="250" ry="28" fill="white" opacity=".4" />
+      <rect x="160" y="226" width="280" height="16" rx="4" fill="#a9794f" />
+      <path d="M182 242v92M418 242v92" stroke="#7b5534" stroke-width="10" stroke-linecap="round" />
+      <!-- jarrón con flores y platos -->
+      <path d="M290 226v-26h20v26z" fill="white" />
+      <path d="M300 200c-6-20-20-28-30-30M300 200c2-22 10-34 22-38M300 200c0-18-2-30-4-40" fill="none" stroke="#4d6f48" stroke-width="3" />
+      <circle cx="270" cy="168" r="9" [attr.fill]="detalles()" />
+      <circle cx="322" cy="160" r="9" [attr.fill]="detalles()" />
+      <circle cx="296" cy="158" r="8" fill="white" />
+      <ellipse cx="212" cy="222" rx="24" ry="5" fill="white" />
+      <ellipse cx="388" cy="222" rx="24" ry="5" fill="white" />
+      <!-- sillas de los lados -->
+      <rect x="92" y="170" width="16" height="164" rx="6" [attr.fill]="muebles()" />
+      <rect x="92" y="250" width="70" height="14" rx="5" [attr.fill]="muebles()" />
+      <path d="M154 264v70" stroke="#7b5534" stroke-width="8" stroke-linecap="round" />
+      <rect x="492" y="170" width="16" height="164" rx="6" [attr.fill]="muebles()" />
+      <rect x="438" y="250" width="70" height="14" rx="5" [attr.fill]="muebles()" />
+      <path d="M446 264v70" stroke="#7b5534" stroke-width="8" stroke-linecap="round" />
+    }
 
-  <!-- lámpara -->
-  <path d="M524 346V130" stroke="#33261f" stroke-width="5" />
-  <path d="M500 348h48" stroke="#33261f" stroke-width="7" stroke-linecap="round" />
-  <path d="M502 92h44l20 52h-84z" fill="#fff6da" />
-  <path d="M482 144h84l26 130H456z" fill="#fff3c4" opacity=".22" />
+    @case ('DESPACHO') {
+      <!-- estantería con libros -->
+      <rect x="40" y="60" width="150" height="236" rx="4" fill="#a9794f" />
+      <rect x="50" y="70" width="130" height="216" fill="black" opacity=".18" />
+      <path d="M50 140h130M50 214h130" stroke="#a9794f" stroke-width="8" />
+      <path d="M58 136V96h14v40zM76 136V88h12v48zM92 136V100h16v36z" [attr.fill]="muebles()" />
+      <path d="M112 136V92h12v44z" [attr.fill]="detalles()" />
+      <path d="M130 136l14-40 12 4-14 40z" fill="white" />
+      <path d="M60 210V172h18v38zM82 210V178h12v32z" fill="white" />
+      <path d="M100 210V168h14v42zM118 210V176h14v34z" [attr.fill]="detalles()" />
+      <circle cx="160" cy="196" r="14" [attr.fill]="muebles()" />
+      <path d="M58 282V248h16v34zM78 282V254h16v28zM98 282V244h14v38z" [attr.fill]="muebles()" />
+      <!-- escritorio, pantalla y flexo -->
+      <rect x="250" y="214" width="300" height="14" rx="3" fill="#a9794f" />
+      <path d="M268 228v100M532 228v100" stroke="#7b5534" stroke-width="10" stroke-linecap="round" />
+      <rect x="360" y="116" width="130" height="84" rx="6" fill="#2f3337" />
+      <rect x="368" y="124" width="114" height="68" rx="3" [attr.fill]="detalles()" opacity=".75" />
+      <path d="M425 200v14M404 214h42" stroke="#2f3337" stroke-width="6" stroke-linecap="round" />
+      <path d="M520 214v-60l-30-30" fill="none" stroke="#33261f" stroke-width="5" stroke-linecap="round" />
+      <path d="M476 112l30 30-28 8-14-14z" [attr.fill]="detalles()" />
+      <!-- silla de oficina -->
+      <rect x="282" y="176" width="64" height="90" rx="16" [attr.fill]="muebles()" />
+      <rect x="270" y="258" width="88" height="18" rx="9" [attr.fill]="muebles()" />
+      <rect x="270" y="258" width="88" height="18" rx="9" fill="black" opacity=".12" />
+      <path d="M314 276v40M284 330l30-14 30 14" fill="none" stroke="#3a3a3a" stroke-width="7" stroke-linecap="round" />
+    }
 
-  <!-- planta -->
-  <path d="M70 300C70 240 64 210 50 170M70 290C76 230 90 200 108 176" fill="none" stroke="#3f5a3c" stroke-width="5" stroke-linecap="round" />
-  <path d="M50 172C26 160 22 128 34 106C56 122 64 148 50 172zM106 178C100 150 116 124 142 116C148 144 134 170 106 178z" fill="#4d6f48" />
-  <path d="M42 292h58l-9 62H51z" fill="#f4efe6" />
+    @case ('TERRAZA') {
+      <!-- cielo con sol y nubes sobre la fachada -->
+      <rect width="600" height="200" fill="#d9ecf5" />
+      <circle cx="500" cy="60" r="30" fill="#fff3c4" />
+      <path d="M90 70c0-14 22-20 30-8c8-12 32-6 30 10H90zM300 46c0-12 18-16 26-6c8-10 28-4 26 8H300z" fill="white" />
+      <path d="M0 200V150h60v-30h50v80zM470 200v-60h40v-24h60v84z" [attr.fill]="pared()" opacity=".7" />
+      <!-- barandilla -->
+      <path d="M0 206H600" stroke="#3a3a3a" stroke-width="6" />
+      <path d="M20 206v84M60 206v84M100 206v84M140 206v84M180 206v84M220 206v84M260 206v84M300 206v84M340 206v84M380 206v84M420 206v84M460 206v84M500 206v84M540 206v84M580 206v84" stroke="#3a3a3a" stroke-width="3" />
+      <!-- baldosas del suelo -->
+      <path d="M0 330H600M0 364H600M100 296v104M220 296v104M340 296v104M460 296v104" stroke="black" stroke-opacity=".08" stroke-width="2" />
+      <!-- mesa redonda y dos sillas -->
+      <ellipse cx="300" cy="250" rx="62" ry="12" [attr.fill]="detalles()" />
+      <path d="M300 262v74M276 340h48" stroke="#3a3a3a" stroke-width="6" stroke-linecap="round" />
+      <rect x="170" y="200" width="56" height="70" rx="10" [attr.fill]="muebles()" />
+      <rect x="160" y="262" width="80" height="14" rx="6" [attr.fill]="muebles()" />
+      <path d="M168 276l-6 60M232 276l6 60" stroke="#3a3a3a" stroke-width="5" stroke-linecap="round" />
+      <rect x="374" y="200" width="56" height="70" rx="10" [attr.fill]="muebles()" />
+      <rect x="360" y="262" width="80" height="14" rx="6" [attr.fill]="muebles()" />
+      <path d="M368 276l-6 60M432 276l6 60" stroke="#3a3a3a" stroke-width="5" stroke-linecap="round" />
+      <!-- macetas grandes -->
+      <path d="M40 360h70l-10-74H50z" fill="#c96f45" />
+      <path d="M75 288C60 240 30 230 26 200C56 214 70 240 75 288zM75 288C80 236 104 216 120 200C122 236 100 262 75 288zM75 288c0-50 4-80 10-104c10 30 4 70-10 104z" fill="#4d6f48" />
+      <path d="M500 360h66l-8-60h-50z" [attr.fill]="detalles()" />
+      <path d="M533 302c-20-20-24-46-14-62c18 14 20 40 14 62zM533 302c16-24 34-30 48-28c-6 20-26 30-48 28z" fill="#4d6f48" />
+    }
+
+    @case ('LOCAL') {
+      <!-- toldo a rayas -->
+      <path d="M0 0H600V40H0z" [attr.fill]="detalles()" />
+      <path d="M0 40h60l-8 22H8zM120 40h60l-8 22h-44zM240 40h60l-8 22h-44zM360 40h60l-8 22h-44zM480 40h60l-8 22h-44z" [attr.fill]="detalles()" />
+      <path d="M60 40h60l-8 22H68zM180 40h60l-8 22h-44zM300 40h60l-8 22h-44zM420 40h60l-8 22h-44zM540 40h60l-8 22h-44z" fill="white" />
+      <!-- estantes con botellas y pizarra -->
+      <path d="M60 120h240M60 176h240" stroke="#a9794f" stroke-width="8" />
+      <path d="M76 116V80l6-10 6 10v36zM100 116V86h14v30zM124 116V76l6-10 6 10v40z" [attr.fill]="muebles()" />
+      <path d="M150 116V88h16v28zM176 116V78l6-10 6 10v38z" [attr.fill]="detalles()" />
+      <path d="M200 116V90h14v26zM226 116V80l6-10 6 10v36zM252 116V88h20v28z" fill="white" opacity=".9" />
+      <path d="M80 172v-24h22v24zM112 172v-30h14v30zM140 172v-22h30v22z" fill="white" opacity=".9" />
+      <path d="M184 172v-30l6-10 6 10v30zM214 172v-26h18v26zM246 172v-32l6-10 6 10v32z" [attr.fill]="muebles()" />
+      <rect x="380" y="86" width="150" height="100" rx="4" fill="#2f3337" />
+      <rect x="380" y="86" width="150" height="100" rx="4" fill="none" stroke="#a9794f" stroke-width="6" />
+      <path d="M402 112h80M402 132h104M402 152h64" stroke="white" stroke-width="4" stroke-linecap="round" opacity=".7" />
+      <!-- barra -->
+      <rect x="40" y="196" width="440" height="18" rx="4" fill="#7b5534" />
+      <rect x="50" y="214" width="420" height="92" [attr.fill]="muebles()" />
+      <path d="M50 236h420" stroke="black" stroke-opacity=".12" stroke-width="3" />
+      <!-- taburetes -->
+      <path d="M140 346l8-62M190 346l-8-62M300 346l8-62M350 346l-8-62" stroke="#3a3a3a" stroke-width="6" stroke-linecap="round" />
+      <ellipse cx="165" cy="282" rx="34" ry="10" [attr.fill]="detalles()" />
+      <ellipse cx="325" cy="282" rx="34" ry="10" [attr.fill]="detalles()" />
+      <!-- planta en la esquina -->
+      <path d="M512 360h60l-8-62h-44z" fill="#f4efe6" />
+      <path d="M542 300c-24-20-30-56-14-80c20 22 22 54 14 80zM542 300c18-30 40-40 54-36c-8 24-32 36-54 36z" fill="#4d6f48" />
+    }
+
+    @case ('OTRO') {
+      <!-- muestras de color pegadas en la pared -->
+      <rect x="230" y="70" width="70" height="70" [attr.fill]="muebles()" />
+      <rect x="312" y="70" width="70" height="70" [attr.fill]="detalles()" />
+      <rect x="394" y="70" width="70" height="70" fill="white" />
+      <path d="M244 70h42M326 70h42M408 70h42" stroke="white" stroke-width="6" opacity=".7" />
+      <!-- escalera -->
+      <path d="M70 300L130 80M190 300L130 80" stroke="#a9794f" stroke-width="10" stroke-linecap="round" />
+      <path d="M90 230h80M104 180h52M118 130h24" stroke="#a9794f" stroke-width="7" stroke-linecap="round" />
+      <!-- plástico en el suelo -->
+      <path d="M30 330c120-16 400-16 540 0v34c-140 12-420 12-540 0z" fill="white" opacity=".55" />
+      <!-- bote de pintura y rodillo -->
+      <rect x="290" y="250" width="80" height="80" rx="6" fill="#dfe2e4" />
+      <rect x="290" y="250" width="80" height="20" rx="6" [attr.fill]="detalles()" />
+      <path d="M296 250c0-30 68-30 68 0" fill="none" stroke="#8a8f94" stroke-width="4" />
+      <rect x="410" y="296" width="110" height="28" rx="12" [attr.fill]="muebles()" />
+      <path d="M520 310h20v-60" fill="none" stroke="#8a8f94" stroke-width="5" stroke-linecap="round" />
+      <path d="M540 250v-30" stroke="#33261f" stroke-width="10" stroke-linecap="round" />
+    }
+
+    @default {
+      <!-- SALON: cuadro, alfombra, sofá, lámpara y planta -->
+      <rect x="226" y="52" width="148" height="106" fill="white" />
+      <rect x="236" y="62" width="128" height="86" [attr.fill]="detalles()" />
+      <path d="M236 148V112C262 84 292 130 320 104S352 92 364 100V148z" [attr.fill]="muebles()" />
+      <circle cx="330" cy="84" r="11" fill="white" opacity=".85" />
+
+      <ellipse cx="300" cy="354" rx="236" ry="32" fill="white" opacity=".5" />
+      <ellipse cx="300" cy="354" rx="206" ry="25" [attr.fill]="detalles()" opacity=".45" />
+
+      <path d="M170 322v20M430 322v20" stroke="#3a2a20" stroke-width="8" stroke-linecap="round" />
+      <rect x="158" y="186" width="284" height="120" rx="26" [attr.fill]="muebles()" />
+      <path d="M300 190V262" stroke="black" stroke-opacity=".14" stroke-width="3" />
+      <rect x="150" y="256" width="300" height="70" rx="16" [attr.fill]="muebles()" />
+      <rect x="150" y="256" width="300" height="70" rx="16" fill="black" opacity=".1" />
+      <rect x="128" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
+      <rect x="424" y="226" width="48" height="104" rx="22" [attr.fill]="muebles()" />
+      <rect x="424" y="226" width="48" height="104" rx="22" fill="black" opacity=".12" />
+
+      <rect x="190" y="206" width="58" height="56" rx="10" [attr.fill]="detalles()" transform="rotate(-9 219 234)" />
+      <rect x="356" y="208" width="54" height="54" rx="10" fill="white" opacity=".88" transform="rotate(8 383 235)" />
+
+      <path d="M524 346V130" stroke="#33261f" stroke-width="5" />
+      <path d="M500 348h48" stroke="#33261f" stroke-width="7" stroke-linecap="round" />
+      <path d="M502 92h44l20 52h-84z" fill="#fff6da" />
+      <path d="M482 144h84l26 130H456z" fill="#fff3c4" opacity=".22" />
+
+      <path d="M70 300C70 240 64 210 50 170M70 290C76 230 90 200 108 176" fill="none" stroke="#3f5a3c" stroke-width="5" stroke-linecap="round" />
+      <path d="M50 172C26 160 22 128 34 106C56 122 64 148 50 172zM106 178C100 150 116 124 142 116C148 144 134 170 106 178z" fill="#4d6f48" />
+      <path d="M42 292h58l-9 62H51z" fill="#f4efe6" />
+    }
+  }
 </svg>
