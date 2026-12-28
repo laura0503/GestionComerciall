@@ -76,7 +76,7 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
-			<version>3.3.0</version>
+			<version>3.3.1</version>
 		</dependency>
 		<!-- seguridad: comprueba los tokens JWT que firma el monolito al hacer login
 		     (el mismo starter que usa el monolito) -->
