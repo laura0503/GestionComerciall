@@ -35,6 +35,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/registro").hasRole("ADMIN")
                         // cambiar MI contraseña: cualquier usuario con token (va ANTES que la siguiente)
                         .requestMatchers("/api/usuarios/yo/**").authenticated()
+                        // el equipo, para asignar citas: también DISENADOR (va ANTES que la siguiente)
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/equipo").hasAnyRole("ADMIN", "DISENADOR")
                         // gestión de usuarios (listar, rol, activar/desactivar): solo ADMIN
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         // Swagger: abierto, para poder ver la documentación

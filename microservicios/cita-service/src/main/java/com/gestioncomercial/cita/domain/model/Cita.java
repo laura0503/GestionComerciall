@@ -12,9 +12,10 @@ public class Cita {
     private final LocalDateTime fecha;
     private boolean completada;
     private final Long clienteId;
+    private final String responsable; // email de quien va; null = sin asignar
 
     public Cita(Long id, TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            boolean completada, Long clienteId) {
+            boolean completada, Long clienteId, String responsable) {
         this.id = id;
         this.tipo = tipo;
         this.asunto = asunto;
@@ -22,10 +23,11 @@ public class Cita {
         this.fecha = fecha;
         this.completada = completada;
         this.clienteId = clienteId;
+        this.responsable = responsable;
     }
 
     public static Cita nueva(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            Long clienteId) {
+            Long clienteId, String responsable) {
         if (tipo == null) {
             throw new IllegalArgumentException("El tipo de la cita es obligatorio");
         }
@@ -41,14 +43,19 @@ public class Cita {
             throw new IllegalArgumentException("El cliente de la cita es obligatorio");
         }
 
-        return new Cita(null, tipo, asunto, descripcion, fecha, false, clienteId);
+        // en minúsculas, como se guardan los emails de los usuarios; vacío = sin asignar
+        String quien = (responsable == null || responsable.isBlank()) ? null : responsable.trim().toLowerCase();
+
+        return new Cita(null, tipo, asunto, descripcion, fecha, false, clienteId, quien);
 
     }
 
     // la misma cita con otros datos: pasa las mismas reglas que una nueva y conserva el id y si está hecha
-    public Cita conDatos(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha, Long clienteId) {
-        Cita datos = nueva(tipo, asunto, descripcion, fecha, clienteId);
-        return new Cita(id, datos.tipo, datos.asunto, datos.descripcion, datos.fecha, completada, datos.clienteId);
+    public Cita conDatos(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha, Long clienteId,
+            String responsable) {
+        Cita datos = nueva(tipo, asunto, descripcion, fecha, clienteId, responsable);
+        return new Cita(id, datos.tipo, datos.asunto, datos.descripcion, datos.fecha, completada, datos.clienteId,
+                datos.responsable);
     }
 
     public void completar() {
@@ -88,5 +95,9 @@ public class Cita {
 
     public Long getClienteId() {
         return clienteId;
+    }
+
+    public String getResponsable() {
+        return responsable;
     }
 }

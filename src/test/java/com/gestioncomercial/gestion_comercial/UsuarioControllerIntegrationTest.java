@@ -62,6 +62,24 @@ class UsuarioControllerIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET /equipo: DISEÑADOR ve email y rol de los activos, sin nada más; MONTADOR → 403")
+    void equipo() throws Exception {
+        guardar("activa@cliente.com", Rol.MONTADOR);
+        Long baja = guardar("ex@cliente.com", Rol.MONTADOR);
+        mockMvc.perform(patch("/api/usuarios/" + baja + "/desactivar").with(tokenDe("admin@cliente.com", "ADMIN")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/usuarios/equipo").with(tokenDe("ana@cliente.com", "DISENADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.email == 'activa@cliente.com')].rol").value("MONTADOR"))
+                .andExpect(jsonPath("$[?(@.email == 'ex@cliente.com')]").isEmpty())
+                .andExpect(jsonPath("$[0].id").doesNotExist());
+
+        mockMvc.perform(get("/api/usuarios/equipo").with(tokenDe("luis@cliente.com", "MONTADOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("PATCH /{id}/rol como ADMIN cambia el rol")
     void cambiarRol() throws Exception {
         Long id = guardar("rol@cliente.com", Rol.DISENADOR);

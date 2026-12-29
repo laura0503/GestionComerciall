@@ -16,7 +16,7 @@ describe('Agenda', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    localStorage.setItem('sesion', JSON.stringify({ rol: 'DISENADOR' }));
+    localStorage.setItem('sesion', JSON.stringify({ rol: 'DISENADOR', email: 'laura@email.com' }));
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -57,6 +57,19 @@ describe('Agenda', () => {
   it('una cita fuera del horario normal también se ve', () => {
     http.expectOne('/api/citas?desde=2027-01-04&hasta=2027-01-10').flush([cita(1, '21:00')]);
     expect(pantalla().querySelector('.cita')?.textContent).toContain('21:00');
+  });
+
+  it('dice quién va, y "Mis citas" deja solo las de quien ha entrado', () => {
+    http.expectOne('/api/citas?desde=2027-01-04&hasta=2027-01-10').flush([
+      { ...cita(1, '10:00'), responsable: 'laura@email.com' },
+      { ...cita(2, '11:00'), responsable: 'ana@email.com' },
+      { ...cita(3, '12:00'), responsable: null },
+    ]);
+    const quien = () => [...pantalla().querySelectorAll('.quien')].map((q) => q.textContent!.trim());
+    expect(quien()).toEqual(['Va laura', 'Va ana', 'Sin asignar']);
+
+    pulsar('Mis citas');
+    expect(quien()).toEqual(['Va laura']);
   });
 
   it('con la flecha pide la semana siguiente', () => {

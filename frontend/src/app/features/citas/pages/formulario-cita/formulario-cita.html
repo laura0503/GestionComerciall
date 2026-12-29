@@ -63,6 +63,20 @@
   </div>
 
   <mat-form-field appearance="outline">
+    <mat-label>Quién va</mat-label>
+    <mat-select formControlName="responsable">
+      <mat-option [value]="null">Sin asignar</mat-option>
+      @for (persona of equipo(); track persona.email) {
+        <mat-option [value]="persona.email">{{ persona.email }} · {{ nombreRol[persona.rol] }}</mat-option>
+      }
+      @if (fueraDelEquipo(); as email) {
+        <mat-option [value]="email">{{ email }}</mat-option>
+      }
+    </mat-select>
+    <mat-error>{{ mensajeDe('responsable') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
     <mat-label>Notas (opcional)</mat-label>
     <textarea matInput formControlName="descripcion" maxlength="255" rows="3"></textarea>
     <mat-error>{{ mensajeDe('descripcion') }}</mat-error>

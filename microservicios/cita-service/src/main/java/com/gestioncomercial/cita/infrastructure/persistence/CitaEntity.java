@@ -40,12 +40,14 @@ public class CitaEntity extends EntidadAuditada { // + quién/cuándo se creó y
     @Column(name = "cliente_id", nullable = false)
     private Long clienteId;
 
+    private String responsable; // email de quien va (el usuario vive en el monolito)
+
     // JPA necesita un constructor vacío
     protected CitaEntity() {
     }
 
     public CitaEntity(Long id, TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            boolean completada, Long clienteId) {
+            boolean completada, Long clienteId, String responsable) {
         this.id = id;
         this.tipo = tipo;
         this.asunto = asunto;
@@ -53,6 +55,7 @@ public class CitaEntity extends EntidadAuditada { // + quién/cuándo se creó y
         this.fecha = fecha;
         this.completada = completada;
         this.clienteId = clienteId;
+        this.responsable = responsable;
     }
 
     public Long getId() {
@@ -81,5 +84,9 @@ public class CitaEntity extends EntidadAuditada { // + quién/cuándo se creó y
 
     public Long getClienteId() {
         return clienteId;
+    }
+
+    public String getResponsable() {
+        return responsable;
     }
 }

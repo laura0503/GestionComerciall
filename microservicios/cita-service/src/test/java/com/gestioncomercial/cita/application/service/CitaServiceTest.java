@@ -45,7 +45,7 @@ class CitaServiceTest {
 
     // una llamada del cliente 1 con la fecha y el estado que necesite cada test
     private Cita llamada(Long id, LocalDateTime fecha, boolean completada) {
-        return new Cita(id, TipoCita.LLAMADA, "Llamar a Ana", null, fecha, completada, 1L);
+        return new Cita(id, TipoCita.LLAMADA, "Llamar a Ana", null, fecha, completada, 1L, null);
     }
 
     // simula que la BD guarda y devuelve la cita con id 1
@@ -53,7 +53,7 @@ class CitaServiceTest {
         when(citaRepository.guardar(any(Cita.class))).thenAnswer(invocacion -> {
             Cita a = invocacion.getArgument(0);
             return new Cita(1L, a.getTipo(), a.getAsunto(), a.getDescripcion(), a.getFecha(),
-                    a.isCompletada(), a.getClienteId());
+                    a.isCompletada(), a.getClienteId(), a.getResponsable());
         });
     }
 
@@ -63,7 +63,7 @@ class CitaServiceTest {
         when(clienteConsulta.existeCliente(1L)).thenReturn(true);
         guardarDevuelveConId();
 
-        Cita resultado = citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 1L);
+        Cita resultado = citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 1L, null);
 
         assertEquals(1L, resultado.getId());
         assertFalse(resultado.isCompletada()); // empieza sin completar
@@ -75,7 +75,7 @@ class CitaServiceTest {
         when(clienteConsulta.existeCliente(99L)).thenReturn(false);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 99L));
+                () -> citaService.registrar(TipoCita.LLAMADA, "Llamar a Ana", null, MANANA, 99L, null));
         assertEquals("El cliente 99 no existe", error.getMessage());
         verify(citaRepository, never()).guardar(any());
     }
@@ -84,7 +84,7 @@ class CitaServiceTest {
     @DisplayName("Registrar sin asunto lanza 400 y ni siquiera consulta el cliente")
     void registrarSinAsunto() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> citaService.registrar(TipoCita.LLAMADA, "  ", null, MANANA, 1L));
+                () -> citaService.registrar(TipoCita.LLAMADA, "  ", null, MANANA, 1L, null));
         assertEquals("El asunto de la cita es obligatorio", error.getMessage());
         verify(clienteConsulta, never()).existeCliente(any()); // el dominio la rechaza antes
     }
@@ -96,7 +96,7 @@ class CitaServiceTest {
         when(clienteConsulta.existeCliente(99L)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> citaService.modificar(1L, TipoCita.VISITA, "Medir", null, MANANA, 99L));
+                () -> citaService.modificar(1L, TipoCita.VISITA, "Medir", null, MANANA, 99L, null));
         verify(citaRepository, never()).guardar(any());
     }
 

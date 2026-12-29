@@ -6,6 +6,7 @@ import { EMPTY, catchError, switchMap } from 'rxjs';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ClientesApi } from '../../../clientes/data/clientes-api';
+import { nombreCorto } from '../../../equipo/models/persona';
 import { CitasApi } from '../../data/citas-api';
 import { clave, mesDe, semanaDe, sumarDias } from '../../fechas';
 import { Cita, NOMBRE_TIPO_CITA, TipoCita } from '../../models/cita';
@@ -29,10 +30,17 @@ export class Agenda {
   // la semana o el mes que se ve es el de este día: hoy, o el de la URL al volver de crear una cita
   protected readonly dia = signal(this.diaDeLaUrl() ?? new Date());
 
-  protected readonly citas = signal<Cita[]>([]);
+  private readonly citas = signal<Cita[]>([]);
   protected readonly error = signal(false);
+
+  // "Mis citas": solo las que lleva quien ha entrado
+  protected readonly soloMias = signal(false);
+  private readonly visibles = computed(() =>
+    this.soloMias() ? this.citas().filter((cita) => cita.responsable === this.auth.email()) : this.citas(),
+  );
   private readonly nombres = signal(new Map<number, string>()); // id del cliente → nombre
 
+  protected readonly nombreCorto = nombreCorto;
   protected readonly nombreTipo = NOMBRE_TIPO_CITA;
   protected readonly tipos = Object.keys(NOMBRE_TIPO_CITA) as TipoCita[];
   protected readonly maximo = MAXIMO_POR_DIA;
@@ -47,7 +55,7 @@ export class Agenda {
   protected readonly ultimo = computed(() => this.semanas().at(-1)![6]);
 
   protected readonly horas = computed(() => {
-    const conCita = this.citas().map((cita) => this.horaDe(cita));
+    const conCita = this.visibles().map((cita) => this.horaDe(cita));
     const desde = Math.min(PRIMERA_HORA, ...conCita);
     const hasta = Math.max(ULTIMA_HORA, ...conCita);
     return Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i);
@@ -84,7 +92,7 @@ export class Agenda {
 
   // las citas de ese día (ya vienen ordenadas por hora)
   protected citasDe(dia: Date): Cita[] {
-    return this.citas().filter((cita) => cita.fecha.startsWith(clave(dia)));
+    return this.visibles().filter((cita) => cita.fecha.startsWith(clave(dia)));
   }
 
   protected citasDeHora(dia: Date, hora: number): Cita[] {

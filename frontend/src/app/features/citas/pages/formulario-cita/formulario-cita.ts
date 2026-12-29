@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,6 +9,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ClientesApi } from '../../../clientes/data/clientes-api';
 import { Cliente } from '../../../clientes/models/cliente';
+import { NOMBRE_ROL } from '../../../../core/auth/auth.models';
+import { EquipoApi } from '../../../equipo/data/equipo-api';
+import { PersonaEquipo } from '../../../equipo/models/persona';
 import { CitasApi } from '../../data/citas-api';
 import { DatosCita, NOMBRE_TIPO_CITA, TipoCita } from '../../models/cita';
 
@@ -22,6 +25,7 @@ import { DatosCita, NOMBRE_TIPO_CITA, TipoCita } from '../../models/cita';
 export class FormularioCita implements OnInit {
   private readonly api = inject(CitasApi);
   private readonly clientesApi = inject(ClientesApi);
+  private readonly equipoApi = inject(EquipoApi);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute).snapshot;
   // lo que viene del hueco: /citas/nueva?fecha=2027-01-05&hora=10:00 (y &cliente=7 si se acaba de crear)
@@ -32,6 +36,7 @@ export class FormularioCita implements OnInit {
   protected readonly editando = this.id !== null;
 
   protected readonly nombreTipo = NOMBRE_TIPO_CITA;
+  protected readonly nombreRol = NOMBRE_ROL;
   protected readonly tipos = Object.keys(NOMBRE_TIPO_CITA) as TipoCita[];
 
   protected readonly formulario = inject(FormBuilder).group({
@@ -40,10 +45,18 @@ export class FormularioCita implements OnInit {
     asunto: ['', Validators.required],
     fecha: [this.url.get('fecha') ?? '', Validators.required],
     hora: [this.url.get('hora') ?? '', Validators.required],
+    responsable: [null as string | null], // opcional: null = sin asignar
     descripcion: [''], // opcional
   });
 
   protected readonly clientes = signal<Cliente[]>([]);
+  protected readonly equipo = signal<PersonaEquipo[]>([]);
+  // quien tenía la cita, si ya no está activo: tiene que salir en la lista o parecería sin asignar
+  private readonly asignada = signal<string | null>(null);
+  protected readonly fueraDelEquipo = computed(() => {
+    const email = this.asignada();
+    return email && !this.equipo().some((persona) => persona.email === email) ? email : null;
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly enviando = signal(false);
   protected readonly hecha = signal(false);
@@ -52,6 +65,10 @@ export class FormularioCita implements OnInit {
     this.clientesApi.listar().subscribe({
       next: (pagina) => this.clientes.set(pagina.contenido),
       error: () => this.error.set('No se han podido cargar los clientes'),
+    });
+    this.equipoApi.activos().subscribe({
+      next: (equipo) => this.equipo.set(equipo),
+      error: () => this.error.set('No se ha podido cargar el equipo'),
     });
     if (this.id !== null) this.cargarCita(this.id);
   }
@@ -68,6 +85,7 @@ export class FormularioCita implements OnInit {
       asunto: valores.asunto!,
       fecha: `${fecha}T${hora}:00`, // el backend lo quiere junto: "2027-01-05T10:00:00"
       descripcion: valores.descripcion || null,
+      responsable: valores.responsable,
     };
 
     const peticion = this.id === null ? this.api.crear(datos) : this.api.actualizar(this.id, datos);
@@ -108,12 +126,14 @@ export class FormularioCita implements OnInit {
     this.api.buscarPorId(id).subscribe({
       next: (cita) => {
         this.hecha.set(cita.completada);
+        this.asignada.set(cita.responsable);
         this.formulario.setValue({
           clienteId: cita.clienteId,
           tipo: cita.tipo,
           asunto: cita.asunto,
           fecha: cita.fecha.slice(0, 10), // "2027-01-05T10:00:00" → "2027-01-05"
           hora: cita.fecha.slice(11, 16), // → "10:00"
+          responsable: cita.responsable,
           descripcion: cita.descripcion ?? '',
         });
       },

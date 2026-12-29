@@ -223,7 +223,7 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 | --- | --- | --- |
 | Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` · `V8`: `espacio` (clave foránea a `proyecto` con `ON DELETE CASCADE`) · `V9`: roles `ADMIN`, `DISENADOR` (antes `COMERCIAL`) y `MONTADOR` |
 | `cliente-service` | `clientedb` | `V1`: `empresas` · `V2`: auditoría en `empresas` · `V3`: `empresas` pasa a llamarse `clientes` · `V4`: fuera `sector` y `estado`, dentro `telefono` y `email` |
-| `cita-service` | `citadb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` · `V4`: `actividades` pasa a llamarse `citas` (tipos nuevos) · `V5`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
+| `cita-service` | `citadb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` · `V4`: `actividades` pasa a llamarse `citas` (tipos nuevos) · `V5`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` · `V6`: `responsable` en `citas` |
 
 Cada `V1` reproduce el esquema que había creado Hibernate antes de usar Flyway. Las bases de datos que ya existían se marcaron como versión 1 sin ejecutar nada (`spring.flyway.baseline-on-migrate=true`), así que sus datos no se tocaron. En una base de datos vacía (un volumen nuevo o los tests), la `V1` se ejecuta desde cero.
 
@@ -279,6 +279,7 @@ Si roban un token, solo sirve hasta que caduca (15 minutos como mucho). Si roban
 | Borrar cualquier otro recurso (`DELETE`) | 401 | 403 | 403 | ✅ |
 | Crear usuarios (`POST /api/auth/registro`) | 401 | 403 | 403 | ✅ |
 | Gestionar usuarios (`/api/usuarios`: listar, cambiar rol, activar y desactivar) | 401 | 403 | 403 | ✅ |
+| Ver el equipo para asignar citas (`GET /api/usuarios/equipo`) | 401 | 403 | ✅ | ✅ |
 | Cambiar la propia contraseña (`PATCH /api/usuarios/yo/password`) | 401 | ✅ | ✅ | ✅ |
 
 El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. A partir de ahí, solo un administrador puede dar de alta usuarios nuevos; si no se indica rol, el usuario se crea como `MONTADOR`, el de menos permisos.
@@ -762,6 +763,7 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito.
 | Método | Endpoint | Quién | Descripción | Respuesta |
 | --- | --- | --- | --- | --- |
 | `GET` | `/api/usuarios` | ADMIN | Listar usuarios ([paginado](#paginación), sin contraseñas) | `200` |
+| `GET` | `/api/usuarios/equipo` | ADMIN y DISENADOR | Email y rol de los usuarios activos, para asignar citas | `200` |
 | `PATCH` | `/api/usuarios/{id}/rol` | ADMIN | Cambiar el rol: `{ "rol": "ADMIN" }`. Un ADMIN no puede quitarse a sí mismo el rol (`409`) | `200` |
 | `PATCH` | `/api/usuarios/{id}/desactivar` | ADMIN | Quitar el acceso **sin borrar** el usuario. Un ADMIN no puede desactivarse a sí mismo (`409`) | `200` |
 | `PATCH` | `/api/usuarios/{id}/activar` | ADMIN | Devolver el acceso | `200` |

@@ -1,5 +1,6 @@
 package com.gestioncomercial.gestion_comercial.usuario.application.service;
 
+import java.util.List;
 import java.util.Set;
 
 import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
@@ -8,6 +9,7 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.out.Sesio
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;
 import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.CambiarPasswordUseCase;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.in.ConsultarEquipoUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.GestionarUsuariosUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioDesactivadoException;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.UsuarioNoEncontradoException;
@@ -24,7 +26,7 @@ import com.gestioncomercial.gestion_comercial.usuario.application.port.in.Sesion
 //Incluye los 2 casos de uso  tanto out como in
 // SIN @Service: el núcleo no conoce Spring (se registra en UsuarioConfig)
 public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUseCase, GestionarUsuariosUseCase,
-        CambiarPasswordUseCase, RenovarSesionUseCase {
+        CambiarPasswordUseCase, RenovarSesionUseCase, ConsultarEquipoUseCase {
 
     // campos por los que se puede ordenar el listado (como en contactos y proyectos)
     private static final Set<String> CAMPOS_ORDENABLES = Set.of("id", "email", "rol", "activo");
@@ -108,6 +110,13 @@ public class UsuarioService implements RegistrarUsuarioUseCase, IniciarSesionUse
     @Override
     public Usuario activar(Long id) {
         return usuarioRepositoryPort.guardar(obtener(id).activado());
+    }
+
+    // ---------- el equipo, para asignar citas ----------
+
+    @Override
+    public List<Usuario> listarActivos() {
+        return usuarioRepositoryPort.buscarActivos();
     }
 
     // ---------- cambiar la propia contraseña (cualquier usuario) ----------

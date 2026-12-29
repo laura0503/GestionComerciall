@@ -30,16 +30,16 @@ public class CitaService implements RegistrarCitaUseCase, CompletarCitaUseCase,
 
     @Override
     public Cita registrar(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            Long clienteId) {
-        Cita cita = Cita.nueva(tipo, asunto, descripcion, fecha, clienteId);
+            Long clienteId, String responsable) {
+        Cita cita = Cita.nueva(tipo, asunto, descripcion, fecha, clienteId, responsable);
         comprobarCliente(clienteId);
         return citaRepository.guardar(cita);
     }
 
     @Override
     public Cita modificar(Long id, TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha,
-            Long clienteId) {
-        Cita cambiada = obtener(id).conDatos(tipo, asunto, descripcion, fecha, clienteId);
+            Long clienteId, String responsable) {
+        Cita cambiada = obtener(id).conDatos(tipo, asunto, descripcion, fecha, clienteId, responsable);
         comprobarCliente(clienteId);
         return citaRepository.guardar(cambiada);
     }

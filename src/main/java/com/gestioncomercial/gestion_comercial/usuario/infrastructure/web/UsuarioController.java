@@ -1,5 +1,7 @@
 package com.gestioncomercial.gestion_comercial.usuario.infrastructure.web;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -20,13 +22,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.CambiarPasswordUseCase;
+import com.gestioncomercial.gestion_comercial.usuario.application.port.in.ConsultarEquipoUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.GestionarUsuariosUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.infrastructure.web.dto.CambioPasswordRequest;
 import com.gestioncomercial.gestion_comercial.usuario.infrastructure.web.dto.CambioRolRequest;
+import com.gestioncomercial.gestion_comercial.usuario.infrastructure.web.dto.PersonaEquipoResponse;
 import com.gestioncomercial.gestion_comercial.usuario.infrastructure.web.dto.UsuarioResponse;
 
 // adaptador de ENTRADA: gestión de usuarios. Todo es solo ADMIN (SecurityConfig),
-// menos /api/usuarios/yo/password, que cada usuario usa para cambiar SU contraseña
+// menos /yo/password (cada usuario cambia SU contraseña) y /equipo (también DISENADOR)
 @Tag(name = "Usuarios", description = "Gestión de usuarios (ADMIN) y cambio de la propia contraseña")
 @RestController
 @RequestMapping("/api/usuarios")
@@ -34,10 +38,13 @@ public class UsuarioController {
 
     private final GestionarUsuariosUseCase gestionarUseCase;
     private final CambiarPasswordUseCase cambiarPasswordUseCase;
+    private final ConsultarEquipoUseCase equipoUseCase;
 
-    public UsuarioController(GestionarUsuariosUseCase gestionarUseCase, CambiarPasswordUseCase cambiarPasswordUseCase) {
+    public UsuarioController(GestionarUsuariosUseCase gestionarUseCase, CambiarPasswordUseCase cambiarPasswordUseCase,
+            ConsultarEquipoUseCase equipoUseCase) {
         this.gestionarUseCase = gestionarUseCase;
         this.cambiarPasswordUseCase = cambiarPasswordUseCase;
+        this.equipoUseCase = equipoUseCase;
     }
 
     @Operation(summary = "Listar usuarios (paginado)",
@@ -52,6 +59,16 @@ public class UsuarioController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "email") String sort) {
         return gestionarUseCase.listar(page, size, sort).map(UsuarioResponse::desde);
+    }
+
+    @Operation(summary = "El equipo, para asignar citas",
+            description = "ADMIN o DISENADOR. Solo el email y el rol de los usuarios activos")
+    @ApiResponse(responseCode = "200", description = "Usuarios activos, por orden de email")
+    @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
+    @ApiResponse(responseCode = "403", description = "El usuario es MONTADOR")
+    @GetMapping("/equipo")
+    public List<PersonaEquipoResponse> equipo() {
+        return equipoUseCase.listarActivos().stream().map(PersonaEquipoResponse::desde).toList();
     }
 
     // @AuthenticationPrincipal Jwt: el token de quien hace la petición. Su "subject" es el email

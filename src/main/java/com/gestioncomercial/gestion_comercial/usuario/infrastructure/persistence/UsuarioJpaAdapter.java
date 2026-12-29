@@ -1,5 +1,6 @@
 package com.gestioncomercial.gestion_comercial.usuario.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -42,6 +43,11 @@ public class UsuarioJpaAdapter implements UsuarioRepositoryPort {
     @Override
     public Optional<Usuario> buscarPorId(Long id) {
         return jpaRepository.findById(id).map(UsuarioMapper::aDominio);
+    }
+
+    @Override
+    public List<Usuario> buscarActivos() {
+        return jpaRepository.findByActivoTrueOrderByEmail().stream().map(UsuarioMapper::aDominio).toList();
     }
 
     @Override

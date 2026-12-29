@@ -20,6 +20,7 @@
       {{ dia() | date: 'MMMM y' }}
     }
   </h2>
+  <button type="button" [attr.aria-pressed]="soloMias()" (click)="soloMias.set(!soloMias())">Mis citas</button>
   <!-- qué significa cada color -->
   <ul class="leyenda">
     @for (tipo of tipos; track tipo) {
@@ -60,6 +61,9 @@
                     <span>{{ cita.fecha | date: 'HH:mm' }} {{ nombreTipo[cita.tipo] }}@if (cita.completada) { ✓}</span>
                     <strong>{{ clienteDe(cita) }}</strong>
                     <span>{{ cita.asunto }}</span>
+                    <span class="quien" [title]="cita.responsable ?? ''">
+                      {{ cita.responsable ? 'Va ' + nombreCorto(cita.responsable) : 'Sin asignar' }}
+                    </span>
                   </a>
                 }
                 @if (auth.puedeEditar()) {

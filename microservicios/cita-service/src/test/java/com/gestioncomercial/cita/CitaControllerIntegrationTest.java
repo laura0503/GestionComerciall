@@ -199,6 +199,32 @@ class CitaControllerIntegrationTest {
         }
 
         @Test
+        @DisplayName("El responsable se guarda en minúsculas, se puede quitar y tiene que ser un email")
+        void responsable() throws Exception {
+                Long acme = guardarCliente("Acme");
+                String json = """
+                                { "tipo": "VISITA", "asunto": "Medir", "fecha": "2030-01-16T12:30:00", "clienteId": %d, "responsable": %s }
+                                """;
+
+                String creada = mockMvc.perform(post("/api/citas").contentType(MediaType.APPLICATION_JSON)
+                                .content(json.formatted(acme, "\"Laura@email.com\"")))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.responsable").value("laura@email.com"))
+                                .andReturn().getResponse().getContentAsString();
+                Integer id = JsonPath.read(creada, "$.id");
+
+                mockMvc.perform(put("/api/citas/" + id).contentType(MediaType.APPLICATION_JSON)
+                                .content(json.formatted(acme, "null")))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.responsable").isEmpty());
+
+                mockMvc.perform(put("/api/citas/" + id).contentType(MediaType.APPLICATION_JSON)
+                                .content(json.formatted(acme, "\"laura\"")))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errores.responsable").value("El email de quien va no es válido"));
+        }
+
+        @Test
         @DisplayName("PUT de una cita que no existe responde 404")
         void modificarInexistente() throws Exception {
                 mockMvc.perform(put("/api/citas/999999").contentType(MediaType.APPLICATION_JSON).content("""

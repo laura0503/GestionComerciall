@@ -67,7 +67,8 @@ public class CitaController {
     @ResponseStatus(HttpStatus.CREATED)
     public CitaResponse crear(@Valid @RequestBody CitaRequest request) {
         return CitaResponse.desde(registrarUseCase.registrar(
-                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId()));
+                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId(),
+                request.responsable()));
     }
 
     // GET /api/citas/5
@@ -108,7 +109,8 @@ public class CitaController {
     @PutMapping("/citas/{id}")
     public CitaResponse modificar(@PathVariable Long id, @Valid @RequestBody CitaRequest request) {
         return CitaResponse.desde(modificarUseCase.modificar(id,
-                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId()));
+                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId(),
+                request.responsable()));
     }
 
     // PATCH /api/citas/5/completar

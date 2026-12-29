@@ -63,6 +63,7 @@
   border-radius: 0 14px 14px 0;
 }
 
+.barra button[aria-pressed='true'],
 .vistas button[aria-pressed='true'] {
   background: var(--burdeos);
   color: white;
@@ -153,6 +154,10 @@ td.hoy {
   font-size: 14px;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.quien {
+  color: var(--texto-suave);
 }
 
 .cita + .cita {

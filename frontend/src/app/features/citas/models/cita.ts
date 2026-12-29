@@ -17,6 +17,7 @@ export interface Cita {
   fecha: string; // "2027-01-05T10:00:00"
   completada: boolean;
   clienteId: number;
+  responsable: string | null; // email de quien va; null = sin asignar
 }
 
 // lo que se envía al crear y al editar: ni el id ni si está hecha, eso lo pone el backend

@@ -24,6 +24,7 @@ describe('FormularioCita: nueva', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/clientes?size=100').flush({ contenido: [{ id: 19, nombre: 'Marta' }] });
+    http.expectOne('/api/usuarios/equipo').flush([{ email: 'laura@email.com', rol: 'DISENADOR' }]);
   });
 
   function guardar(): void {
@@ -37,7 +38,7 @@ describe('FormularioCita: nueva', () => {
 
     const peticion = http.expectOne('/api/citas');
     expect(peticion.request.body).toEqual({
-      clienteId: 19, tipo: 'VISITA', asunto: 'Medir el salón', fecha: '2027-01-05T10:00:00', descripcion: null,
+      clienteId: 19, tipo: 'VISITA', asunto: 'Medir el salón', fecha: '2027-01-05T10:00:00', descripcion: null, responsable: null,
     });
     peticion.flush({ id: 1 });
     expect(navegar).toHaveBeenCalledWith(['/citas'], { queryParams: { dia: '2027-01-05' } });
@@ -63,7 +64,7 @@ describe('FormularioCita: editar', () => {
   let http: HttpTestingController;
   const CITA = {
     id: 7, tipo: 'LLAMADA', asunto: 'Confirmar fecha', descripcion: null,
-    fecha: '2027-01-05T10:30:00', completada: false, clienteId: 19,
+    fecha: '2027-01-05T10:30:00', completada: false, clienteId: 19, responsable: 'ex@email.com',
   };
 
   // se abre /citas/7/editar
@@ -81,6 +82,7 @@ describe('FormularioCita: editar', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/clientes?size=100').flush({ contenido: [{ id: 19, nombre: 'Marta' }] });
+    http.expectOne('/api/usuarios/equipo').flush([{ email: 'laura@email.com', rol: 'DISENADOR' }]);
     http.expectOne('/api/citas/7').flush(CITA);
     await fixture.whenStable();
   });
@@ -90,16 +92,24 @@ describe('FormularioCita: editar', () => {
 
   it('trae los datos de la cita y guarda los cambios con PUT', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    fixture.componentInstance['formulario'].patchValue({ fecha: '2027-01-12' }); // una semana después
+    fixture.componentInstance['formulario'].patchValue({
+      fecha: '2027-01-12', // una semana después
+      responsable: 'laura@email.com', // y va otra persona
+    });
     boton('Guardar')!.click();
 
     const peticion = http.expectOne('/api/citas/7');
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toEqual({
       clienteId: 19, tipo: 'LLAMADA', asunto: 'Confirmar fecha', fecha: '2027-01-12T10:30:00', descripcion: null,
+      responsable: 'laura@email.com',
     });
     peticion.flush(CITA);
     expect(navegar).toHaveBeenCalledWith(['/citas'], { queryParams: { dia: '2027-01-12' } });
+  });
+
+  it('si quien iba ya no está en el equipo, sigue saliendo como opción', () => {
+    expect(fixture.componentInstance['fueraDelEquipo']()).toBe('ex@email.com');
   });
 
   it('marcarla como hecha lo enseña y quita el botón, sin perder lo que se estaba escribiendo', async () => {

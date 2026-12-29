@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { Rol } from '../../../core/auth/auth.models';
 import { Pagina } from '../../../shared/models/pagina';
-import { DatosPersona, Persona } from '../models/persona';
+import { DatosPersona, Persona, PersonaEquipo } from '../models/persona';
 
 @Injectable({ providedIn: 'root' })
 export class EquipoApi {
@@ -13,6 +13,11 @@ export class EquipoApi {
   // 100 es el máximo del backend: de sobra para un estudio
   listar(): Observable<Pagina<Persona>> {
     return this.http.get<Pagina<Persona>>('/api/usuarios', { params: { size: 100 } });
+  }
+
+  // solo quien está activo; lo puede pedir también Diseño
+  activos(): Observable<PersonaEquipo[]> {
+    return this.http.get<PersonaEquipo[]>('/api/usuarios/equipo');
   }
 
   crear(datos: DatosPersona): Observable<Persona> {
