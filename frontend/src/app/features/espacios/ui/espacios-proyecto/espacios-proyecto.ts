@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { Habitacion } from '../../../../shared/habitacion/habitacion';
 import { paletaDe } from '../../../proyectos/ui/paleta';
 import { EspaciosApi } from '../../data/espacios-api';
@@ -35,6 +36,7 @@ const PARTES: { parte: Parte; nombre: string }[] = [
 })
 export class EspaciosProyecto implements OnInit {
   private readonly api = inject(EspaciosApi);
+  protected readonly auth = inject(AuthService);
 
   readonly proyectoId = input.required<number>();
 

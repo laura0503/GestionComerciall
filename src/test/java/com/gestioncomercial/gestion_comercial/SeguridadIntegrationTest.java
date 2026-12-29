@@ -2,6 +2,7 @@ package com.gestioncomercial.gestion_comercial;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,7 +69,7 @@ class SeguridadIntegrationTest {
     @Test
     @DisplayName("Con el token del login, la API responde 200")
     void tokenValido() throws Exception {
-        String token = obtenerToken(Rol.COMERCIAL);
+        String token = obtenerToken(Rol.DISENADOR);
 
         mockMvc.perform(get("/api/contactos").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
@@ -101,11 +102,11 @@ class SeguridadIntegrationTest {
     }
 
     @Test
-    @DisplayName("Un COMERCIAL no puede borrar: 403")
-    void comercialNoPuedeBorrar() throws Exception {
-        String token = obtenerToken(Rol.COMERCIAL);
+    @DisplayName("Un DISEÑADOR no puede borrar un proyecto: 403")
+    void disenadorNoPuedeBorrarProyecto() throws Exception {
+        String token = obtenerToken(Rol.DISENADOR);
 
-        mockMvc.perform(delete("/api/contactos/999").header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/proyectos/999").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.mensaje").value("No tienes permiso para realizar esta operación"));
@@ -121,9 +122,45 @@ class SeguridadIntegrationTest {
     }
 
     @Test
-    @DisplayName("Un COMERCIAL no puede crear usuarios: 403")
-    void comercialNoPuedeRegistrar() throws Exception {
-        String token = obtenerToken(Rol.COMERCIAL);
+    @DisplayName("Un DISEÑADOR sí puede borrar contactos y espacios: pasa el portero (404, no 403)")
+    void disenadorBorraContactosYEspacios() throws Exception {
+        String token = obtenerToken(Rol.DISENADOR);
+
+        mockMvc.perform(delete("/api/contactos/999999").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/proyectos/999999/espacios/1").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Un MONTADOR solo mira: consultar 200; crear, modificar y borrar 403")
+    void montadorSoloMira() throws Exception {
+        String token = "Bearer " + obtenerToken(Rol.MONTADOR);
+
+        mockMvc.perform(get("/api/proyectos").header("Authorization", token)).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/proyectos").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/proyectos/1/fase").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/contactos/1").header("Authorization", token)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Un MONTADOR sí puede cambiar SU contraseña: con la actual mal, 401 y no 403")
+    void montadorCambiaSuPassword() throws Exception {
+        String token = obtenerToken(Rol.MONTADOR);
+
+        mockMvc.perform(patch("/api/usuarios/yo/password").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"actual\": \"loquesea\", \"nueva\": \"nueva1234\" }"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Un DISEÑADOR no puede crear usuarios: 403")
+    void disenadorNoPuedeRegistrar() throws Exception {
+        String token = obtenerToken(Rol.DISENADOR);
 
         mockMvc.perform(post("/api/auth/registro").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -134,16 +171,16 @@ class SeguridadIntegrationTest {
     }
 
     @Test
-    @DisplayName("Si una COMERCIAL se cambia el rol a ADMIN en el token, la firma no cuadra: 401")
+    @DisplayName("Si un DISEÑADOR se cambia el rol a ADMIN en el token, la firma no cuadra: 401")
     void rolFalsificado() throws Exception {
-        String token = obtenerToken(Rol.COMERCIAL);
+        String token = obtenerToken(Rol.DISENADOR);
 
         // separa cabecera.payload.firma
         String[] partes = token.split("\\.");
         String payload = new String(Base64.getUrlDecoder().decode(partes[1]), StandardCharsets.UTF_8);
 
         // se pone ADMIN y monta el token con la firma original
-        String payloadFalso = payload.replace("COMERCIAL", "ADMIN");
+        String payloadFalso = payload.replace("DISENADOR", "ADMIN");
         String tokenFalso = partes[0] + "."
                 + Base64.getUrlEncoder().withoutPadding().encodeToString(payloadFalso.getBytes(StandardCharsets.UTF_8))
                 + "." + partes[2];

@@ -34,7 +34,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.infrastructure.web.dto.Pr
 import com.gestioncomercial.gestion_comercial.proyecto.infrastructure.web.dto.ProyectoResponse;
 
 // adaptador de ENTRADA: traduce HTTP ⇄ casos de uso. Las URLs son las mismas de siempre
-@Tag(name = "Proyectos", description = "Proyectos de decoración: una habitación por proyecto")
+@Tag(name = "Proyectos", description = "Proyectos de decoración: fases, presupuesto y fecha de entrega")
 @RestController
 @RequestMapping("/api")
 public class ProyectoController {

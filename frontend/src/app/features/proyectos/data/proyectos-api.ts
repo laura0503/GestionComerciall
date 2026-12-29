@@ -23,6 +23,11 @@ export class ProyectosApi {
     return this.http.post<Proyecto>('/api/proyectos', datos);
   }
 
+  // PUT: cambia los datos; la fase no se envía y se queda la que tenía
+  actualizar(id: number, datos: DatosProyecto): Observable<Proyecto> {
+    return this.http.put<Proyecto>(`/api/proyectos/${id}`, datos);
+  }
+
   cambiarFase(id: number, fase: Fase): Observable<Proyecto> {
     return this.http.patch<Proyecto>(`/api/proyectos/${id}/fase`, { fase });
   }

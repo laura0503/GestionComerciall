@@ -79,7 +79,7 @@ class ProyectoControllerIntegrationTest {
         }
 
         @Test
-        @DisplayName("POST creal proyecto en IDEA con los nombres de cliente y contacto")
+        @DisplayName("POST crea el proyecto en IDEA con los nombres de cliente y contacto")
         void crearProyecto() throws Exception {
                 Long acme = guardarCliente("Acme");
                 ContactoEntity ana = guardarContacto("Ana", acme);
@@ -133,7 +133,7 @@ class ProyectoControllerIntegrationTest {
 
         @Test
         @DisplayName("POST con un contacto de otro cliente responde 400")
-        void crearConContactoDeOtraCliente() throws Exception {
+        void crearConContactoDeOtroCliente() throws Exception {
                 Long acme = guardarCliente("Acme");
                 Long pepe = guardarCliente("Bar Pepe");
                 ContactoEntity luis = guardarContacto("Luis", pepe);

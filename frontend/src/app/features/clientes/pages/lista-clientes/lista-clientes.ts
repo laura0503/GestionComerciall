@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, startWith, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ClientesApi } from '../../data/clientes-api';
 import { Cliente } from '../../models/cliente';
 
@@ -12,6 +13,7 @@ import { Cliente } from '../../models/cliente';
 })
 export class ListaClientes implements OnInit {
   private readonly api = inject(ClientesApi);
+  protected readonly auth = inject(AuthService);
   private readonly texto = new Subject<string>(); // lo que se va escribiendo
     private readonly cambioPagina = new Subject<number>(); // la página que se pide
 

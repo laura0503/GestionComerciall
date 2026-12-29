@@ -1,4 +1,4 @@
-<h1>Nuevo proyecto</h1>
+<h1>{{ editando ? 'Editar proyecto' : 'Nuevo proyecto' }}</h1>
 
 <form [formGroup]="formulario" (ngSubmit)="guardar()">
   <mat-form-field appearance="outline">
@@ -17,16 +17,30 @@
     <mat-error>{{ mensajeDe('clienteId') }}</mat-error>
   </mat-form-field>
 
+  <!-- solo los contactos del cliente elegido -->
+  <mat-form-field appearance="outline">
+    <mat-label>Contacto (opcional)</mat-label>
+    <mat-select formControlName="contactoId">
+      <mat-option [value]="null">Sin contacto</mat-option>
+      @for (contacto of contactos(); track contacto.id) {
+        <mat-option [value]="contacto.id">{{ contacto.nombre }} {{ contacto.apellidos }}</mat-option>
+      }
+    </mat-select>
+    <mat-error>{{ mensajeDe('contactoId') }}</mat-error>
+  </mat-form-field>
+
   <mat-form-field appearance="outline">
     <mat-label>Presupuesto</mat-label>
-    <input matInput type="number" min="0" step="100" formControlName="presupuesto" />
+    <!-- appImporte: escribes 125000 y ves "125.000"; decimales con coma -->
+    <input matInput appImporte formControlName="presupuesto" placeholder="6.000" />
     <span matTextSuffix>€</span>
     <mat-error>{{ mensajeDe('presupuesto') }}</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline">
     <mat-label>Fecha de entrega (opcional)</mat-label>
-    <input matInput type="date" [min]="hoy" formControlName="fechaEntrega" />
+    <!-- al crear no deja elegir días pasados; al editar sí -->
+    <input matInput type="date" [min]="editando ? null : hoy" formControlName="fechaEntrega" />
     <mat-error>{{ mensajeDe('fechaEntrega') }}</mat-error>
   </mat-form-field>
 
@@ -35,7 +49,7 @@
   }
 
   <div class="botones">
-    <a mat-button routerLink="/proyectos">Cancelar</a>
+    <a mat-button [routerLink]="editando ? ['/proyectos', id] : '/proyectos'">Cancelar</a>
     <button mat-flat-button type="submit" [disabled]="enviando()">
       {{ enviando() ? 'Guardando…' : 'Guardar' }}
     </button>

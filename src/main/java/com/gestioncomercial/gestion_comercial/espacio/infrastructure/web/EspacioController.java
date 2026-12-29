@@ -74,9 +74,9 @@ public class EspacioController {
         return EspacioResponse.desde(actualizarUseCase.actualizar(proyectoId, espacioId, request.aDatos()));
     }
 
-    @Operation(summary = "Quitar un espacio del proyecto", description = "Solo ADMIN (como todos los DELETE)")
+    @Operation(summary = "Quitar un espacio del proyecto", description = "ADMIN o DISENADOR")
     @ApiResponse(responseCode = "204", description = "Espacio eliminado")
-    @ApiResponse(responseCode = "403", description = "El usuario no es ADMIN")
+    @ApiResponse(responseCode = "403", description = "El usuario es MONTADOR")
     @ApiResponse(responseCode = "404", description = "No existe el espacio en ese proyecto")
     @DeleteMapping("/{espacioId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

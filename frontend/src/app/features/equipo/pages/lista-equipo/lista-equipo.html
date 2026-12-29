@@ -1,0 +1,44 @@
+<div class="cabecera">
+  <h1>Equipo</h1>
+  <a class="nuevo" routerLink="/equipo/nuevo">Añadir persona</a>
+</div>
+
+@if (cargando()) {
+  <p>Cargando el equipo…</p>
+} @else if (error()) {
+  <p>No se ha podido cargar el equipo. Inténtalo de nuevo más tarde.</p>
+} @else {
+  <ul>
+    @for (persona of personas(); track persona.id) {
+      <!-- a ti misma no te puedes quitar el rol ni desactivar (el backend daría 409) -->
+      @let soyYo = persona.email === auth.email();
+      <li [class.inactiva]="!persona.activo">
+        <span class="letra" [class]="persona.rol">{{ persona.email.charAt(0).toUpperCase() }}</span>
+
+        <div class="datos">
+          <strong>{{ persona.email }}</strong>
+          <span>{{ soyYo ? 'Tú' : persona.activo ? 'Activa' : 'No puede entrar' }}</span>
+        </div>
+
+        <select
+          #rol
+          [disabled]="soyYo"
+          [attr.aria-label]="'Rol de ' + persona.email"
+          (change)="cambiarRol(persona, rol)"
+        >
+          @for (opcion of roles; track opcion) {
+            <option [value]="opcion" [selected]="opcion === persona.rol">{{ nombreRol[opcion] }}</option>
+          }
+        </select>
+
+        <button type="button" [disabled]="soyYo" (click)="cambiarActivo(persona)">
+          {{ persona.activo ? 'Desactivar' : 'Activar' }}
+        </button>
+
+        @if (errorFila()?.id === persona.id) {
+          <p class="error" role="alert">{{ errorFila()?.mensaje }}</p>
+        }
+      </li>
+    }
+  </ul>
+}

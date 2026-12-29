@@ -188,4 +188,13 @@ class ClienteIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errores").doesNotExist());
     }
+
+    @Test
+    @WithMockUser(roles = "MONTADOR")
+    @DisplayName("Un MONTADOR solo mira: consultar 200, crear 403")
+    void montadorSoloMira() throws Exception {
+        mockMvc.perform(get("/api/clientes")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
 }

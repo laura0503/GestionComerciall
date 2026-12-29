@@ -92,3 +92,8 @@ h2 {
 .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
   transition: transform 200ms ease;
 }
+
+/* Montaje no arrastra: sin la manita */
+.cdk-drag-disabled {
+  cursor: default;
+}

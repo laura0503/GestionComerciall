@@ -178,4 +178,13 @@ class CitaControllerIntegrationTest {
                                 .andExpect(jsonPath("$.errores.fecha").value("La fecha de la cita es obligatoria"))
                                 .andExpect(jsonPath("$.errores.clienteId").value("El cliente de la cita es obligatorio"));
         }
+
+        @Test
+        @WithMockUser(roles = "MONTADOR")
+        @DisplayName("Un MONTADOR solo mira: consultar 200, crear 403")
+        void montadorSoloMira() throws Exception {
+            mockMvc.perform(get("/api/citas/vencidas")).andExpect(status().isOk());
+            mockMvc.perform(post("/api/citas").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+        }
 }

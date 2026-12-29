@@ -18,7 +18,11 @@ describe('EspaciosProyecto', () => {
   let fixture: ComponentFixture<EspaciosProyecto>;
   let http: HttpTestingController;
 
-  beforeEach(() => {
+  beforeEach(() => abrirComo('DISENADOR'));
+  afterEach(() => localStorage.removeItem('sesion'));
+
+  function abrirComo(rol: string): void {
+    localStorage.setItem('sesion', JSON.stringify({ rol }));
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -26,7 +30,7 @@ describe('EspaciosProyecto', () => {
     fixture.componentRef.setInput('proyectoId', 7); // como <app-espacios-proyecto [proyectoId]="7" />
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-  });
+  }
 
   function pantalla(): HTMLElement {
     fixture.detectChanges();
@@ -42,6 +46,15 @@ describe('EspaciosProyecto', () => {
 
     expect(pantalla().textContent).toContain('Este proyecto aún no tiene espacios');
     expect(pestanas()).toEqual(['+ Añadir espacio']);
+  });
+
+  it('Montaje ve los espacios, pero no puede añadir ni cambiar colores', () => {
+    TestBed.resetTestingModule();
+    abrirComo('MONTADOR');
+    http.expectOne('/api/proyectos/7/espacios').flush([SALON]);
+
+    expect(pestanas()).toEqual(['Salón']);
+    expect(pantalla().querySelector<HTMLInputElement>('input[type="color"]')!.disabled).toBe(true);
   });
 
   it('una pestaña por espacio (el nombre si lo tiene) y el primero elegido', () => {

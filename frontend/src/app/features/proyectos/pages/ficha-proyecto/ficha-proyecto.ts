@@ -1,7 +1,9 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ClientesApi } from '../../../clientes/data/clientes-api';
 import { Cliente } from '../../../clientes/models/cliente';
 import { EspaciosProyecto } from '../../../espacios/ui/espacios-proyecto/espacios-proyecto';
@@ -10,12 +12,13 @@ import { NOMBRE_FASE, Proyecto } from '../../models/proyecto';
 
 @Component({
   selector: 'app-ficha-proyecto',
-  imports: [RouterLink, EspaciosProyecto, CurrencyPipe, DatePipe],
+  imports: [RouterLink, MatButtonModule, EspaciosProyecto, CurrencyPipe, DatePipe],
   templateUrl: './ficha-proyecto.html',
   styleUrl: './ficha-proyecto.css',
 })
 export class FichaProyecto implements OnInit {
   private readonly api = inject(ProyectosApi);
+  protected readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly clientesApi = inject(ClientesApi);
 

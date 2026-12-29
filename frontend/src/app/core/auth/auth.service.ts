@@ -19,6 +19,8 @@ export class AuthService {
     readonly logueado = computed(() => this.sesion() !== null);
     readonly email = computed(() => this.sesion()?.email ?? null);
     readonly rol = computed(() => this.sesion()?.rol ?? null);
+    // Montaje solo mira: sin botones de crear ni editar (el backend le daría 403)
+    readonly puedeEditar = computed(() => this.rol() === 'ADMIN' || this.rol() === 'DISENADOR');
 
     login(datos: LoginRequest): Observable<Sesion> {
         // devuelve la petición sin lanzar: la lanza la pantalla de login

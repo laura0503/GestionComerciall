@@ -28,7 +28,12 @@
 
     <!-- derecha: el proyecto -->
     <div class="columna">
-      <h1>{{ proyecto.titulo }}</h1>
+      <div class="cabecera">
+        <h1>{{ proyecto.titulo }}</h1>
+        @if (auth.puedeEditar()) {
+          <a mat-stroked-button [routerLink]="['/proyectos', proyecto.id, 'editar']">Editar</a>
+        }
+      </div>
       <p class="fase">
         {{ nombreFase[proyecto.fase] }}@if (proyecto.fechaEntrega) {, entrega el {{ proyecto.fechaEntrega | date: 'dd/MM/yyyy' }}}
       </p>

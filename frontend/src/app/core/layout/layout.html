@@ -8,6 +8,9 @@
     <a routerLink="/inicio" routerLinkActive="activo">Hoy</a>
     <a routerLink="/proyectos" routerLinkActive="activo">Proyectos</a>
     <a routerLink="/clientes" routerLinkActive="activo">Clientes</a>
+    @if (auth.rol() === 'ADMIN') {
+      <a routerLink="/equipo" routerLinkActive="activo">Equipo</a>
+    }
   </nav>
 
   <button class="avatar" type="button" [matMenuTriggerFor]="perfil" aria-label="Abrir mi perfil">
@@ -17,7 +20,7 @@
   <mat-menu #perfil="matMenu" xPosition="before">
     <div class="datos">
       <strong>{{ auth.email() }}</strong>
-      <span>{{ auth.rol() === 'ADMIN' ? 'Dirección' : 'Decoración' }}</span>
+      <span>{{ nombreRol() }}</span>
     </div>
     <button mat-menu-item (click)="salir()">Cerrar sesión</button>
   </mat-menu>
