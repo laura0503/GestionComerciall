@@ -31,7 +31,8 @@
 
   <mat-form-field appearance="outline">
     <mat-label>Presupuesto</mat-label>
-    <input matInput type="number" min="0" step="100" formControlName="presupuesto" />
+    <!-- appImporte: escribes 125000 y ves "125.000"; decimales con coma -->
+    <input matInput appImporte formControlName="presupuesto" placeholder="6.000" />
     <span matTextSuffix>€</span>
     <mat-error>{{ mensajeDe('presupuesto') }}</mat-error>
   </mat-form-field>

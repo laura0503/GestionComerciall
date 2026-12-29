@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { Importe } from '../../../../shared/importe/importe';
 import { ClientesApi } from '../../../clientes/data/clientes-api';
 import { Cliente } from '../../../clientes/models/cliente';
 import { ContactosApi } from '../../../contactos/data/contactos-api';
@@ -34,6 +35,7 @@ function noPasada(control: AbstractControl): ValidationErrors | null {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    Importe,
   ],
   templateUrl: './formulario-proyecto.html',
   styleUrl: './formulario-proyecto.css',
