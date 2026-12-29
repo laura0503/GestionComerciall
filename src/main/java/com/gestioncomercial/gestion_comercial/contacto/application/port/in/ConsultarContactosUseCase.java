@@ -12,4 +12,6 @@ public interface ConsultarContactosUseCase {
     ContactoDetalle buscarPorId(Long id);
 
     List<ContactoDetalle> listarPorCliente(Long clienteId);
+
+    boolean tieneContactos(Long clienteId); // lo pregunta cliente-service antes de borrar un cliente
 }

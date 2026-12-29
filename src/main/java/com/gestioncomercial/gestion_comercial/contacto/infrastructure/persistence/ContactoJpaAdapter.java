@@ -58,4 +58,9 @@ public class ContactoJpaAdapter implements ContactoRepositoryPort {
     private List<Contacto> aDominio(List<ContactoEntity> entities) {
         return entities.stream().map(ContactoMapper::aDominio).toList();
     }
+
+    @Override
+    public boolean existeDeCliente(Long clienteId) {
+        return jpaRepository.existsByClienteId(clienteId);
+    }
 }

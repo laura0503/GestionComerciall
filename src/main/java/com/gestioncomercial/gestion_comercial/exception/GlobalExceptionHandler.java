@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // cada módulo tiene sus excepciones en su domain/exception
+import com.gestioncomercial.gestion_comercial.compartido.ClienteNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.compartido.ConflictoException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.espacio.domain.exception.EspacioNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.compartido.CampoNoValidoException;

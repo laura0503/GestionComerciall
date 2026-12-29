@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial.exception;
+package com.gestioncomercial.gestion_comercial.compartido;
 
 // error para operaciones que chocan con datos relacionados → 409
 public class ConflictoException extends RuntimeException {

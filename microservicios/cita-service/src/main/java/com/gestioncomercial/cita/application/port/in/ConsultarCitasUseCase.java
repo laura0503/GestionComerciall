@@ -13,4 +13,6 @@ public interface ConsultarCitasUseCase {
     List<Cita> listarVencidas(); // pendientes con fecha ya pasada
 
     List<Cita> listarEntre(LocalDate desde, LocalDate hasta); // los dos días incluidos
+
+    boolean tieneCitas(Long clienteId); // lo pregunta cliente-service antes de borrar un cliente
 }

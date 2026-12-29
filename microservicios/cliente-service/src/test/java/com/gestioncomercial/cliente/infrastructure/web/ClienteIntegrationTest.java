@@ -1,4 +1,4 @@
-package com.gestioncomercial.cliente.infrastructure;
+package com.gestioncomercial.cliente.infrastructure.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;

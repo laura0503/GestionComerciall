@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ProyectoDetalle;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioPrincipal;
+import com.gestioncomercial.gestion_comercial.proyecto.domain.model.EspacioPrincipal;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Fase;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.model.Proyecto;
 

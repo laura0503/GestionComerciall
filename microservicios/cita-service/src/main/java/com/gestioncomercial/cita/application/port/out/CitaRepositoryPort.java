@@ -20,5 +20,7 @@ public interface CitaRepositoryPort {
     List<Cita> buscarPendientes(); // completada = false
     List<Cita> buscarEntre(LocalDateTime inicio, LocalDateTime fin); // fin no incluido
 
+    boolean existeDeCliente(Long clienteId); // ¿tiene alguno ese cliente?
+
     void borrar(Long id);
 }

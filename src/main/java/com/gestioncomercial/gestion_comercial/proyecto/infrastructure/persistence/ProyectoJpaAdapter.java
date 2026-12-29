@@ -73,4 +73,9 @@ public class ProyectoJpaAdapter implements ProyectoRepositoryPort {
     private List<Proyecto> aDominio(List<ProyectoEntity> entities) {
         return entities.stream().map(ProyectoMapper::aDominio).toList();
     }
+
+    @Override
+    public boolean existeDeCliente(Long clienteId) {
+        return jpaRepository.existsByClienteId(clienteId);
+    }
 }

@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial;
+package com.gestioncomercial.gestion_comercial.usuario.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,7 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.gestion_comercial.compartido.ConflictoException;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.CifradorPasswordPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.GeneradorTokenPort;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.UsuarioRepositoryPort;

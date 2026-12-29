@@ -7,7 +7,7 @@ import java.util.Set;
 
 import com.gestioncomercial.gestion_comercial.compartido.Pagina;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.compartido.ClienteNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ActualizarProyectoUseCase;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.BorrarProyectoUseCase;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.CambiarFaseUseCase;
@@ -18,7 +18,7 @@ import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.Proye
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ContactoResumen;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioDeProyectoPort;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioPrincipal;
+import com.gestioncomercial.gestion_comercial.proyecto.domain.model.EspacioPrincipal;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ClienteDeProyectoPort;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.ProyectoRepositoryPort;
 import com.gestioncomercial.gestion_comercial.proyecto.domain.exception.ProyectoNoEncontradoException;
@@ -140,5 +140,11 @@ public class ProyectoService implements CrearProyectoUseCase, ConsultarProyectos
                                         id -> contactos.buscar(id).map(ContactoResumen::nombre).orElse(null)),
                         primerosEspacios.get(o.getId()))) // null si no tiene espacios
                 .toList();
+    }
+
+    // solo mira nuestra BD: no llama a cliente-service (sería un círculo, es él quien pregunta)
+    @Override
+    public boolean tieneProyectos(Long clienteId) {
+        return proyectoRepository.existeDeCliente(clienteId);
     }
 }

@@ -512,14 +512,15 @@ GestionComerciall/
 │   │   └── infrastructure/
 │   │       ├── web/            Controller REST + DTOs (adaptador de entrada)
 │   │       ├── persistence/    Entidad JPA, repositorio, mapper y adaptadores de salida
-│   │       ├── http/           Adaptadores que preguntan a cliente-service
 │   │       └── config/         Registro del servicio como bean de Spring
 │   ├── proyecto/            (misma estructura)
 │   ├── espacio/             (misma estructura; habla con proyecto por ProyectoDeEspacioPort)
 │   ├── usuario/                (misma estructura + infrastructure/security: BCrypt y JWT)
 │   ├── interno/                Endpoints /internal para cliente-service
-│   ├── exception/              Gestión común de errores (GlobalExceptionHandler)
-│   └── config/                 Configuración común (OpenAPI, Spring Security, JWT y cliente HTTP)
+│   ├── copiacliente/           Copia local de los clientes, al día con los eventos de Kafka
+│   ├── compartido/             Lo que usan varios módulos: Pagina y excepciones comunes (Java puro)
+│   ├── exception/              Traduce las excepciones a respuestas HTTP (GlobalExceptionHandler)
+│   └── config/                 Configuración común (OpenAPI, Spring Security y JWT)
 │
 └── microservicios/cliente-service/                           MICROSERVICIO (8081)
     ├── pom.xml
@@ -542,9 +543,9 @@ GestionComerciall/
         ├── application/        Casos de uso, puertos y CitaService
         └── infrastructure/
             ├── web/            CitaController + DTOs y endpoint interno tiene-citas
-            ├── persistence/    Entidad JPA, repositorio y mapper
-            ├── http/           Adaptador que pregunta a cliente-service (ClienteConsultaHttpAdapter)
-            ├── config/         Beans, Spring Security y cliente HTTP (con reenvío del token)
+            ├── persistence/    Entidad JPA, repositorio, mapper y la copia local de clientes
+            ├── messaging/      Escucha los eventos de clientes (Kafka)
+            ├── config/         Beans y Spring Security
             └── exception/      Gestión de errores
 
 └── microservicios/api-gateway/                               API GATEWAY (8000)
@@ -559,6 +560,15 @@ GestionComerciall/
         ├── java/.../comun/auditoria/    EntidadAuditada y AuditoriaAutoConfiguration
         └── resources/META-INF/spring/   Registro de la auto-configuración
 ```
+
+### La arquitectura se comprueba sola
+
+`ArquitecturaTest` (con [ArchUnit](https://www.archunit.org/), en el monolito, `cliente-service` y `cita-service`) falla, y con él el CI, si:
+
+- el núcleo (`domain` y `application`) usa Spring, JPA o algo de `infrastructure`;
+- el dominio usa los casos de uso o los puertos;
+- un controller se salta los casos de uso y va directo a la base de datos, al service o a un puerto de salida;
+- una entidad JPA, un `*UseCase` o un `*Port` no está en su paquete.
 
 ### Responsabilidades
 
@@ -978,7 +988,9 @@ Como red de seguridad, cualquier operación que la base de datos rechace por int
 
 ## Pruebas
 
-El proyecto cuenta con **156 tests automatizados**: 78 en el monolito, 34 en `cliente-service`, 20 en `cita-service`, 21 en `api-gateway` y 3 en la librería de auditoría.
+El proyecto cuenta con **258 tests automatizados**: 104 en el monolito, 40 en `cliente-service`, 30 en `cita-service`, 21 en `api-gateway`, 3 en la librería de auditoría y 60 en el frontend.
+
+En Windows, `.\probar.ps1` los pasa todos y termina con un resumen; `.\probar.ps1 cita-service` pasa solo los de ese proyecto. Cada test está en el mismo paquete que la clase que prueba.
 
 | Tipo | Clases | Qué comprueban |
 | --- | --- | --- |

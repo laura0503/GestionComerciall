@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial.exception;
+package com.gestioncomercial.gestion_comercial.compartido;
 
 // error de negocio: el cliente no existe → 404.
 // Antes vivía en el módulo cliente; ahora los clientes están en cliente-service,

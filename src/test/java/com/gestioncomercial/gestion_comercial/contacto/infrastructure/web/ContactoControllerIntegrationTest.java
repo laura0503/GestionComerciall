@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial;
+package com.gestioncomercial.gestion_comercial.contacto.infrastructure.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;

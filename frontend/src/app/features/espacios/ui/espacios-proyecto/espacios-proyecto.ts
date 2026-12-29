@@ -7,7 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { Habitacion } from '../../../../shared/habitacion/habitacion';
-import { paletaDe } from '../../../proyectos/ui/paleta';
+import { paletaDe } from '../../../../shared/habitacion/paleta';
 import { EspaciosApi } from '../../data/espacios-api';
 import { DatosEspacio, Espacio, NOMBRE_TIPO, TipoEspacio } from '../../models/espacio';
 

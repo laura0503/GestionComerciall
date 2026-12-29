@@ -3,7 +3,7 @@ package com.gestioncomercial.gestion_comercial.usuario.application.service;
 import java.util.List;
 import java.util.Set;
 
-import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.gestion_comercial.compartido.ConflictoException;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.in.RenovarSesionUseCase;
 import com.gestioncomercial.gestion_comercial.usuario.application.port.out.SesionesPort;
 import com.gestioncomercial.gestion_comercial.usuario.domain.exception.SesionNoValidaException;

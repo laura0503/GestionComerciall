@@ -97,4 +97,9 @@ public class CitaService implements RegistrarCitaUseCase, CompletarCitaUseCase,
         return citaRepository.buscarEntre(desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay());
     }
 
+    // solo mira nuestra BD: no llama a cliente-service (sería un círculo, es él quien pregunta)
+    @Override
+    public boolean tieneCitas(Long clienteId) {
+        return citaRepository.existeDeCliente(clienteId);
+    }
 }

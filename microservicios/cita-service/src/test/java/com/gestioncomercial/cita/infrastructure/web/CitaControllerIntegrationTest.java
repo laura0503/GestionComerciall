@@ -1,4 +1,4 @@
-package com.gestioncomercial.cita;
+package com.gestioncomercial.cita.infrastructure.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;

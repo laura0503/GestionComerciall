@@ -5,8 +5,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.gestioncomercial.gestion_comercial.contacto.infrastructure.persistence.ContactoJpaRepository;
-import com.gestioncomercial.gestion_comercial.proyecto.infrastructure.persistence.ProyectoJpaRepository;
+import com.gestioncomercial.gestion_comercial.contacto.application.port.in.ConsultarContactosUseCase;
+import com.gestioncomercial.gestion_comercial.proyecto.application.port.in.ConsultarProyectosUseCase;
 
 // endpoints INTERNOS: no son para personas ni para el frontend, sino para OTROS SERVICIOS.
 // cliente-service (8081) los usa para saber si puede borrar un cliente.
@@ -14,28 +14,26 @@ import com.gestioncomercial.gestion_comercial.proyecto.infrastructure.persistenc
 //
 // - Responden solo true/false: no exponen datos de contactos ni proyectos.
 // - No piden token (ver SecurityConfig): cliente-service no tiene uno.
-// - Usan existsByClienteId directamente, SIN pasar por los services: así no se llama
-//   de vuelta a cliente-service (ContactoService.listarPorCliente sí lo haría → círculo)
+// - Solo miran nuestra base de datos: no se llama de vuelta a cliente-service (sería un círculo)
 @RestController
 @RequestMapping("/internal/clientes/{clienteId}")
 public class RelacionesClienteController {
 
-    private final ContactoJpaRepository contactoRepository;
-    private final ProyectoJpaRepository proyectoRepository;
+    private final ConsultarContactosUseCase contactos;
+    private final ConsultarProyectosUseCase proyectos;
 
-    public RelacionesClienteController(ContactoJpaRepository contactoRepository,
-            ProyectoJpaRepository proyectoRepository) {
-        this.contactoRepository = contactoRepository;
-        this.proyectoRepository = proyectoRepository;
+    public RelacionesClienteController(ConsultarContactosUseCase contactos, ConsultarProyectosUseCase proyectos) {
+        this.contactos = contactos;
+        this.proyectos = proyectos;
     }
 
     @GetMapping("/tiene-contactos")
     public boolean tieneContactos(@PathVariable Long clienteId) {
-        return contactoRepository.existsByClienteId(clienteId);
+        return contactos.tieneContactos(clienteId);
     }
 
     @GetMapping("/tiene-proyectos")
     public boolean tieneProyectos(@PathVariable Long clienteId) {
-        return proyectoRepository.existsByClienteId(clienteId);
+        return proyectos.tieneProyectos(clienteId);
     }
 }

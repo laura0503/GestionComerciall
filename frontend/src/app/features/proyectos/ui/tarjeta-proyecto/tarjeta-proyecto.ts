@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Habitacion } from '../../../../shared/habitacion/habitacion';
 import { Proyecto } from '../../models/proyecto';
-import { paletaDe } from '../paleta';
+import { paletaDe } from '../../../../shared/habitacion/paleta';
 
 @Component({
   selector: 'app-tarjeta-proyecto',

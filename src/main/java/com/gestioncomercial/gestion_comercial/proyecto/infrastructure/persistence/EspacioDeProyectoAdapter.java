@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import com.gestioncomercial.gestion_comercial.espacio.infrastructure.persistence.EspacioEntity;
 import com.gestioncomercial.gestion_comercial.espacio.infrastructure.persistence.EspacioJpaRepository;
 import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioDeProyectoPort;
-import com.gestioncomercial.gestion_comercial.proyecto.application.port.out.EspacioPrincipal;
+import com.gestioncomercial.gestion_comercial.proyecto.domain.model.EspacioPrincipal;
 
 // responde "¿cuál es el primer espacio de cada uno de estos proyectos?" mirando la tabla espacio
 @Component

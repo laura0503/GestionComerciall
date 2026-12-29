@@ -56,4 +56,9 @@ public class CitaJpaAdapter implements CitaRepositoryPort {
                 .map(CitaMapper::aDominio)
                 .toList();
     }
+
+    @Override
+    public boolean existeDeCliente(Long clienteId) {
+        return jpaRepository.existsByClienteId(clienteId);
+    }
 }

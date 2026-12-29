@@ -1,4 +1,4 @@
-package com.gestioncomercial.cita;
+package com.gestioncomercial.cita.infrastructure.messaging;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

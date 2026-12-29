@@ -20,5 +20,7 @@ public interface ProyectoRepositoryPort {
 
     List<Proyecto> buscarPorCliente(Long clienteId);
 
+    boolean existeDeCliente(Long clienteId); // ¿tiene alguno ese cliente?
+
     void borrar(Long id);
 }

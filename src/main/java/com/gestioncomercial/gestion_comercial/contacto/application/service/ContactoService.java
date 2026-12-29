@@ -17,8 +17,8 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Clie
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.domain.exception.ContactoNoEncontradoException;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.gestion_comercial.compartido.ClienteNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.compartido.ConflictoException;
 
 // implementa los 4 casos de uso. SIN @Service: el núcleo no conoce Spring
 public class ContactoService implements CrearContactoUseCase, ConsultarContactosUseCase, ActualizarContactoUseCase,
@@ -104,5 +104,11 @@ public class ContactoService implements CrearContactoUseCase, ConsultarContactos
         return contactos.stream()
                 .map(c -> new ContactoDetalle(c, nombres.computeIfAbsent(c.getClienteId(), this::nombreCliente)))
                 .toList();
+    }
+
+    // solo mira nuestra BD: no llama a cliente-service (sería un círculo, es él quien pregunta)
+    @Override
+    public boolean tieneContactos(Long clienteId) {
+        return contactoRepository.existeDeCliente(clienteId);
     }
 }

@@ -13,4 +13,6 @@ public interface ConsultarProyectosUseCase {
     ProyectoDetalle buscarPorId(Long id);
 
     List<ProyectoDetalle> listarPorCliente(Long clienteId);
+
+    boolean tieneProyectos(Long clienteId); // lo pregunta cliente-service antes de borrar un cliente
 }

@@ -1,4 +1,4 @@
-package com.gestioncomercial.gestion_comercial;
+package com.gestioncomercial.gestion_comercial.contacto.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,8 +23,8 @@ import com.gestioncomercial.gestion_comercial.contacto.application.port.out.Clie
 import com.gestioncomercial.gestion_comercial.contacto.application.port.out.ProyectosDeContactoPort;
 import com.gestioncomercial.gestion_comercial.contacto.application.service.ContactoService;
 import com.gestioncomercial.gestion_comercial.contacto.domain.model.Contacto;
-import com.gestioncomercial.gestion_comercial.exception.ClienteNoEncontradoException;
-import com.gestioncomercial.gestion_comercial.exception.ConflictoException;
+import com.gestioncomercial.gestion_comercial.compartido.ClienteNoEncontradoException;
+import com.gestioncomercial.gestion_comercial.compartido.ConflictoException;
 
 // tests unitarios de ContactoService: los PUERTOS son falsos (mocks)
 @ExtendWith(MockitoExtension.class)

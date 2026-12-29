@@ -17,5 +17,7 @@ public interface ContactoRepositoryPort {
 
     List<Contacto> buscarPorCliente(Long clienteId);
 
+    boolean existeDeCliente(Long clienteId); // ¿tiene alguno ese cliente?
+
     void borrar(Long id);
 }
