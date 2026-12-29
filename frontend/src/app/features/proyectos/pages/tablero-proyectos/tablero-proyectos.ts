@@ -1,6 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ProyectosApi } from '../../data/proyectos-api';
 import { Fase, Proyecto } from '../../models/proyecto';
 import { TarjetaProyecto } from '../../ui/tarjeta-proyecto/tarjeta-proyecto';
@@ -37,6 +38,7 @@ const CERRADOS: { fase: Fase; titulo: string }[] = [
 })
 export class TableroProyectos implements OnInit {
   private readonly api = inject(ProyectosApi);
+  protected readonly auth = inject(AuthService);
 
   protected readonly proyectos = signal<Proyecto[] | null>(null); // null = cargando
   protected readonly error = signal(false);

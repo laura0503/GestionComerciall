@@ -24,7 +24,7 @@
           {{ titulo(espacio) }}
         </button>
       }
-      @if (!anadiendo()) {
+      @if (auth.puedeEditar() && !anadiendo()) {
         <button type="button" class="pestana nueva" (click)="anadiendo.set(true)">+ Añadir espacio</button>
       }
     </div>
@@ -58,6 +58,7 @@
             <input
               type="color"
               [value]="espacio[p.parte]"
+              [disabled]="!auth.puedeEditar()"
               (change)="pintar(espacio, p.parte, $event)"
             />
             <span>{{ p.nombre }}</span>
@@ -65,7 +66,12 @@
         }
       </div>
     } @else if (!anadiendo()) {
-      <p class="vacio">Este proyecto aún no tiene espacios. Añade el primero: el salón, la cocina, el local…</p>
+      <p class="vacio">
+        Este proyecto aún no tiene espacios.
+        @if (auth.puedeEditar()) {
+          Añade el primero: el salón, la cocina, el local…
+        }
+      </p>
     }
   } @else if (!error()) {
     <p>Cargando espacios…</p>

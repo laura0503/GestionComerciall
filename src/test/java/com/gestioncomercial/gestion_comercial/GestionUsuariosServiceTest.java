@@ -50,7 +50,7 @@ class GestionUsuariosServiceTest {
     private static final String ADMIN = "admin@cliente.com";
 
     private Usuario ana() {
-        return new Usuario(2L, "ana@cliente.com", "CIFRADA", Rol.COMERCIAL, true);
+        return new Usuario(2L, "ana@cliente.com", "CIFRADA", Rol.DISENADOR, true);
     }
 
     private Usuario elAdmin() {
@@ -77,7 +77,7 @@ class GestionUsuariosServiceTest {
     void noQuitarseElRolASiMismo() {
         when(usuarios.buscarPorId(1L)).thenReturn(Optional.of(elAdmin()));
 
-        assertThrows(ConflictoException.class, () -> usuarioService.cambiarRol(1L, Rol.COMERCIAL, ADMIN));
+        assertThrows(ConflictoException.class, () -> usuarioService.cambiarRol(1L, Rol.DISENADOR, ADMIN));
         verify(usuarios, never()).guardar(any());
     }
 

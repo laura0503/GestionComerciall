@@ -48,7 +48,11 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         // BORRAR citas: solo ADMIN (igual que en el monolito)
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
-                        // todo lo demás: cualquier usuario con token válido
+                        // CONSULTAR: cualquiera con token, también MONTADOR
+                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        // CREAR y MODIFICAR (lo que queda de la API): MONTADOR no, solo mira
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "DISENADOR")
+                        // cualquier otra ruta: con token válido
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorRoles()))
@@ -72,7 +76,7 @@ public class SecurityConfig {
         return decoder;
     }
 
-    // 3. CÓMO SE LEE EL ROL: claim "rol" del token → ROLE_ADMIN / ROLE_COMERCIAL
+    // 3. CÓMO SE LEE EL ROL: claim "rol" del token → ROLE_ADMIN / ROLE_DISENADOR / ROLE_MONTADOR
     // (igual que el monolito)
     @Bean
     public JwtAuthenticationConverter conversorRoles() {

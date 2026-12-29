@@ -1,7 +1,9 @@
 @if (proyectos()) {
   <div class="cabecera">
     <h1>{{ total() | currency: 'EUR' : 'symbol' : '1.0-0' }} en proyectos</h1>
-    <a mat-flat-button routerLink="/proyectos/nuevo">Nuevo proyecto</a>
+    @if (auth.puedeEditar()) {
+      <a mat-flat-button routerLink="/proyectos/nuevo">Nuevo proyecto</a>
+    }
   </div>
 
   @if (error()) {
@@ -16,7 +18,7 @@
           <h2>{{ columna.titulo }}</h2>
           <!-- track por id: si un proyecto cambia de fase, solo se mueve ese pósit -->
           @for (proyecto of columna.proyectos; track proyecto.id) {
-            <app-tarjeta-proyecto cdkDrag [cdkDragData]="proyecto" [proyecto]="proyecto" />
+            <app-tarjeta-proyecto cdkDrag [cdkDragDisabled]="!auth.puedeEditar()" [cdkDragData]="proyecto" [proyecto]="proyecto" />
           }
         </section>
       }
@@ -27,7 +29,7 @@
         <section cdkDropList [cdkDropListData]="caja.fase" (cdkDropListDropped)="mover($event)">
           <h2>{{ caja.titulo }}</h2>
           @for (proyecto of caja.proyectos; track proyecto.id) {
-            <app-tarjeta-proyecto cdkDrag [cdkDragData]="proyecto" [proyecto]="proyecto" />
+            <app-tarjeta-proyecto cdkDrag [cdkDragDisabled]="!auth.puedeEditar()" [cdkDragData]="proyecto" [proyecto]="proyecto" />
           }
         </section>
       }

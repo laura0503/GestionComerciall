@@ -56,7 +56,7 @@ public class UsuarioController {
 
     // @AuthenticationPrincipal Jwt: el token de quien hace la petición. Su "subject" es el email
     @Operation(summary = "Cambiar el rol de un usuario",
-            description = "Solo ADMIN. Cuerpo: { \"rol\": \"ADMIN\" } o { \"rol\": \"COMERCIAL\" }. "
+            description = "Solo ADMIN. Cuerpo: { \"rol\": \"ADMIN\" } { \"rol\": \"DISENADOR\" } o { \"rol\": \"MONTADOR\" }. "
                     + "Un ADMIN no puede quitarse a sí mismo el rol")
     @ApiResponse(responseCode = "200", description = "Rol cambiado")
     @ApiResponse(responseCode = "400", description = "Rol vacío o que no existe")

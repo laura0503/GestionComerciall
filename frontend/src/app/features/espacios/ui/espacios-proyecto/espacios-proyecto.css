@@ -138,3 +138,9 @@ h2 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Montaje ve los colores, pero no los cambia */
+.muestra:has(input:disabled),
+.muestra input:disabled {
+  cursor: default;
+}

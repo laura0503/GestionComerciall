@@ -1,0 +1,125 @@
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.nuevo {
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: var(--burdeos);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+ul {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap; /* el error, si lo hay, baja a otra línea */
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: white;
+  font-size: 17px;
+}
+
+/* un color por rol */
+.letra {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--burdeos);
+  color: white;
+  font: 600 26px 'Barlow Condensed', sans-serif;
+}
+
+.letra.DISENADOR {
+  background: var(--mostaza);
+  color: #2b1d24;
+}
+
+.letra.MONTADOR {
+  background: var(--azulito);
+  color: #2b1d24;
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.datos strong {
+  overflow: hidden;
+  text-overflow: ellipsis; /* emails largos: "nombre.muy.lar…" */
+  font-weight: 600;
+}
+
+.datos span {
+  color: var(--texto-suave);
+}
+
+.inactiva .letra,
+.inactiva .datos {
+  opacity: 0.5;
+}
+
+select,
+button {
+  padding: 10px 16px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button {
+  min-width: 124px; /* que no baile al cambiar el texto */
+  color: var(--burdeos);
+}
+
+select:disabled,
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 600px) {
+  .nuevo {
+    padding: 10px 16px;
+  }
+
+  li {
+    padding: 12px 14px;
+  }
+
+  .datos {
+    flex-basis: calc(100% - 80px); /* rol y botón pasan a la línea de abajo */
+  }
+
+  select,
+  button {
+    flex: 1;
+  }
+}

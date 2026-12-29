@@ -49,7 +49,7 @@ class UsuarioServiceTest {
 
     // un usuario ya guardado en la BD, con la contraseña cifrada
     private Usuario ana() {
-        return new Usuario(1L, "ana@email.com", "CIFRADA", Rol.COMERCIAL);
+        return new Usuario(1L, "ana@email.com", "CIFRADA", Rol.DISENADOR);
     }
 
     // simula que la BD guarda y devuelve el usuario con id 1
@@ -63,7 +63,7 @@ class UsuarioServiceTest {
     // ---------- REGISTRAR ----------
 
     @Test
-    @DisplayName("Registrar guarda la contraseña cifrada, el email en minúsculas y rol COMERCIAL por defecto")
+    @DisplayName("Registrar guarda la contraseña cifrada, el email en minúsculas y rol MONTADOR por defecto")
     void registrarUsuario() {
         when(cifradorPasswordPort.cifrar("password123")).thenReturn("CIFRADA");
         when(usuarioRepositoryPort.existePorEmail("ana@email.com")).thenReturn(false);
@@ -73,7 +73,7 @@ class UsuarioServiceTest {
 
         assertEquals("ana@email.com", resultado.getEmail()); // pasado a minúsculas
         assertEquals("CIFRADA", resultado.getPasswordCifrada()); // nunca la contraseña real
-        assertEquals(Rol.COMERCIAL, resultado.getRol()); // rol por defecto
+        assertEquals(Rol.MONTADOR, resultado.getRol()); // rol por defecto
     }
 
     @Test
@@ -113,7 +113,7 @@ class UsuarioServiceTest {
 
         assertEquals("TOKEN-JWT", sesion.token());
         assertEquals("ana@email.com", sesion.email());
-        assertEquals(Rol.COMERCIAL, sesion.rol());
+        assertEquals(Rol.DISENADOR, sesion.rol());
     }
 
     @Test

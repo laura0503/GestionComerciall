@@ -221,7 +221,7 @@ Las tablas **no las crea Hibernate**: cada servicio tiene sus scripts SQL versio
 
 | Servicio | Base de datos | Migraciones |
 | --- | --- | --- |
-| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` · `V8`: `espacio` (clave foránea a `proyecto` con `ON DELETE CASCADE`) |
+| Monolito | `gestiondb` | `V1`: `usuarios`, `contacto` y `oportunidad` (con la clave foránea `oportunidad → contacto`) · `V2`: `copia_empresas` · `V3`: columna `activo` en `usuarios` · `V4`: `refresh_tokens` · `V5`: auditoría en `contacto` y `oportunidad` · `V6`: `oportunidad` pasa a llamarse `proyecto` (columnas `presupuesto` y `fecha_entrega`, fases nuevas) · `V7`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` · `V8`: `espacio` (clave foránea a `proyecto` con `ON DELETE CASCADE`) · `V9`: roles `ADMIN`, `DISENADOR` (antes `COMERCIAL`) y `MONTADOR` |
 | `cliente-service` | `clientedb` | `V1`: `empresas` · `V2`: auditoría en `empresas` · `V3`: `empresas` pasa a llamarse `clientes` · `V4`: fuera `sector` y `estado`, dentro `telefono` y `email` |
 | `cita-service` | `citadb` | `V1`: `actividades` · `V2`: `copia_empresas` · `V3`: auditoría en `actividades` · `V4`: `actividades` pasa a llamarse `citas` (tipos nuevos) · `V5`: `copia_empresas` → `copia_clientes` y `empresa_id` → `cliente_id` |
 
@@ -268,18 +268,22 @@ Si roban un token, solo sirve hasta que caduca (15 minutos como mucho). Si roban
 
 ### Roles y permisos
 
-| Acción | Sin token | `COMERCIAL` | `ADMIN` |
-| --- | --- | --- | --- |
-| `POST /api/auth/login` | ✅ | ✅ | ✅ |
-| Swagger UI y `/v3/api-docs` | ✅ | ✅ | ✅ |
-| `GET /internal/**` (solo entre servicios; desde el gateway, `404`) | ✅ | ✅ | ✅ |
-| Consultar, crear y modificar datos | 401 | ✅ | ✅ |
-| Borrar cualquier recurso (`DELETE`) | 401 | 403 | ✅ |
-| Crear usuarios (`POST /api/auth/registro`) | 401 | 403 | ✅ |
-| Gestionar usuarios (`/api/usuarios`: listar, cambiar rol, activar y desactivar) | 401 | 403 | ✅ |
-| Cambiar la propia contraseña (`PATCH /api/usuarios/yo/password`) | 401 | ✅ | ✅ |
+| Acción | Sin token | `MONTADOR` | `DISENADOR` | `ADMIN` |
+| --- | --- | --- | --- | --- |
+| `POST /api/auth/login` | ✅ | ✅ | ✅ | ✅ |
+| Swagger UI y `/v3/api-docs` | ✅ | ✅ | ✅ | ✅ |
+| `GET /internal/**` (solo entre servicios; desde el gateway, `404`) | ✅ | ✅ | ✅ | ✅ |
+| Consultar datos | 401 | ✅ | ✅ | ✅ |
+| Crear y modificar datos | 401 | 403 | ✅ | ✅ |
+| Borrar contactos y espacios | 401 | 403 | ✅ | ✅ |
+| Borrar cualquier otro recurso (`DELETE`) | 401 | 403 | 403 | ✅ |
+| Crear usuarios (`POST /api/auth/registro`) | 401 | 403 | 403 | ✅ |
+| Gestionar usuarios (`/api/usuarios`: listar, cambiar rol, activar y desactivar) | 401 | 403 | 403 | ✅ |
+| Cambiar la propia contraseña (`PATCH /api/usuarios/yo/password`) | 401 | ✅ | ✅ | ✅ |
 
-El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. A partir de ahí, solo un administrador puede dar de alta usuarios nuevos; si no se indica rol, el usuario se crea como `COMERCIAL`.
+El primer `ADMIN` se crea automáticamente al arrancar con los datos de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. A partir de ahí, solo un administrador puede dar de alta usuarios nuevos; si no se indica rol, el usuario se crea como `MONTADOR`, el de menos permisos.
+
+Los roles son tres: `ADMIN` (dirección), `DISENADOR` (diseñadores del estudio) y `MONTADOR` (montaje en obra).
 
 Estas reglas son **las mismas en los tres servicios**. El login solo existe en el monolito, pero el token que devuelve sirve también para `cliente-service` y `cita-service`.
 
@@ -976,7 +980,7 @@ El proyecto cuenta con **156 tests automatizados**: 78 en el monolito, 34 en `cl
 | --- | --- | --- |
 | **Unitarios** (JUnit 5 + Mockito) | `ContactoServiceTest`, `ProyectoServiceTest`, `UsuarioServiceTest`, `ClienteServiceTest` y `ClientePaginacionTest` (en `cliente-service`) y `CitaServiceTest` (en `cita-service`) | Reglas de negocio de cada servicio, aislado de la base de datos: los **puertos de salida** se sustituyen por mocks |
 | **Integración** (MockMvc) | `ContactoControllerIntegrationTest`, `ProyectoControllerIntegrationTest`, `AuthControllerIntegrationTest`, `RelacionesClienteControllerIntegrationTest`, `ClienteIntegrationTest` (en `cliente-service`) y `CitaControllerIntegrationTest` (en `cita-service`) | La cadena completa con peticiones HTTP reales: controller → caso de uso → servicio → adaptador JPA → base de datos. Las llamadas a `cliente-service` se simulan con `@MockitoBean`; los endpoints `/internal` se prueban sin token |
-| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `COMERCIAL` no puede borrar ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto, también las rutas de las probes de Kubernetes (`/liveness` y `/readiness`) |
+| **Seguridad** | `SeguridadIntegrationTest` | Con tokens reales: sin token → 401, token falso → 401, `DISENADOR` no puede borrar un proyecto ni crear usuarios → 403, `ADMIN` sí; formato de los errores de seguridad y `/actuator/health` abierto, también las rutas de las probes de Kubernetes (`/liveness` y `/readiness`) |
 | **Rutas del gateway** | `GatewayRutasTest` (en `api-gateway`) | Con tres servidores falsos: a qué servicio va cada URL (incluidas las de `/api/clientes/{id}/...` que no son de `cliente-service`), que `/internal` da `404`, que `/docs/...` llega al `/v3/api-docs` de cada servicio y que un servicio que no contesta da `504` |
 | **Eventos (Kafka)** | `EventosClienteKafkaAdapterTest` (en `cliente-service`) y `ClienteEventoListenerTest` (en el monolito y en `cita-service`) | Con un **Kafka real** (Testcontainers): que los eventos llegan al topic `clientes` con la clave y el JSON esperados, en orden, y que el topic está compactado. En los consumidores: que cada evento crea, actualiza o borra el cliente en su copia local, también si llega repetido |
 | **Auditoría** | `AuditoriaTest` (en `libs/auditoria`) | Con una aplicación mínima de prueba y PostgreSQL real: al crear se guarda el usuario, al modificar otro usuario cambia `modificado_por` pero no `creado_por`, y sin usuario se guarda `sistema`. También comprueba que la auto-configuración se carga sola |

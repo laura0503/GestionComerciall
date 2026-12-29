@@ -43,14 +43,14 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /registro crea el usuario como COMERCIAL y NO devuelve la contraseña")
+    @DisplayName("POST /registro crea el usuario como MONTADOR (el de menos permisos) y NO devuelve la contraseña")
     void registrarUsuario() throws Exception {
         mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content("""
                 { "email": "Ana@Email.com", "password": "password123" }
                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("ana@email.com"))
-                .andExpect(jsonPath("$.rol").value("COMERCIAL"))
+                .andExpect(jsonPath("$.rol").value("MONTADOR"))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.passwordCifrada").doesNotExist());
     }
@@ -78,7 +78,7 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value(startsWith("eyJ"))) // todos los JWT empiezan así
                 .andExpect(jsonPath("$.email").value("ana@email.com"))
-                .andExpect(jsonPath("$.rol").value("COMERCIAL"));
+                .andExpect(jsonPath("$.rol").value("MONTADOR"));
     }
 
     @Test
@@ -165,7 +165,7 @@ class AuthControllerIntegrationTest {
  @Test
     @DisplayName("Al renovar, el rol se lee de la BD: si un ADMIN la asciende, el token nuevo ya dice ADMIN")
     void renovarRecogeElRolNuevo() throws Exception {
-        Usuario ana = registrarUseCase.registrar("ana@email.com", "password123", Rol.COMERCIAL);
+        Usuario ana = registrarUseCase.registrar("ana@email.com", "password123", Rol.DISENADOR);
         String refresh = com.jayway.jsonpath.JsonPath.read(login("ana@email.com", "password123"), "$.refreshToken");
 
         // otro admin la asciende mientras ella tiene la sesión abierta

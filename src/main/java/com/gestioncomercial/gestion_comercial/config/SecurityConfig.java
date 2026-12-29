@@ -45,9 +45,16 @@ public class SecurityConfig {
                         // Solo responden true/false. En producción se protegerían de otra forma
                         // (red privada entre servicios o un token propio de servicio)
                         .requestMatchers(HttpMethod.GET, "/internal/**").permitAll()
-                        // BORRAR cualquier cosa: solo ADMIN
+                        // borrar contactos y espacios: también DISENADOR (va ANTES que la regla general)
+                        .requestMatchers(HttpMethod.DELETE, "/api/contactos/*", "/api/proyectos/*/espacios/*")
+                        .hasAnyRole("ADMIN", "DISENADOR")
+                        // BORRAR lo demás: solo ADMIN
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
-                        // todo lo demás: cualquier usuario con token válido (siempre la ÚLTIMA)
+                        // CONSULTAR: cualquiera con token, también MONTADOR
+                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        // CREAR y MODIFICAR (lo que queda de la API): MONTADOR no, solo mira
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "DISENADOR")
+                        // cualquier otra ruta: con token válido (siempre la ÚLTIMA)
                         .anyRequest().authenticated())
 
                 // los tokens que llegan son JWT: compruébalos con el jwtDecoder y lee el rol con conversorRoles.
@@ -63,12 +70,12 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // 2. CÓMO SE LEE EL ROL: claim "rol" del token → permiso "ROLE_ADMIN" o "ROLE_COMERCIAL"
+    // 2. CÓMO SE LEE EL ROL: claim "rol" del token → permiso "ROLE_ADMIN", "ROLE_DISENADOR" o "ROLE_MONTADOR"
     @Bean
     public JwtAuthenticationConverter conversorRoles() {
         JwtGrantedAuthoritiesConverter permisos = new JwtGrantedAuthoritiesConverter();
         permisos.setAuthoritiesClaimName("rol"); // en qué dato del token tiene que buscar el rol
-        permisos.setAuthorityPrefix("ROLE_"); // le pone "ROLE_" delante: COMERCIAL → ROLE_COMERCIAL
+        permisos.setAuthorityPrefix("ROLE_"); // le pone "ROLE_" delante: DISENADOR → ROLE_DISENADOR
 
         JwtAuthenticationConverter conversor = new JwtAuthenticationConverter();
         conversor.setJwtGrantedAuthoritiesConverter(permisos);

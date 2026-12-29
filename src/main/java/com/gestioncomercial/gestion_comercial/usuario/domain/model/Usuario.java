@@ -28,8 +28,8 @@ public class Usuario {
         if (passwordCifrada == null || passwordCifrada.isBlank()) {
             throw new IllegalArgumentException("La contraseña es obligatoria");
         }
-        // si no se indica rol, por defecto es COMERCIAL (el de menos permisos)
-        Rol rolFinal = (rol == null) ? Rol.COMERCIAL : rol;
+        // si no se indica rol, por defecto MONTADOR: el de menos permisos (mínimo privilegio)
+        Rol rolFinal = (rol == null) ? Rol.MONTADOR : rol;
         return new Usuario(null, email.trim().toLowerCase(), passwordCifrada, rolFinal);
     }
 
