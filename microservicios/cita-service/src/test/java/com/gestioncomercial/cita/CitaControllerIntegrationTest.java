@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -180,11 +181,53 @@ class CitaControllerIntegrationTest {
         }
 
         @Test
+        @DisplayName("PUT cambia los datos y una cita completada lo sigue estando")
+        void modificarCita() throws Exception {
+                Long acme = guardarCliente("Acme");
+                Integer id = crearCita(acme, "2030-01-15T10:00:00");
+                mockMvc.perform(patch("/api/citas/" + id + "/completar")).andExpect(status().isOk());
+
+                mockMvc.perform(put("/api/citas/" + id).contentType(MediaType.APPLICATION_JSON).content("""
+                                { "tipo": "VISITA", "asunto": "Medir el salón", "fecha": "2030-01-16T12:30:00", "clienteId": %d }
+                                """.formatted(acme)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(id))
+                                .andExpect(jsonPath("$.tipo").value("VISITA"))
+                                .andExpect(jsonPath("$.asunto").value("Medir el salón"))
+                                .andExpect(jsonPath("$.fecha").value("2030-01-16T12:30:00"))
+                                .andExpect(jsonPath("$.completada").value(true));
+        }
+
+        @Test
+        @DisplayName("PUT de una cita que no existe responde 404")
+        void modificarInexistente() throws Exception {
+                mockMvc.perform(put("/api/citas/999999").contentType(MediaType.APPLICATION_JSON).content("""
+                                { "tipo": "VISITA", "asunto": "Medir", "fecha": "2030-01-16T12:30:00", "clienteId": 1 }
+                                """))
+                                .andExpect(status().isNotFound());
+        }
+
+        @Test
         @WithMockUser(roles = "MONTADOR")
         @DisplayName("Un MONTADOR solo mira: consultar 200, crear 403")
         void montadorSoloMira() throws Exception {
             mockMvc.perform(get("/api/citas/vencidas")).andExpect(status().isOk());
             mockMvc.perform(post("/api/citas").contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isForbidden());
+        }
+
+                @Test
+        @DisplayName("GET /citas?desde&hasta devuelve las de esos días, ordenadas y con el último día entero")
+        void agendaEntreFechas() throws Exception {
+                Long acme = guardarCliente("Acme");
+                Integer domingo = crearCita(acme, "2031-01-12T18:00:00");
+                Integer lunes = crearCita(acme, "2031-01-06T10:00:00");
+                crearCita(acme, "2031-01-13T00:00:00"); // lunes siguiente: fuera
+
+                mockMvc.perform(get("/api/citas").param("desde", "2031-01-06").param("hasta", "2031-01-12"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$", hasSize(2)))
+                                .andExpect(jsonPath("$[0].id").value(lunes))
+                                .andExpect(jsonPath("$[1].id").value(domingo));
         }
 }

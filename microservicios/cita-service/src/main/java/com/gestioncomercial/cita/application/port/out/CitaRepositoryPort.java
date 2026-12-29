@@ -1,5 +1,6 @@
 package com.gestioncomercial.cita.application.port.out;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional; // "puede que haya algo o puede que no"
 
@@ -17,6 +18,7 @@ public interface CitaRepositoryPort {
     List<Cita> buscarPorCliente(Long clienteId);
 
     List<Cita> buscarPendientes(); // completada = false
+    List<Cita> buscarEntre(LocalDateTime inicio, LocalDateTime fin); // fin no incluido
 
     void borrar(Long id);
 }

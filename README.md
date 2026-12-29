@@ -809,10 +809,12 @@ Necesitan el mismo token que se obtiene al hacer login en el monolito.
 
 | Método | Endpoint | Descripción | Respuesta |
 | --- | --- | --- | --- |
+| `GET` | `/api/citas?desde=2027-01-04&hasta=2027-01-10` | Agenda: citas entre dos fechas, los dos días incluidos | `200` |
 | `GET` | `/api/citas/{id}` | Obtener una cita | `200` |
 | `GET` | `/api/citas/vencidas` | Citas pendientes cuya fecha ya ha pasado | `200` |
 | `GET` | `/api/clientes/{clienteId}/citas` | Citas de un cliente | `200` |
 | `POST` | `/api/citas` | Registrar una cita | `201` |
+| `PUT` | `/api/citas/{id}` | Modificar una cita | `200` |
 | `PATCH` | `/api/citas/{id}/completar` | Marcar la cita como completada | `200` |
 | `DELETE` | `/api/citas/{id}` | Eliminar una cita | `204` |
 

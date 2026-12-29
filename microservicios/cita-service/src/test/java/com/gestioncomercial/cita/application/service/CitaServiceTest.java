@@ -90,6 +90,17 @@ class CitaServiceTest {
     }
 
     @Test
+    @DisplayName("Pasar una cita a un cliente que no existe lanza 400 y no guarda")
+    void modificarConClienteInexistente() {
+        when(citaRepository.buscarPorId(1L)).thenReturn(Optional.of(llamada(1L, MANANA, false)));
+        when(clienteConsulta.existeCliente(99L)).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> citaService.modificar(1L, TipoCita.VISITA, "Medir", null, MANANA, 99L));
+        verify(citaRepository, never()).guardar(any());
+    }
+
+    @Test
     @DisplayName("Completar una cita pendiente la marca como completada")
     void completarCita() {
         when(citaRepository.buscarPorId(1L)).thenReturn(Optional.of(llamada(1L, MANANA, false)));

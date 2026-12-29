@@ -2,7 +2,7 @@ package com.gestioncomercial.cita.infrastructure.persistence;
 
 import java.util.List;
 import java.util.Optional;
-
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Component;
 
 import com.gestioncomercial.cita.application.port.out.CitaRepositoryPort;
@@ -48,5 +48,12 @@ public class CitaJpaAdapter implements CitaRepositoryPort {
     @Override
     public void borrar(Long id) {
         jpaRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Cita> buscarEntre(LocalDateTime inicio, LocalDateTime fin) {
+        return jpaRepository.findByFechaGreaterThanEqualAndFechaLessThanOrderByFecha(inicio, fin).stream()
+                .map(CitaMapper::aDominio)
+                .toList();
     }
 }

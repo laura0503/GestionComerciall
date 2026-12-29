@@ -4,12 +4,17 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 
+
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -22,6 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.gestioncomercial.cita.application.port.in.BorrarCitaUseCase;
 import com.gestioncomercial.cita.application.port.in.CompletarCitaUseCase;
 import com.gestioncomercial.cita.application.port.in.ConsultarCitasUseCase;
+import com.gestioncomercial.cita.application.port.in.ModificarCitaUseCase;
 import com.gestioncomercial.cita.application.port.in.RegistrarCitaUseCase;
 import com.gestioncomercial.cita.infrastructure.web.dto.CitaRequest;
 import com.gestioncomercial.cita.infrastructure.web.dto.CitaResponse;
@@ -37,15 +43,18 @@ public class CitaController {
     private final CompletarCitaUseCase completarUseCase;
     private final ConsultarCitasUseCase consultarUseCase;
     private final BorrarCitaUseCase borrarUseCase;
+    private final ModificarCitaUseCase modificarUseCase;
 
     public CitaController(RegistrarCitaUseCase registrarUseCase,
             CompletarCitaUseCase completarUseCase,
             ConsultarCitasUseCase consultarUseCase,
-            BorrarCitaUseCase borrarUseCase) {
+            BorrarCitaUseCase borrarUseCase,
+            ModificarCitaUseCase modificarUseCase) {
         this.registrarUseCase = registrarUseCase;
         this.completarUseCase = completarUseCase;
         this.consultarUseCase = consultarUseCase;
         this.borrarUseCase = borrarUseCase;
+        this.modificarUseCase = modificarUseCase;
     }
 
     // POST /api/citas → 201
@@ -89,6 +98,19 @@ public class CitaController {
         return consultarUseCase.listarPorCliente(clienteId).stream().map(CitaResponse::desde).toList();
     }
 
+    // PUT /api/citas/5
+    @Operation(summary = "Modificar una cita", description = "Cambia sus datos. Si está completada, lo sigue estando")
+    @ApiResponse(responseCode = "200", description = "Cita modificada")
+    @ApiResponse(responseCode = "400", description = "Faltan datos obligatorios o no existe el cliente")
+    @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
+    @ApiResponse(responseCode = "403", description = "El usuario es MONTADOR")
+    @ApiResponse(responseCode = "404", description = "No existe la cita")
+    @PutMapping("/citas/{id}")
+    public CitaResponse modificar(@PathVariable Long id, @Valid @RequestBody CitaRequest request) {
+        return CitaResponse.desde(modificarUseCase.modificar(id,
+                request.tipo(), request.asunto(), request.descripcion(), request.fecha(), request.clienteId()));
+    }
+
     // PATCH /api/citas/5/completar
     @Operation(summary = "Marcar una cita como completada")
     @ApiResponse(responseCode = "200", description = "Cita completada")
@@ -110,5 +132,17 @@ public class CitaController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void borrar(@PathVariable Long id) {
         borrarUseCase.borrar(id);
+    }
+
+        // GET /api/citas?desde=2027-01-04&hasta=2027-01-10
+    @Operation(summary = "Agenda: citas entre dos fechas", description = "Los dos días incluidos, ordenadas por fecha")
+    @ApiResponse(responseCode = "200", description = "Citas de esos días")
+    @ApiResponse(responseCode = "400", description = "Fechas no válidas")
+    @ApiResponse(responseCode = "401", description = "Sin token o token no válido")
+    @GetMapping("/citas")
+    public List<CitaResponse> agenda(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return consultarUseCase.listarEntre(desde, hasta).stream().map(CitaResponse::desde).toList();
     }
 }

@@ -45,6 +45,12 @@ public class Cita {
 
     }
 
+    // la misma cita con otros datos: pasa las mismas reglas que una nueva y conserva el id y si está hecha
+    public Cita conDatos(TipoCita tipo, String asunto, String descripcion, LocalDateTime fecha, Long clienteId) {
+        Cita datos = nueva(tipo, asunto, descripcion, fecha, clienteId);
+        return new Cita(id, datos.tipo, datos.asunto, datos.descripcion, datos.fecha, completada, datos.clienteId);
+    }
+
     public void completar() {
         if (completada) {
             throw new CitaYaCompletadaException(id);
