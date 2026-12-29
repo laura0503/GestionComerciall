@@ -1,0 +1,81 @@
+<div class="cabecera">
+  <h1>{{ editando ? 'Editar cita' : 'Nueva cita' }}</h1>
+  @if (hecha()) {
+    <span class="hecha">✓ Hecha</span>
+  } @else if (editando) {
+    <button mat-stroked-button type="button" [disabled]="enviando()" (click)="marcarHecha()">Marcar como hecha</button>
+  }
+</div>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-form-field appearance="outline">
+    <mat-label>Cliente</mat-label>
+    <mat-select formControlName="clienteId">
+      @for (cliente of clientes(); track cliente.id) {
+        <mat-option [value]="cliente.id">{{ cliente.nombre }}</mat-option>
+      }
+    </mat-select>
+    <mat-error>{{ mensajeDe('clienteId') }}</mat-error>
+  </mat-form-field>
+  @if (editando) {
+    @if (formulario.value.clienteId; as clienteId) {
+      <a class="enlace" [routerLink]="['/clientes', clienteId]">Ver la ficha del cliente</a>
+    }
+  } @else {
+    <!-- se lleva el día y la hora para volver aquí con el cliente ya elegido -->
+    <a
+      class="enlace"
+      routerLink="/clientes/nuevo"
+      [queryParams]="{ paraCita: true, fecha: formulario.value.fecha, hora: formulario.value.hora }"
+    >
+      + Cliente nuevo
+    </a>
+  }
+
+  <mat-form-field appearance="outline">
+    <mat-label>Tipo</mat-label>
+    <mat-select formControlName="tipo">
+      @for (tipo of tipos; track tipo) {
+        <mat-option [value]="tipo">{{ nombreTipo[tipo] }}</mat-option>
+      }
+    </mat-select>
+    <mat-error>{{ mensajeDe('tipo') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Asunto</mat-label>
+    <input matInput formControlName="asunto" maxlength="255" placeholder="Medir el salón" />
+    <mat-error>{{ mensajeDe('asunto') }}</mat-error>
+  </mat-form-field>
+
+  <div class="cuando">
+    <mat-form-field appearance="outline">
+      <mat-label>Día</mat-label>
+      <input matInput type="date" formControlName="fecha" />
+      <mat-error>{{ mensajeDe('fecha') }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Hora</mat-label>
+      <input matInput type="time" formControlName="hora" />
+      <mat-error>{{ mensajeDe('hora') }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Notas (opcional)</mat-label>
+    <textarea matInput formControlName="descripcion" maxlength="255" rows="3"></textarea>
+    <mat-error>{{ mensajeDe('descripcion') }}</mat-error>
+  </mat-form-field>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="botones">
+    <a mat-button routerLink="/citas" [queryParams]="{ dia: formulario.value.fecha || null }">Cancelar</a>
+    <button mat-flat-button type="submit" [disabled]="enviando()">
+      {{ enviando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

@@ -1,0 +1,58 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  margin-top: 24px;
+  padding: 28px;
+  border-radius: 14px;
+  background: white;
+}
+
+.botones {
+  display: flex;
+  justify-content: flex-end; /* a la derecha */
+  gap: 12px;
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 600px) {
+  form {
+    padding: 20px 16px;
+  }
+}
+
+/* título a la izquierda, "hecha" a la derecha, al ancho del formulario */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  max-width: 536px;
+}
+
+.hecha {
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #e4e9dc;
+  color: #44502f;
+  font-weight: 600;
+}
+
+/* día y hora, uno al lado del otro */
+.cuando {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.enlace {
+  align-self: flex-start;
+  margin: -8px 0 12px;
+  color: var(--burdeos);
+}

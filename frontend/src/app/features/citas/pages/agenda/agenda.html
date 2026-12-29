@@ -1,0 +1,116 @@
+<div class="cabecera">
+  <h1>Citas</h1>
+  @if (auth.puedeEditar()) {
+    <a class="nueva" routerLink="/citas/nueva">Nueva cita</a>
+  }
+  <div class="vistas" role="group" aria-label="Vista">
+    <button type="button" [attr.aria-pressed]="vista() === 'semana'" (click)="vista.set('semana')">Semana</button>
+    <button type="button" [attr.aria-pressed]="vista() === 'mes'" (click)="vista.set('mes')">Mes</button>
+  </div>
+</div>
+
+<div class="barra">
+  <button type="button" aria-label="Anterior" (click)="mover(-1)">‹</button>
+  <button type="button" (click)="irAHoy()">Hoy</button>
+  <button type="button" aria-label="Siguiente" (click)="mover(1)">›</button>
+  <h2 aria-live="polite">
+    @if (vista() === 'semana') {
+      {{ primero() | date: 'd MMM' }} – {{ ultimo() | date: 'd MMM y' }}
+    } @else {
+      {{ dia() | date: 'MMMM y' }}
+    }
+  </h2>
+  <!-- qué significa cada color -->
+  <ul class="leyenda">
+    @for (tipo of tipos; track tipo) {
+      <li [class]="tipo">{{ nombreTipo[tipo] }}</li>
+    }
+  </ul>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">No se han podido cargar las citas, inténtalo más tarde.</p>
+}
+
+<div class="marco">
+  @if (vista() === 'semana') {
+    <table class="semana">
+      <thead>
+        <tr>
+          <th class="hora"><span class="oculto">Hora</span></th>
+          @for (dia of semanas()[0]; track clave(dia)) {
+            <th scope="col" [class.hoy]="clave(dia) === hoy">{{ dia | date: 'EEE' }} <strong>{{ dia | date: 'd' }}</strong></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (hora of horas(); track hora) {
+          <tr>
+            <th scope="row" class="hora">{{ hora }}:00</th>
+            @for (dia of semanas()[0]; track clave(dia)) {
+              <td [class.hoy]="clave(dia) === hoy">
+                @for (cita of citasDeHora(dia, hora); track cita.id) {
+                  <!-- se abre para editarla; Montaje no edita: va a la ficha del cliente -->
+                  <a
+                    class="cita"
+                    [class]="cita.tipo"
+                    [class.hecha]="cita.completada"
+                    [routerLink]="auth.puedeEditar() ? ['/citas', cita.id, 'editar'] : ['/clientes', cita.clienteId]"
+                  >
+                    <span>{{ cita.fecha | date: 'HH:mm' }} {{ nombreTipo[cita.tipo] }}@if (cita.completada) { ✓}</span>
+                    <strong>{{ clienteDe(cita) }}</strong>
+                    <span>{{ cita.asunto }}</span>
+                  </a>
+                }
+                @if (auth.puedeEditar()) {
+                  <!-- tabindex -1: con el teclado se usa "Nueva cita", no 77 huecos -->
+                  <a class="hueco" tabindex="-1" routerLink="/citas/nueva" [queryParams]="hueco(dia, hora)">
+                    <span class="oculto">Nueva cita el {{ dia | date: 'd MMMM' }} a las {{ hora }}:00</span>
+                  </a>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <table class="mes">
+      <thead>
+        <tr>
+          @for (dia of semanas()[0]; track clave(dia)) {
+            <th scope="col">{{ dia | date: 'EEE' }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (semana of semanas(); track clave(semana[0])) {
+          <tr>
+            @for (dia of semana; track clave(dia)) {
+              @let delDia = citasDe(dia);
+              <td [class.hoy]="clave(dia) === hoy" [class.otro-mes]="esDeOtroMes(dia)">
+                <!-- todo el día es un botón: abre su semana -->
+                <button
+                  type="button"
+                  class="dia"
+                  [attr.aria-label]="(dia | date: 'd MMMM') + ', citas: ' + delDia.length"
+                  (click)="verSemana(dia)"
+                >
+                  <strong>{{ dia | date: 'd' }}</strong>
+                  @for (cita of delDia.slice(0, maximo); track cita.id) {
+                    <span class="mini" [class]="cita.tipo" [class.hecha]="cita.completada">
+                      <span class="texto">{{ cita.fecha | date: 'HH:mm' }} {{ clienteDe(cita) }}</span>
+                    </span>
+                  }
+                  @if (delDia.length > maximo) {
+                    <span class="mas">+{{ delDia.length - maximo }}<span class="texto"> más</span></span>
+                  }
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

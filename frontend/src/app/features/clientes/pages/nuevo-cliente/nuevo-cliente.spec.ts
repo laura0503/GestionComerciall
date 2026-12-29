@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 import { NuevoCliente } from './nuevo-cliente';
 
@@ -50,6 +50,21 @@ describe('NuevoCliente', () => {
     peticion.flush({ id: 1 });
 
     expect(navegar).toHaveBeenCalledWith(['/clientes']);
+  });
+
+  it('si se viene de crear una cita, vuelve a ella con el cliente elegido', () => {
+    TestBed.inject(ActivatedRoute).snapshot.queryParams = { paraCita: 'true', fecha: '2027-01-05', hora: '10:00' };
+    fixture = TestBed.createComponent(NuevoCliente);
+    fixture.detectChanges();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    escribir('nombre', 'Casa Lola');
+    escribir('provincia', 'Málaga');
+    guardar();
+    http.expectOne('/api/clientes').flush({ id: 7 });
+
+    expect(navegar).toHaveBeenCalledWith(['/citas/nueva'], {
+      queryParams: { fecha: '2027-01-05', hora: '10:00', cliente: 7 },
+    });
   });
 
   it('muestra en su campo el error que manda el backend', async () => {

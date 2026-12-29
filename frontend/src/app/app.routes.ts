@@ -5,6 +5,8 @@ import { editorGuard } from './core/auth/editor.guard';
 import { Login } from './core/auth/login/login';
 import { Inicio } from './features/inicio/inicio';
 import { Layout } from './core/layout/layout';
+import { Agenda } from './features/citas/pages/agenda/agenda';
+import { FormularioCita } from './features/citas/pages/formulario-cita/formulario-cita';
 import { ListaClientes } from './features/clientes/pages/lista-clientes/lista-clientes';
 import { NuevoCliente } from './features/clientes/pages/nuevo-cliente/nuevo-cliente';
 import { FichaCliente } from './features/clientes/pages/ficha-cliente/ficha-cliente';
@@ -30,6 +32,9 @@ export const routes: Routes = [
       { path: 'proyectos/nuevo', component: FormularioProyecto, canActivate: [editorGuard] },
       { path: 'proyectos/:id/editar', component: FormularioProyecto, canActivate: [editorGuard] }, // el mismo formulario, para editar
       { path: 'proyectos/:id', component: FichaProyecto }, // después de 'nuevo'
+      { path: 'citas', component: Agenda },
+      { path: 'citas/nueva', component: FormularioCita, canActivate: [editorGuard] },
+      { path: 'citas/:id/editar', component: FormularioCita, canActivate: [editorGuard] }, // el mismo formulario
       { path: 'equipo', component: ListaEquipo, canActivate: [adminGuard] },
       { path: 'equipo/nuevo', component: NuevaPersona, canActivate: [adminGuard] },
     ],

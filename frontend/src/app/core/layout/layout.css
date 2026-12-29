@@ -87,7 +87,8 @@ main {
 
   nav a {
     flex: 1;
-    padding: 10px;
+    padding: 10px 4px; /* que quepan las 5 pestañas */
+    font-size: 16px;
     text-align: center;
   }
 

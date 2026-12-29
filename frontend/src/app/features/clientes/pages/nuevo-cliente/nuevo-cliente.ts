@@ -4,10 +4,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ClientesApi } from '../../data/clientes-api';
-import { DatosCliente } from '../../models/cliente';
+import { Cliente, DatosCliente } from '../../models/cliente';
 
 @Component({
   selector: 'app-nuevo-cliente',
@@ -18,6 +18,8 @@ import { DatosCliente } from '../../models/cliente';
 export class NuevoCliente {
   private readonly api = inject(ClientesApi);
   private readonly router = inject(Router);
+  // si se viene de crear una cita: { paraCita, fecha, hora }
+  private readonly url = inject(ActivatedRoute).snapshot.queryParams;
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group({
     nombre: ['', Validators.required],
@@ -35,12 +37,22 @@ export class NuevoCliente {
     this.error.set(null);
 
     this.api.crear(this.formulario.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/clientes']),
+      next: (cliente) => this.volver(cliente),
       error: (err: HttpErrorResponse) => {
         this.enviando.set(false);
         this.mostrarErrores(err);
       },
     });
+  }
+
+  // desde una cita se vuelve a ella, con el cliente nuevo ya elegido
+  private volver(cliente: Cliente): void {
+    if (this.url['paraCita']) {
+      const { fecha, hora } = this.url;
+      this.router.navigate(['/citas/nueva'], { queryParams: { fecha, hora, cliente: cliente.id } });
+    } else {
+      this.router.navigate(['/clientes']);
+    }
   }
 
   // el mensaje que sale debajo de cada campo

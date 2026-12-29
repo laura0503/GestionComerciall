@@ -1,0 +1,294 @@
+/* un color por tipo: cada clase solo cambia la variable */
+.VISITA { --color: var(--mostaza); }
+.REUNION { --color: var(--burdeos); }
+.LLAMADA { --color: #7fa6c0; }
+.ENTREGA { --color: #5f6b45; }
+
+.cabecera,
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vistas {
+  margin-left: auto; /* a la derecha */
+}
+
+.nueva {
+  margin-left: 12px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--burdeos);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.barra {
+  margin: 20px 0;
+}
+
+.barra h2 {
+  margin-left: 8px;
+  font-size: 26px;
+}
+
+.barra h2::first-letter {
+  text-transform: uppercase; /* "enero 2027" → "Enero 2027" */
+}
+
+.barra button,
+.vistas button {
+  padding: 10px 16px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: white;
+  color: var(--burdeos);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Semana | Mes: dos botones pegados */
+.vistas {
+  display: flex;
+}
+
+.vistas button:first-child {
+  border-radius: 14px 0 0 14px;
+}
+
+.vistas button:last-child {
+  border-radius: 0 14px 14px 0;
+}
+
+.vistas button[aria-pressed='true'] {
+  background: var(--burdeos);
+  color: white;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: var(--texto-suave);
+  list-style: none;
+}
+
+.leyenda li::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+/* si la semana no cabe, se desliza de lado solo la tabla */
+.marco {
+  overflow-x: auto;
+  border-radius: 14px;
+  background: white;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed; /* los 7 días, igual de anchos */
+}
+
+.semana {
+  min-width: 860px;
+}
+
+th {
+  padding: 12px 8px;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+thead th::first-letter {
+  text-transform: uppercase;
+}
+
+thead .hoy,
+.mes .hoy .dia > strong {
+  color: var(--burdeos);
+  font-weight: 700;
+}
+
+td {
+  padding: 4px;
+  border: 1px solid var(--linea);
+  vertical-align: top;
+}
+
+td.hoy {
+  background: color-mix(in srgb, var(--azulito) 40%, white);
+}
+
+/* ---------- semana ---------- */
+.hora {
+  width: 64px;
+  font-size: 14px;
+  vertical-align: top;
+}
+
+.semana td {
+  height: 52px;
+}
+
+.cita {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-left: 4px solid var(--color);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color) 16%, white);
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cita + .cita {
+  margin-top: 4px;
+}
+
+.cita:hover {
+  outline: 2px solid var(--color);
+}
+
+.hecha {
+  opacity: 0.55;
+}
+
+/* el hueco para crear una cita: el "+" sale al pasar el ratón */
+.hueco {
+  position: relative; /* para que el texto oculto no se salga */
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 6px;
+  color: var(--burdeos);
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.hueco::before {
+  content: '+';
+  opacity: 0;
+}
+
+.hueco:hover {
+  background: var(--azulito);
+}
+
+.hueco:hover::before {
+  opacity: 1;
+}
+
+/* debajo de una cita, más bajito */
+.cita + .hueco {
+  min-height: 24px;
+}
+
+/* en pantallas táctiles no hay ratón: se ve siempre, suave */
+@media (hover: none) {
+  .hueco::before {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- mes ---------- */
+.mes td {
+  height: 116px;
+  padding: 0;
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 116px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dia:hover {
+  background: var(--azulito);
+}
+
+.otro-mes .dia {
+  opacity: 0.45;
+}
+
+.mini {
+  overflow: hidden;
+  padding: 1px 6px;
+  border-left: 4px solid var(--color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color) 16%, white);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mas {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+/* solo para lectores de pantalla */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* en el móvil, el mes enseña una rayita de color por cita */
+@media (max-width: 600px) {
+  .leyenda {
+    margin-left: 0;
+    font-size: 15px;
+  }
+
+  .mes td,
+  .dia {
+    height: 72px;
+    min-height: 72px;
+  }
+
+  .dia {
+    padding: 5px;
+  }
+
+  .mini {
+    flex-shrink: 0;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    background: var(--color);
+  }
+
+  .texto {
+    display: none;
+  }
+}
